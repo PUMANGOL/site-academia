@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type RefObject } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useI18n } from "@/app/i18n/I18nProvider";
@@ -14,9 +14,11 @@ type OffcanvasProps = {
 	isOpen: boolean;
 	setIsOpen: (value: boolean) => void;
 	onOpenSearch?: () => void;
+	// Botão que abre o menu: recebe o foco quando o pedido aberto daqui fecha.
+	menuButton?: RefObject<HTMLElement | null>;
 };
 
-export default function Offcanvas({ isOpen, setIsOpen, onOpenSearch }: OffcanvasProps) {
+export default function Offcanvas({ isOpen, setIsOpen, onOpenSearch, menuButton }: OffcanvasProps) {
 	const { t } = useI18n();
 	const pathname = usePathname();
 
@@ -81,8 +83,14 @@ export default function Offcanvas({ isOpen, setIsOpen, onOpenSearch }: Offcanvas
 								</ul>
 							</div>
 
+							{/* O menu fecha-se ao abrir o pedido: depois, o foco volta ao botão do menu. */}
 							<div onClick={closeMenu}>
-								<LeadButton kind="conversation" className="ap-btn ap-btn-block" arrow>
+								<LeadButton
+									kind="conversation"
+									className="ap-btn ap-btn-block"
+									returnFocus={menuButton}
+									arrow
+								>
 									{t("lead.conversation.title")}
 								</LeadButton>
 							</div>

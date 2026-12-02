@@ -8,7 +8,7 @@ import { useI18n } from "@/app/i18n/I18nProvider";
 import type { CourseListItem } from "@/db/queries/courses";
 import type { AudienceLevel } from "@/db/schema/types";
 import { formatDateRange, pickLocale } from "@/lib/i18n-content";
-import { AUDIENCE_LEVELS, areaOf, hasOwnPhoto } from "@/lib/programme-meta";
+import { AUDIENCE_LEVELS, areaOf, hasOwnPhoto, sortLevels } from "@/lib/programme-meta";
 
 // Três marcos (decidir, gerir, executar): os preenchidos são os níveis do programa.
 export function LevelTrail({ levels }: { levels: AudienceLevel[] }) {
@@ -22,7 +22,10 @@ export function LevelTrail({ levels }: { levels: AudienceLevel[] }) {
 				))}
 			</span>
 			<span>
-				{t("programme.level")}: {levels.map((level) => t(`levels.${level}.name`)).join(` ${t("programme.and")} `)}
+				{t("programme.level")}:{" "}
+				{sortLevels(levels)
+					.map((level) => t(`levels.${level}.name`))
+					.join(` ${t("programme.and")} `)}
 			</span>
 		</span>
 	);
@@ -37,6 +40,8 @@ export function ProgrammeCover({ course, sizes }: { course: CourseListItem; size
 	);
 }
 
+// Data da próxima edição. As edições já terminadas chegam do servidor sem datas
+// (db/queries/courses.ts), por isso aqui não se compara com o dia de hoje.
 export function useEdition(course: Pick<CourseListItem, "startDate" | "endDate">) {
 	const { locale } = useI18n();
 	if (!course.startDate) return null;

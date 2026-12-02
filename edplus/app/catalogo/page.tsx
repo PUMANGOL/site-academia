@@ -3,7 +3,7 @@ import Header from "../layouts/header2";
 import Footer from "../layouts/foooter2";
 import PageBlocks from "../components/page-blocks/page-blocks";
 import { loadPage } from "../components/page-blocks/load-page";
-import { LEVEL_PARAM, OFFER_PARAM, isAreaSlug } from "@/lib/programme-meta";
+import { LEVEL_PARAM, OFFER_PARAM, fromParam, isAreaSlug } from "@/lib/programme-meta";
 
 export const dynamic = "force-dynamic";
 
@@ -21,8 +21,8 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
 	const area = one("area");
 	const catalogFilter = {
 		q: one("q").slice(0, 120),
-		offer: OFFER_PARAM[one("oferta")] ?? "",
-		level: LEVEL_PARAM[one("nivel")] ?? "",
+		offer: fromParam(OFFER_PARAM, one("oferta")),
+		level: fromParam(LEVEL_PARAM, one("nivel")),
 		area: isAreaSlug(area) ? area : "",
 	} as const;
 

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useWOW } from "@/app/hooks/useWOW";
 import { useHeaderOffset, usePublicSite } from "@/app/hooks/useHeaderOffset";
@@ -29,6 +29,7 @@ export const isCurrent = (pathname: string | null, match: string[]) =>
 export default function Header() {
 	const [searchOpen, setSearchOpen] = useState(false);
 	const [offcanvasOpen, setOffcanvasOpen] = useState(false);
+	const menuButton = useRef<HTMLButtonElement>(null);
 	const { t } = useI18n();
 	const pathname = usePathname();
 	useWOW({ animateClass: "animated" });
@@ -81,6 +82,7 @@ export default function Header() {
 								</LeadButton>
 
 								<button
+									ref={menuButton}
 									type="button"
 									className="menu_btn sidebar__toggle align-self-center"
 									aria-label={t("nav.menu")}
@@ -114,6 +116,7 @@ export default function Header() {
 				isOpen={offcanvasOpen}
 				setIsOpen={setOffcanvasOpen}
 				onOpenSearch={() => setSearchOpen(true)}
+				menuButton={menuButton}
 			/>
 		</>
 	);

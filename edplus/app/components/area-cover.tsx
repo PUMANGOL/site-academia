@@ -27,7 +27,8 @@ const COVERS: Record<AreaSlug, Cover> = {
 		stroke: "url(#ap-tg)",
 		ink: "#fff",
 		icon: "hsse",
-		iconAt: [250, 22],
+		// Na capa 16:5 da ficha só se vê y 30–130: o escudo começa em y≈39 e não é cortado.
+		iconAt: [250, 34],
 		path: "M-8 128H86a16 16 0 0 0 16-16V64a16 16 0 0 1 16-16h78a16 16 0 0 1 16 16v32a16 16 0 0 0 16 16h100",
 		nodes: [
 			[102, 88],

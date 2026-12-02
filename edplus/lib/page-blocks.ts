@@ -1,6 +1,7 @@
 import { messages } from "@/app/i18n/messages";
 import type { BlockValue, Localized, PageBlock, PageBlockSettings } from "@/db/schema";
 import { isValidRichText } from "@/lib/content";
+import { isLeadKind } from "@/lib/leads";
 
 // Registo dos blocos que o backoffice pode usar para montar páginas.
 // O mesmo registo serve o editor (campos a mostrar), a validação no servidor
@@ -27,6 +28,9 @@ export type FieldDef = {
 	fallback?: string | boolean;
 	options?: { value: string; label: string }[];
 	hint?: string;
+	// Só para url: aceita também lead:<acção>, que abre a janela de pedido em vez
+	// de seguir um link. Marcar apenas campos que o site mostra através de CtaLink.
+	leadTarget?: boolean;
 };
 
 export type ListDef = {
@@ -69,7 +73,7 @@ export function messageText(key: string): Localized {
 
 // Os botões podem abrir um pedido em vez de seguir um link.
 const LEAD_HINT =
-	"Link, ou lead:proposal (pedir proposta), lead:conversation (falar com um consultor), lead:catalogue (catálogo).";
+	"Link (/pagina ou https://...), ou um pedido: lead:proposal (pedir proposta), lead:conversation (falar com um consultor), lead:catalogue (receber o catálogo).";
 
 const backgroundOptions = [
 	{ value: "default", label: "Normal" },
@@ -91,7 +95,10 @@ export const blockDefinitions: BlockDef[] = [
 			{ name: "leadPerson", label: "Texto para profissionais", kind: "textarea", localized: true, fallbackKey: "hero.leadPerson" },
 			{ name: "image", label: "Fotografia", kind: "image", fallback: "/assets/img/about/edificio-talatona.jpg" },
 			{ name: "caption", label: "Legenda da fotografia", kind: "text", localized: true, fallbackKey: "hero.caption" },
-			{ name: "seal", label: "Selo sobre a fotografia", kind: "text", localized: true, fallbackKey: "hero.seal", hint: "Vazio = não aparece." },
+			// As páginas já publicadas guardam o selo vazio: vazio usa o texto por omissão,
+			// e o selo só se esconde com o interruptor.
+			{ name: "seal", label: "Selo sobre a fotografia", kind: "text", localized: true, fallbackKey: "hero.seal" },
+			{ name: "showSeal", label: "Mostrar o selo", kind: "boolean", fallback: true },
 		],
 	},
 	{
@@ -320,10 +327,10 @@ export const blockDefinitions: BlockDef[] = [
 		fields: [
 			{ name: "title", label: "Título", kind: "text", localized: true, fallbackKey: "empresas.title" },
 			{ name: "text", label: "Texto", kind: "textarea", localized: true, fallbackKey: "empresas.text" },
-			{ name: "buttonLabel", label: "Texto do botão", kind: "text", localized: true, fallbackKey: "empresas.cta", hint: "Vazio = sem botões." },
-			{ name: "buttonHref", label: "Link do botão", kind: "url", fallback: "lead:proposal", hint: LEAD_HINT },
+			{ name: "buttonLabel", label: "Texto do botão", kind: "text", localized: true, fallbackKey: "empresas.cta", hint: "Para esconder os botões, desligue \"Mostrar botões\"." },
+			{ name: "buttonHref", label: "Link do botão", kind: "url", fallback: "lead:proposal", hint: LEAD_HINT, leadTarget: true },
 			{ name: "linkLabel", label: "Botão secundário", kind: "text", localized: true, fallbackKey: "empresas.link" },
-			{ name: "linkHref", label: "Link secundário", kind: "url", fallback: "/parceiros" },
+			{ name: "linkHref", label: "Link secundário", kind: "url", fallback: "/parceiros", hint: LEAD_HINT, leadTarget: true },
 			{ name: "micro", label: "Promessa junto ao botão", kind: "text", localized: true, fallbackKey: "lead.promise" },
 			{ name: "context", label: "Tema que segue com o pedido", kind: "text", localized: true, fallbackKey: "empresas.context" },
 			{ name: "showActions", label: "Mostrar botões", kind: "boolean", fallback: true },
@@ -410,9 +417,9 @@ export const blockDefinitions: BlockDef[] = [
 			{ name: "highlight", label: "Título (linha 2)", kind: "text", localized: true, fallbackKey: "futureCta.highlight" },
 			{ name: "text", label: "Texto", kind: "textarea", localized: true, fallbackKey: "futureCta.text" },
 			{ name: "buttonLabel", label: "Texto do botão", kind: "text", localized: true, fallbackKey: "futureCta.cta" },
-			{ name: "buttonHref", label: "Link do botão", kind: "url", fallback: "lead:conversation", hint: LEAD_HINT },
+			{ name: "buttonHref", label: "Link do botão", kind: "url", fallback: "lead:conversation", hint: LEAD_HINT, leadTarget: true },
 			{ name: "programsLabel", label: "Botão secundário", kind: "text", localized: true, fallbackKey: "futureCta.programs" },
-			{ name: "programsHref", label: "Link secundário", kind: "url", fallback: "lead:proposal", hint: LEAD_HINT },
+			{ name: "programsHref", label: "Link secundário", kind: "url", fallback: "lead:proposal", hint: LEAD_HINT, leadTarget: true },
 			{ name: "micro", label: "Promessa junto ao botão", kind: "text", localized: true, fallbackKey: "lead.promise" },
 		],
 	},
@@ -554,9 +561,9 @@ export const blockDefinitions: BlockDef[] = [
 			{ name: "title", label: "Título", kind: "text", localized: true },
 			{ name: "lead", label: "Texto", kind: "textarea", localized: true },
 			{ name: "button1Label", label: "Texto do botão principal", kind: "text", localized: true },
-			{ name: "button1Href", label: "Link do botão principal", kind: "url", fallback: "lead:proposal", hint: LEAD_HINT },
+			{ name: "button1Href", label: "Link do botão principal", kind: "url", fallback: "lead:proposal", hint: LEAD_HINT, leadTarget: true },
 			{ name: "button2Label", label: "Texto do botão secundário", kind: "text", localized: true },
-			{ name: "button2Href", label: "Link do botão secundário", kind: "url", fallback: "lead:conversation", hint: LEAD_HINT },
+			{ name: "button2Href", label: "Link do botão secundário", kind: "url", fallback: "lead:conversation", hint: LEAD_HINT, leadTarget: true },
 			{ name: "button1Context", label: "Tema que segue com o pedido principal", kind: "text", localized: true },
 			{ name: "button2Context", label: "Tema que segue com o pedido secundário", kind: "text", localized: true },
 			{ name: "micro", label: "Promessa junto ao botão", kind: "text", localized: true, fallbackKey: "lead.promise" },
@@ -590,7 +597,7 @@ export const blockDefinitions: BlockDef[] = [
 					{ name: "title", label: "Título", kind: "text", localized: true },
 					{ name: "text", label: "Texto", kind: "textarea", localized: true },
 					{ name: "linkLabel", label: "Texto da ligação", kind: "text", localized: true },
-					{ name: "href", label: "Link", kind: "url" },
+					{ name: "href", label: "Link", kind: "url", hint: LEAD_HINT, leadTarget: true },
 					{ name: "highlight", label: "Cartão em destaque", kind: "boolean", fallback: false },
 				],
 				defaultItems: [
@@ -609,7 +616,7 @@ export const blockDefinitions: BlockDef[] = [
 		fields: [
 			{ name: "title", label: "Título", kind: "text", localized: true, fallbackKey: "needs.title" },
 			{ name: "lead", label: "Texto", kind: "textarea", localized: true },
-			{ name: "linkLabel", label: "Ligação final", kind: "text", localized: true, fallbackKey: "needs.link", hint: "Vazio = não aparece." },
+			{ name: "linkLabel", label: "Ligação final", kind: "text", localized: true, fallbackKey: "needs.link", hint: "Para esconder a ligação, desligue \"Mostrar ligação final\"." },
 			{ name: "linkHref", label: "Link final", kind: "url", fallback: "/orientador" },
 			{ name: "showLink", label: "Mostrar ligação final", kind: "boolean", fallback: true },
 		],
@@ -635,7 +642,7 @@ export const blockDefinitions: BlockDef[] = [
 						],
 					},
 					{ name: "text", label: "Texto", kind: "text", localized: true },
-					{ name: "href", label: "Link", kind: "url" },
+					{ name: "href", label: "Link", kind: "url", hint: LEAD_HINT, leadTarget: true },
 				],
 				defaultItems: [
 					{ icon: "lideranca", text: messageText("needs.n1"), href: "/catalogo?area=lideranca" },
@@ -678,7 +685,7 @@ export const blockDefinitions: BlockDef[] = [
 			{ name: "title", label: "Título", kind: "text", localized: true },
 			{ name: "lead", label: "Texto", kind: "textarea", localized: true },
 			{ name: "buttonLabel", label: "Texto do botão", kind: "text", localized: true },
-			{ name: "buttonHref", label: "Link do botão", kind: "url", fallback: "lead:conversation", hint: LEAD_HINT },
+			{ name: "buttonHref", label: "Link do botão", kind: "url", fallback: "lead:conversation", hint: LEAD_HINT, leadTarget: true },
 			{ name: "context", label: "Tema que segue com o pedido", kind: "text", localized: true },
 		],
 	},
@@ -998,14 +1005,23 @@ const MAX_BLOCKS = 40;
 const MAX_TEXT = 300;
 const MAX_TEXTAREA = 4000;
 
-function isSafeLink(value: string) {
+// lead:<acção> só é aceite nos campos marcados com leadTarget: os outros blocos
+// mostram o valor num link normal, que o browser não sabe abrir.
+function isSafeLink(value: string, allowLead: boolean) {
+	if (value.startsWith("lead:")) return allowLead && isLeadKind(value.slice(5));
 	return (
 		value === "" ||
 		value.startsWith("/") ||
 		value.startsWith("#") ||
-		/^(https?:|mailto:|tel:)/i.test(value) ||
-		/^lead:(proposal|conversation|brochure|catalogue|interest|enrolment)$/.test(value)
+		/^(https?:|mailto:|tel:)/i.test(value)
 	);
+}
+
+function invalidLinkMessage(field: FieldDef, url: string) {
+	if (!/^lead:/i.test(url)) return `Link inválido em "${field.label}".`;
+	return field.leadTarget
+		? `Pedido desconhecido em "${field.label}": use lead:proposal, lead:conversation ou lead:catalogue.`
+		: `"${field.label}" não abre pedidos: indique um link (/pagina ou https://...).`;
 }
 
 function isSafeImage(value: string) {
@@ -1044,7 +1060,7 @@ function cleanField(field: FieldDef, value: unknown): BlockValue | undefined {
 		}
 		case "url": {
 			const url = cleanString(value, 1000);
-			if (!isSafeLink(url)) throw new Error(`Link inválido em "${field.label}".`);
+			if (!isSafeLink(url, field.leadTarget === true)) throw new Error(invalidLinkMessage(field, url));
 			return url;
 		}
 		case "select": {

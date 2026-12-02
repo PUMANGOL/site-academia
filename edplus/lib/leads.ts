@@ -41,3 +41,31 @@ export const leadHeadcounts = [
 	{ value: "30", label: "11 a 30" },
 	{ value: "31", label: "Mais de 30" },
 ] as const;
+
+// Linha da mensagem com o intervalo de formandos escolhido no pedido de proposta.
+export const leadHeadcountLine = (label: string) => `Formandos: ${label}`;
+
+// O pedido de proposta guarda em `participants` o limite do intervalo (10, 30 ou 31)
+// e o intervalo numa linha da mensagem. Devolve o intervalo, ou null quando o número
+// é exacto (pedidos do formulário de empresas) e pode ser somado.
+export function leadHeadcountRange(request: { participants: number | null; message: string | null }) {
+	const range = leadHeadcounts.find((item) => Number(item.value) === request.participants);
+	if (!range || !request.message) return null;
+	return request.message.split("\n").includes(leadHeadcountLine(range.label)) ? range.label : null;
+}
+
+// Participantes para mostrar: o intervalo escolhido, o número exacto ou null.
+export function formatLeadParticipants(request: { participants: number | null; message: string | null }) {
+	if (request.participants === null) return null;
+	return leadHeadcountRange(request) ?? String(request.participants);
+}
+
+// Empresa guardada quando o formulário não a pede (conversa, catálogo, aviso de
+// edição, inscrição). O perfil escolhido na conversa fica só na mensagem.
+export const LEAD_NO_COMPANY = "Não indicada";
+
+// Nome da empresa para mostrar, ou null quando o pedido não a indicou
+// ("Particular" é o valor guardado pelos primeiros pedidos do site).
+export function leadCompany(name: string | null | undefined) {
+	return !name || name === LEAD_NO_COMPANY || name === "Particular" ? null : name;
+}

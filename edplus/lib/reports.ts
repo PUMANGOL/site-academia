@@ -1,6 +1,8 @@
 // Relatórios em Excel pedidos no backoffice. O pedido fica em email_jobs (template
 // "admin_report") e o worker gera o ficheiro e envia-o por email ao administrador.
 
+import { isLeadKind, leadKindLabels } from "./leads";
+
 export type ReportType = "enrollments" | "courses" | "users" | "companyRequests";
 
 export type ReportFilters = {
@@ -10,6 +12,8 @@ export type ReportFilters = {
 	courseId?: string;
 	status?: string;
 	role?: string;
+	// Tipo de pedido do site (acção de captação).
+	kind?: string;
 };
 
 export type ReportDefinition = {
@@ -19,7 +23,7 @@ export type ReportDefinition = {
 	icon: string;
 	// Que data o período filtra.
 	periodLabel: string;
-	filters: ("period" | "course" | "status" | "role")[];
+	filters: ("period" | "course" | "status" | "role" | "kind")[];
 	statusOptions?: { value: string; label: string }[];
 };
 
@@ -83,7 +87,7 @@ export const reportDefinitions: ReportDefinition[] = [
 		description: "Propostas, conversas, brochuras, catálogo, avisos de edição e pedidos de inscrição recebidos pelo site.",
 		icon: "ph-buildings",
 		periodLabel: "Data do pedido",
-		filters: ["period", "status"],
+		filters: ["period", "kind", "status"],
 		statusOptions: toOptions(companyRequestStatusLabels),
 	},
 ];
@@ -124,7 +128,16 @@ export function cleanReportFilters(type: ReportType, input: ReportFilters): Repo
 		if (!roleLabels[input.role]) throw new Error("Perfil inválido.");
 		filters.role = input.role;
 	}
+	if (def.filters.includes("kind") && input.kind) {
+		if (!isLeadKind(input.kind)) throw new Error("Tipo de pedido inválido.");
+		filters.kind = input.kind;
+	}
 	return filters;
+}
+
+// Descrição do filtro de tipo de pedido, para o email, a folha e a lista de pedidos.
+export function describeKindFilter(kind: string | undefined) {
+	return kind && isLeadKind(kind) ? `Tipo de pedido: ${leadKindLabels[kind]}` : null;
 }
 
 export function formatReportDay(value: string) {

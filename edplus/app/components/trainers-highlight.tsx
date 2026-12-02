@@ -24,27 +24,32 @@ export default function TrainersHighlight({ data }: { data?: BlockData }) {
 					{trainers.map((item, index) => {
 						const photo = itemText(item, "photo");
 						const name = itemText(item, "name");
+						// Cada formador leva ao link definido no backoffice (por omissão, a lista de formadores).
+						const href = itemText(item, "href") || "/instructors";
 						return (
 							<article key={index} data-r style={{ "--d": `${index * 0.08}s` } as CSSProperties}>
-								{photo ? (
-									<Image
-										src={photo}
-										alt={name}
-										width={480}
-										height={480}
-										sizes="(max-width: 831px) 62vw, 25vw"
-										unoptimized={isExternal(photo)}
-									/>
-								) : (
-									<div className="ap-mono" aria-hidden="true">
-										{name
-											.split(" ")
-											.map((part) => part[0])
-											.join("")
-											.slice(0, 2)}
-									</div>
-								)}
-								<h3>{name}</h3>
+								<Link href={href} className="d-block text-decoration-none">
+									{photo ? (
+										<Image
+											src={photo}
+											// O nome segue logo abaixo, dentro do mesmo link.
+											alt=""
+											width={480}
+											height={480}
+											sizes="(max-width: 831px) 62vw, 25vw"
+											unoptimized={isExternal(photo)}
+										/>
+									) : (
+										<div className="ap-mono" aria-hidden="true">
+											{name
+												.split(" ")
+												.map((part) => part[0])
+												.join("")
+												.slice(0, 2)}
+										</div>
+									)}
+									<h3>{name}</h3>
+								</Link>
 								{itemText(item, "role") ? <p>{itemText(item, "role")}</p> : null}
 								{itemText(item, "teaches") ? (
 									<p>

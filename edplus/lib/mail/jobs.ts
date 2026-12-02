@@ -21,8 +21,9 @@ export type EmailJobPayloads = {
 	password_reset: { name: string; url: string };
 	course_reminder: { name: string; course: MailCourse };
 	course_feedback: { name: string; course: MailCourse; feedbackUrl: string };
-	// Confirmação ao contacto da empresa.
+	// Confirmação a quem fez o pedido (as respostas seguem para a caixa da Academia).
 	// `kind` e `programme` ausentes em jobs antigos: valem como pedido de proposta.
+	// `programme` só leva o título de um curso publicado; outro contexto fica de fora.
 	company_request_received: { name: string; companyName: string; kind?: LeadKind; programme?: string | null };
 	// Aviso à caixa da Academia (ACADEMY_INBOX_EMAIL) com os dados do pedido.
 	company_request_notification: CompanyRequestSummary;
@@ -51,6 +52,7 @@ export type CompanyRequestSummary = {
 	email: string;
 	phone: string | null;
 	sector: string | null;
+	// Na proposta é o limite do intervalo de formandos; o intervalo vem na mensagem.
 	participants: number | null;
 	trainingAreas: string;
 	modality: string;

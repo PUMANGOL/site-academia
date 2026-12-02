@@ -6,7 +6,12 @@ import { submitLead } from "@/app/actions/leads";
 import { Arrow, Icon, type IconName, ICON_PATHS } from "@/app/components/ap-icons";
 import { CatalogueCover, RouteMark } from "@/app/components/area-cover";
 import BottomBar from "@/app/components/bottom-bar";
-import { CtaLink, LeadButton } from "@/app/components/lead/lead-provider";
+import {
+	CtaLink,
+	LeadButton,
+	leadFailureMessage,
+	type LeadFailure,
+} from "@/app/components/lead/lead-provider";
 import { useBlockContent, type BlockData } from "@/app/components/page-blocks/use-block-content";
 import ProgrammeCard from "@/app/components/programme-card";
 import { useI18n } from "@/app/i18n/I18nProvider";
@@ -26,7 +31,7 @@ export function PageIntro({ data }: { data?: BlockData }) {
 	const { text, flag } = useBlockContent("pageIntro", data);
 	const actions = useRef<HTMLDivElement>(null);
 	const primary = (className: string) => (
-		<CtaLink href={text("button1Href")} className={className} programme={text("button1Context") || undefined} arrow>
+		<CtaLink href={text("button1Href")} className={className} context={text("button1Context") || undefined} arrow>
 			{text("button1Label")}
 		</CtaLink>
 	);
@@ -43,7 +48,7 @@ export function PageIntro({ data }: { data?: BlockData }) {
 							<CtaLink
 								href={text("button2Href")}
 								className="ap-btn ap-btn-alt"
-								programme={text("button2Context") || undefined}
+								context={text("button2Context") || undefined}
 							>
 								{text("button2Label")}
 							</CtaLink>
@@ -65,6 +70,7 @@ export function PageIntro({ data }: { data?: BlockData }) {
 }
 
 // "Três formas de trabalhar connosco": a solução à medida vem primeiro e em destaque.
+// O link de cada cartão pode ser uma página ou um pedido (lead:proposal).
 export function Offers({ data }: { data?: BlockData }) {
 	const { text, list, itemText } = useBlockContent("offers", data);
 	return (
@@ -72,10 +78,12 @@ export function Offers({ data }: { data?: BlockData }) {
 			<div className="container">
 				<h2 data-r>{text("title")}</h2>
 				<div className="ap-offers">
+					{/* O cartão é um contentor com título; a acção é a ligação final, que
+					    cobre o cartão todo (.ap-stretch). Assim um destino "lead:" pode ser
+					    um botão sem levar o título lá para dentro. */}
 					{list("items").map((item, index) => (
-						<Link
+						<div
 							key={index}
-							href={itemText(item, "href") || "/catalogo"}
 							className={`ap-offer${item.highlight === true ? " is-main" : ""}`}
 							data-r
 							style={delay(index)}
@@ -85,11 +93,11 @@ export function Offers({ data }: { data?: BlockData }) {
 							</span>
 							<h3>{itemText(item, "title")}</h3>
 							<p>{itemText(item, "text")}</p>
-							<span className="ap-go">
+							<CtaLink href={itemText(item, "href") || "/catalogo"} className="ap-go ap-stretch">
 								{itemText(item, "linkLabel")}
 								<Arrow />
-							</span>
-						</Link>
+							</CtaLink>
+						</div>
 					))}
 				</div>
 			</div>
@@ -97,7 +105,7 @@ export function Offers({ data }: { data?: BlockData }) {
 	);
 }
 
-// "Comece pela sua necessidade": cada frase abre o catálogo já filtrado.
+// "Comece pela sua necessidade": cada frase abre o catálogo já filtrado (ou um pedido).
 export function Needs({ data }: { data?: BlockData }) {
 	const { text, flag, list, itemText } = useBlockContent("needs", data);
 	return (
@@ -108,10 +116,10 @@ export function Needs({ data }: { data?: BlockData }) {
 				<ul className="ap-needs" data-r style={delay(1)}>
 					{list("items").map((item, index) => (
 						<li key={index}>
-							<Link href={itemText(item, "href") || "/catalogo"}>
+							<CtaLink href={itemText(item, "href") || "/catalogo"}>
 								<Icon name={iconName(itemText(item, "icon"), "search")} />
 								<span>{itemText(item, "text")}</span>
-							</Link>
+							</CtaLink>
 						</li>
 					))}
 				</ul>
@@ -187,7 +195,7 @@ export function StepsBand({ data }: { data?: BlockData }) {
 								<CtaLink
 									href={text("buttonHref")}
 									className="ap-btn"
-									programme={text("context") || undefined}
+									context={text("context") || undefined}
 									arrow
 								>
 									{text("buttonLabel")}
@@ -230,17 +238,26 @@ export function CatalogForm() {
 		}
 		setError("");
 		setStatus("sending");
-		const result = await submitLead({
-			kind: "catalogue",
-			email: value,
-			programme: t("magnet.programme"),
-			origin: window.location.pathname,
-			privacyConsent: true,
-			website: String(form.get("website") ?? ""),
-		});
-		if (!result.ok) {
+		let result: Awaited<ReturnType<typeof submitLead>>;
+		try {
+			result = await submitLead({
+				kind: "catalogue",
+				email: value,
+				programme: t("magnet.programme"),
+				origin: window.location.pathname,
+				privacyConsent: true,
+				website: String(form.get("website") ?? ""),
+			});
+		} catch {
+			// Sem rede ou servidor indisponível: o botão volta a estar activo.
 			setStatus("idle");
-			setError(result.error);
+			setError(t("lead.networkError"));
+			return;
+		}
+		if (!result.ok) {
+			const failure: LeadFailure = result;
+			setStatus("idle");
+			setError(leadFailureMessage(t, failure));
 			return;
 		}
 		setEmail(value);
@@ -252,7 +269,7 @@ export function CatalogForm() {
 			<div className="ap-ok" role="status">
 				<b>{t("magnet.sent", { email })}</b>
 				<span>{t("magnet.sentNext")}</span>
-				<LeadButton kind="conversation" programme={t("magnet.programme")} className="ap-btn" arrow>
+				<LeadButton kind="conversation" context={t("magnet.programme")} className="ap-btn" arrow>
 					{t("lead.conversation.title")}
 				</LeadButton>
 			</div>
@@ -272,6 +289,7 @@ export function CatalogForm() {
 					placeholder={t("magnet.placeholder")}
 					aria-label={t("magnet.placeholder")}
 					autoComplete="email"
+					maxLength={320}
 					aria-invalid={error ? true : undefined}
 				/>
 				<button type="submit" className="ap-btn" disabled={status === "sending"}>
@@ -339,7 +357,7 @@ export function CtaPanel({ data }: { data?: BlockData }) {
 					{text("lead") ? <p className="ap-lead">{text("lead")}</p> : null}
 					{text("buttonLabel") ? (
 						<div className="ap-acts">
-							<CtaLink href={text("buttonHref")} className="ap-btn" programme={text("context") || undefined}>
+							<CtaLink href={text("buttonHref")} className="ap-btn" context={text("context") || undefined}>
 								{text("buttonLabel")}
 							</CtaLink>
 						</div>

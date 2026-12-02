@@ -17,6 +17,16 @@ export function formatLongDate(value: string | Date, locale: string) {
 	return monthCase(longDate(locale).format(new Date(value)), locale);
 }
 
+// Data e hora por extenso, num fuso dado ("2 de Dezembro de 2026 às 14:08").
+export function formatLongDateTime(value: string | Date, locale: string, timeZone: string) {
+	const format = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "pt-PT", {
+		dateStyle: "long",
+		timeStyle: "short",
+		timeZone,
+	});
+	return monthCase(format.format(new Date(value)), locale);
+}
+
 // Intervalo de datas "YYYY-MM-DD" (sem hora): "15 – 16 de Fevereiro de 2027".
 export function formatDateRange(start: string, end: string | null | undefined, locale: string) {
 	// Interpretadas em UTC para não mudarem de dia com o fuso horário.

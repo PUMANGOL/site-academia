@@ -10,6 +10,7 @@ import { enqueueEmail } from "@/lib/mail/queue";
 import {
 	cleanReportFilters,
 	companyRequestStatusLabels,
+	describeKindFilter,
 	describePeriod,
 	enrollmentStatusLabels,
 	reportDefinitionMap,
@@ -39,6 +40,8 @@ async function describeFilters(type: ReportType, filters: ReportFilters) {
 		const labels = type === "companyRequests" ? companyRequestStatusLabels : enrollmentStatusLabels;
 		summary.push(`Estado: ${labels[filters.status]}`);
 	}
+	const kindLine = describeKindFilter(filters.kind);
+	if (kindLine) summary.push(kindLine);
 	if (filters.role) summary.push(`Perfil: ${roleLabels[filters.role]}`);
 	return summary;
 }

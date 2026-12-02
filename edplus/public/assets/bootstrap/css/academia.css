@@ -19,12 +19,14 @@
   --ap-ink-deep-rgb: 5, 62, 70;
   --ap-on-green: #043138;       /* texto sobre --ap-green (4.85:1) */
   --ap-green-hover: #83AF50;    /* hover do verde (90% verde + branco) */
-  --ap-red-text: #BE1622;       /* texto de erro; no tema escuro passa a #D8737A */
+  --ap-red-text: #BE1622;       /* texto de erro; no tema escuro passa a #E5959A */
   /* Degradé do manual (p17, p21): só como filete / barra fina, nunca como fundo de secção */
   --ap-gradient: linear-gradient(90deg, #CCD341 0%, #75A63D 22%, #00764A 46%, #891625 68%, #D20523 86%, #07525D 100%);
   --ap-font: var(--font-montserrat), "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
-[data-theme="dark"] { --ap-red-text: #D8737A; }
+/* Tema escuro: 5,72:1 sobre o #0D353B das caixas e 6,89:1 sobre o fundo #07262B
+   (o #D8737A anterior ficava em 4,19:1 sobre o #0D353B). */
+[data-theme="dark"] { --ap-red-text: #E5959A; }
 
 /* Cores semânticas do Bootstrap com os valores do manual, em todas as rotas
    (site público, backoffice e área do aluno): nunca o azul nem o vermelho do Bootstrap. */
@@ -3071,10 +3073,16 @@ html { scroll-behavior: smooth; }
   background: var(--ap-ink);
   overflow: hidden;
   transition: opacity 0.4s ease;
+  /* O JavaScript retira o ecrã aos 1,6 s (preloader.tsx). Se não correr, ou se a
+     hidratação falhar, o CSS esconde-o sozinho logo a seguir: o site nunca fica tapado. */
+  animation: ap-loader-out 0.4s ease 2.4s forwards;
 }
 .preloader_wrap.ap-loader.is-out {
   opacity: 0;
   pointer-events: none;
+}
+@keyframes ap-loader-out {
+  to { opacity: 0; visibility: hidden; }
 }
 .ap-loader-logo {
   display: block;

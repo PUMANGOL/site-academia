@@ -53,6 +53,10 @@ export default function RootLayout({
 		>
 			<head>
 				<InlineScript html={themeBootstrap} />
+				{/* Sem JavaScript o ecrã de entrada não sai pelo temporizador: escondê-lo logo. */}
+				<noscript>
+					<style>{".preloader_wrap{display:none}"}</style>
+				</noscript>
 
 				<link
 					href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css"

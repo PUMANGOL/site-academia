@@ -43,9 +43,11 @@ export default function TalkFab() {
 		return null;
 	}
 
+	// O menu fecha-se ao abrir o pedido; quando o pedido fecha, o foco volta ao
+	// botão "Falar connosco". O contexto segue com o pedido sem aparecer.
 	const ask = (kind: "conversation" | "proposal") => {
 		setOpen(false);
-		openLead({ kind, programme: t("talk.context") });
+		openLead({ kind, context: t("talk.context") }, { returnFocus: button.current });
 	};
 
 	return (

@@ -27,7 +27,7 @@ export default function FAQPage() {
 					<h2>{t("faq.moreTitle")}</h2>
 					<p className="ap-lead">{t("contactPage.lead")}</p>
 					<div className="ap-acts">
-						<LeadButton kind="conversation" programme={t("faq.title")} className="ap-btn" arrow>
+						<LeadButton kind="conversation" context={t("faq.title")} className="ap-btn" arrow>
 							{t("lead.conversation.title")}
 						</LeadButton>
 					</div>

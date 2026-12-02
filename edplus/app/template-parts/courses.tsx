@@ -71,8 +71,17 @@ export default function Courses({
 		gridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
 	}
 
-	// O tema pesquisado segue com o pedido, para a equipa saber o que faltou.
-	const topic = filter.q.trim() || (filter.area ? t(`areas.${filter.area}.name`) : t("catalog.topicAny"));
+	// Os critérios activos (pesquisa, oferta, nível e área) seguem com o pedido,
+	// sem aparecer ao visitante, para a equipa saber o que faltou. A pesquisa é
+	// cortada para o contexto caber no limite do servidor (300 caracteres).
+	const search = filter.q.trim().slice(0, 120);
+	const criteria = [
+		search ? `"${search}"` : "",
+		filter.offer ? `${t("catalog.offer")}: ${t(`offer.${filter.offer}.short`)}` : "",
+		filter.level ? `${t("catalog.level")}: ${t(`levels.${filter.level}.name`)}` : "",
+		filter.area ? `${t("catalog.area")}: ${t(`areas.${filter.area}.name`)}` : "",
+	].filter(Boolean);
+	const topic = t("catalog.topic", { topic: criteria.length ? criteria.join(", ") : t("catalog.topicAny") });
 
 	return (
 		<section className="ap-sec ap-sec-first">
@@ -148,7 +157,11 @@ export default function Courses({
 					</div>
 				) : null}
 
-				<div ref={gridRef} aria-live="polite" className="ap-results">
+				<div ref={gridRef} className="ap-results">
+					{/* Só a contagem é anunciada ao filtrar, não o texto de todos os cartões. */}
+					<p className={filtered.length ? "ap-count" : "visually-hidden"} role="status">
+						{t(filtered.length === 1 ? "catalog.countOne" : "catalog.count", { count: filtered.length })}
+					</p>
 					{filtered.length === 0 ? (
 						<div className="ap-empty">
 							<h2>{courses.length ? t("catalog.emptyTitle") : t("courses.empty")}</h2>
@@ -157,33 +170,20 @@ export default function Courses({
 								<button type="button" className="ap-btn" onClick={() => change(EMPTY)}>
 									{t("catalog.clear")}
 								</button>
-								<LeadButton
-									kind="interest"
-									programme={t("catalog.topic", { topic })}
-									className="ap-btn ap-btn-alt"
-								>
+								<LeadButton kind="interest" context={topic} className="ap-btn ap-btn-alt">
 									{t("catalog.notify")}
 								</LeadButton>
-								<LeadButton
-									kind="conversation"
-									programme={t("catalog.topic", { topic })}
-									className="ap-btn ap-btn-alt"
-								>
+								<LeadButton kind="conversation" context={topic} className="ap-btn ap-btn-alt">
 									{t("lead.conversation.title")}
 								</LeadButton>
 							</div>
 						</div>
 					) : (
-						<>
-							<p className="ap-count">
-								{t(filtered.length === 1 ? "catalog.countOne" : "catalog.count", { count: filtered.length })}
-							</p>
-							<div className="ap-pcs" key={`${filter.offer}-${filter.level}-${filter.area}-${currentPage}`}>
-								{visible.map((course, index) => (
-									<ProgrammeCard key={course.id} course={course} index={index} />
-								))}
-							</div>
-						</>
+						<div className="ap-pcs" key={`${filter.offer}-${filter.level}-${filter.area}-${currentPage}`}>
+							{visible.map((course, index) => (
+								<ProgrammeCard key={course.id} course={course} index={index} />
+							))}
+						</div>
 					)}
 				</div>
 

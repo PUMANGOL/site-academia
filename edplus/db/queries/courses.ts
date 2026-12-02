@@ -7,9 +7,29 @@ import {
 	getEnrollmentCounts,
 	hasOpenSeats,
 } from "@/db/queries/enrollments";
+import { sortLevels } from "@/lib/programme-meta";
 import { normalizeSearch } from "@/lib/search";
 
 const DEFAULT_AUTHOR_IMAGE = "/assets/img/courses/author/1.png";
+
+// Dia de hoje em Luanda (AAAA-MM-DD), para comparar com as datas das edições.
+function todayInLuanda() {
+	return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Luanda" }).format(new Date());
+}
+
+// Só conta a edição que ainda não terminou (data de fim, ou de início quando não
+// há fim, igual ou posterior a hoje). Uma edição passada chega ao site como "sem
+// edição marcada": a ficha passa a oferecer o aviso da próxima edição em vez da
+// inscrição. Decide-se aqui, no servidor, para os componentes cliente não
+// compararem datas (o que daria diferenças de hidratação).
+function upcomingEdition(
+	startDate: string | null,
+	endDate: string | null,
+	today: string
+): { startDate: string | null; endDate: string | null } {
+	if (!startDate || (endDate ?? startDate) < today) return { startDate: null, endDate: null };
+	return { startDate, endDate };
+}
 
 export type CourseListItem = {
 	id: string;
@@ -102,7 +122,7 @@ function courseInstructorsOf(course: CourseRow): CourseInstructor[] {
 	}));
 }
 
-function toListItem(course: CourseRow, enrolled: number): CourseListItem {
+function toListItem(course: CourseRow, enrolled: number, today: string): CourseListItem {
 	const primary = course.categoryLinks[0]?.category;
 	const instructors = courseInstructorsOf(course);
 	const localized = [
@@ -136,10 +156,9 @@ function toListItem(course: CourseRow, enrolled: number): CourseListItem {
 		instructorNames: instructors.map((instructor) => instructor.name),
 		instructorSlugs: instructors.map((instructor) => instructor.slug),
 		modality: course.modality,
-		startDate: course.startDate,
-		endDate: course.endDate,
+		...upcomingEdition(course.startDate, course.endDate, today),
 		offerType: course.offerType,
-		audienceLevels: course.audienceLevels ?? [],
+		audienceLevels: sortLevels(course.audienceLevels ?? []),
 		isFeatured: course.isFeatured,
 		searchText: normalizeSearch(
 			[...localized, ...instructors.map((instructor) => instructor.name)].join(" ")
@@ -158,10 +177,11 @@ export async function getPublishedCourses(): Promise<CourseListItem[]> {
 			getEnrollmentCounts(),
 		]);
 
+		const today = todayInLuanda();
 		return rows.flatMap((course) => {
 			const enrolled = enrollmentCounts.get(course.id) ?? 0;
 			return hasOpenSeats(course.seats, enrolled)
-				? [toListItem(course, enrolled)]
+				? [toListItem(course, enrolled, today)]
 				: [];
 		});
 	} catch (error) {
@@ -183,7 +203,7 @@ export async function getPublishedCourseBySlug(
 		const enrolled = await countCourseEnrollments(course.id);
 
 		return {
-			...toListItem(course, enrolled),
+			...toListItem(course, enrolled, todayInLuanda()),
 			description: course.description,
 			objectives: course.objectives,
 			durationMinutes: course.durationMinutes,

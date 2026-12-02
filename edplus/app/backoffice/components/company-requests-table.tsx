@@ -14,7 +14,7 @@ import {
 	matchesSearch,
 } from "@/app/backoffice/components/admin-filters";
 import type { CompanyRequestStatus, LeadKind } from "@/db/schema";
-import { leadKindClass, leadKindLabels } from "@/lib/leads";
+import { formatLeadParticipants, leadCompany, leadKindClass, leadKindLabels } from "@/lib/leads";
 import { companyRequestStatusLabels, trainingModalityLabels } from "@/lib/reports";
 
 export type CompanyRequestRow = {
@@ -89,7 +89,11 @@ export default function CompanyRequestsTable({ requests }: { requests: CompanyRe
 
 	function exportExcel() {
 		startTransition(async () => {
-			const result = await requestReport("companyRequests", status ? { status } : {});
+			// Leva os filtros de tipo e estado escolhidos na lista (a pesquisa fica de fora).
+			const result = await requestReport("companyRequests", {
+				...(status ? { status } : {}),
+				...(kind ? { kind } : {}),
+			});
 			setExportMessage(
 				result.ok ? `O Excel vai ser enviado para ${result.email} dentro de instantes.` : result.error
 			);
@@ -150,7 +154,9 @@ export default function CompanyRequestsTable({ requests }: { requests: CompanyRe
 											<p className="mb-0 small text-muted">{leadKindClass[row.kind]}</p>
 										</td>
 										<td>
-											<p className="mb-0 fw-medium">{row.companyName}</p>
+											<p className={`mb-0 fw-medium${leadCompany(row.companyName) ? "" : " text-muted"}`}>
+												{leadCompany(row.companyName) ?? "Não indicada"}
+											</p>
 											<p className="mb-0 small text-muted text-truncate" style={{ maxWidth: 320 }}>
 												{row.programme ?? row.trainingAreas}
 											</p>
@@ -185,7 +191,7 @@ export default function CompanyRequestsTable({ requests }: { requests: CompanyRe
 			<AdminModal
 				open={open !== null}
 				onClose={() => setOpen(null)}
-				title={open ? `Pedido de ${open.companyName}` : ""}
+				title={open ? `Pedido de ${leadCompany(open.companyName) ?? open.contactName}` : ""}
 				size="lg"
 				footer={
 					<>
@@ -241,7 +247,7 @@ export default function CompanyRequestsTable({ requests }: { requests: CompanyRe
 								</>
 							) : null}
 							<dt>Participantes</dt>
-							<dd>{open.participants ?? "Não indicado"}</dd>
+							<dd>{formatLeadParticipants(open) ?? "Não indicado"}</dd>
 							<dt>Modalidade</dt>
 							<dd>{trainingModalityLabels[open.modality] ?? open.modality}</dd>
 							<dt>Necessidade ou tema</dt>

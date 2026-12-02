@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useState, useTransition } from "react";
 import { requestReport, type ReportRequestRow } from "@/app/actions/admin/reports";
 import AdminBadge from "@/app/backoffice/components/admin-badge";
+import { leadKindLabels } from "@/lib/leads";
 import { reportDefinitionMap, reportDefinitions, roleLabels, type ReportType } from "@/lib/reports";
 
 const statusView: Record<ReportRequestRow["status"], { label: string; variant: "success" | "warning" | "default" | "danger" }> = {
@@ -42,6 +43,7 @@ export default function ReportsPanel({
 				courseId: value("courseId"),
 				status: value("status"),
 				role: value("role"),
+				kind: value("kind"),
 			});
 			if (!result.ok) {
 				setMessage({ kind: "error", text: result.error });
@@ -112,6 +114,21 @@ export default function ReportsPanel({
 									{courses.map((course) => (
 										<option key={course.id} value={course.id}>
 											{course.label}
+										</option>
+									))}
+								</select>
+							</div>
+						) : null}
+						{def.filters.includes("kind") ? (
+							<div>
+								<label className="admin-label" htmlFor="kind">
+									Tipo de pedido
+								</label>
+								<select id="kind" name="kind" className="admin-input form-select" defaultValue="">
+									<option value="">Todos</option>
+									{Object.entries(leadKindLabels).map(([value, label]) => (
+										<option key={value} value={value}>
+											{label}
 										</option>
 									))}
 								</select>

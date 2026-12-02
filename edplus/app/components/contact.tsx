@@ -19,7 +19,10 @@ const MAP_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComp
 export default function ContactSection({ programme }: { programme?: Localized | null }) {
 	const { t, locale } = useI18n();
 	const openLead = useLead();
-	const context = programme ? pickLocale(programme, locale) : t("contactPage.context");
+	// O título do programa aparece no pedido; sem programa, segue só o contexto interno.
+	const request = programme
+		? { programme: pickLocale(programme, locale) }
+		: { context: t("contactPage.context") };
 
 	useEffect(() => {
 		if (programme) openLead({ kind: "conversation", programme: pickLocale(programme, locale) });
@@ -34,10 +37,10 @@ export default function ContactSection({ programme }: { programme?: Localized | 
 					<h1>{t("nav.contact")}</h1>
 					<p className="ap-lead">{t("contactPage.lead")}</p>
 					<div className="ap-acts">
-						<LeadButton kind="conversation" programme={context} className="ap-btn" arrow>
+						<LeadButton kind="conversation" {...request} className="ap-btn" arrow>
 							{t("lead.conversation.title")}
 						</LeadButton>
-						<LeadButton kind="proposal" programme={context} className="ap-btn ap-btn-alt">
+						<LeadButton kind="proposal" {...request} className="ap-btn ap-btn-alt">
 							{t("lead.proposal.title")}
 						</LeadButton>
 					</div>

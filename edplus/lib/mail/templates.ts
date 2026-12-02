@@ -1,6 +1,10 @@
 import type { LeadKind } from "@/db/schema/types";
-import { leadKindClass, leadKindLabels } from "../leads";
+import { formatLongDate, formatLongDateTime } from "../i18n-content";
+import { formatLeadParticipants, leadCompany, leadKindClass, leadKindLabels } from "../leads";
 import { siteUrl } from "./site-url";
+
+// Caixa da Academia: recebe os pedidos do site e as respostas às confirmações.
+export const ACADEMY_INBOX = process.env.ACADEMY_INBOX_EMAIL || "academia@pumangol.co.ao";
 
 export type MailMessage = {
 	to: string;
@@ -47,10 +51,14 @@ function firstName(name: string) {
 	return name.trim().split(/\s+/)[0] || name;
 }
 
+// "15 de Fevereiro de 2027": mês em maiúscula, como no resto do site.
 export function formatCourseDate(value: string) {
-	return new Intl.DateTimeFormat("pt-PT", { dateStyle: "long", timeZone: "UTC" }).format(
-		new Date(`${value}T00:00:00Z`)
-	);
+	return formatLongDate(`${value}T00:00:00Z`, "pt");
+}
+
+// Data e hora do pedido, na hora de Luanda ("2 de Dezembro de 2026 às 14:08").
+function formatRequestedAt(value: string) {
+	return formatLongDateTime(value, "pt", "Africa/Luanda");
 }
 
 type LayoutItem = { title: string; details?: string[] };
@@ -65,7 +73,13 @@ type LayoutInput = {
 	items?: LayoutItem[];
 	cta?: { label: string; url: string };
 	footnote?: string;
+	// Email com replyTo: o rodapé não pede para não responder.
+	replyable?: boolean;
 };
+
+const NO_REPLY_HTML = "Este é um email automático, por favor não responda a esta mensagem.";
+const NO_REPLY_TEXT = "Email automático, por favor não responda.";
+const REPLY_NOTE = "Pode responder a este email.";
 
 function renderItems(items: LayoutItem[]) {
 	const rows = items
@@ -100,7 +114,18 @@ Se o botão não funcionar, copie este link para o navegador:<br><a href="${url}
 }
 
 // HTML simples, fundo branco, em tabelas com estilos inline (compatível com Outlook) + versão em texto.
-function render({ to, subject, preheader, heading, greeting, paragraphs, items, cta, footnote }: LayoutInput): MailMessage {
+function render({
+	to,
+	subject,
+	preheader,
+	heading,
+	greeting,
+	paragraphs,
+	items,
+	cta,
+	footnote,
+	replyable,
+}: LayoutInput): MailMessage {
 	const site = siteUrl("/");
 	const year = new Date().getFullYear();
 	const html = `<!doctype html>
@@ -139,7 +164,7 @@ ${footnote ? `<p style="margin:0 0 16px;font-size:14px;color:${MUTED_COLOR};">${
 <tr><td align="center" style="padding-top:24px;border-top:1px solid ${BORDER_COLOR};font-size:12px;line-height:1.7;color:${MUTED_COLOR};">
 <p style="margin:0 0 2px;font-size:13px;font-weight:bold;color:${BRAND_COLOR};">${BRAND}</p>
 <p style="margin:0 0 12px;">${ADDRESS}</p>
-<p style="margin:0;font-size:11px;color:#9CA3AF;">Este é um email automático, por favor não responda a esta mensagem.<br>&copy; ${year} ${BRAND}. Todos os direitos reservados.</p>
+<p style="margin:0;font-size:11px;color:#9CA3AF;">${replyable ? REPLY_NOTE : NO_REPLY_HTML}<br>&copy; ${year} ${BRAND}. Todos os direitos reservados.</p>
 </td></tr>
 </table>
 </td></tr>
@@ -164,7 +189,7 @@ ${footnote ? `<p style="margin:0 0 16px;font-size:14px;color:${MUTED_COLOR};">${
 		"",
 		`--`,
 		`${BRAND} · ${ADDRESS}`,
-		"Email automático, por favor não responda.",
+		replyable ? REPLY_NOTE : NO_REPLY_TEXT,
 	].join("\n");
 
 	return { to, subject, html, text };
@@ -283,6 +308,9 @@ export function courseFeedbackEmail(input: {
 }
 
 // Confirmação a quem fez o pedido. O texto depende da acção de captação.
+// `programme` só chega preenchido com o título de um curso publicado (ver
+// app/actions/leads.ts): o email nunca repete texto livre vindo do formulário.
+// As respostas seguem para a caixa da Academia (replyTo).
 export function companyRequestReceivedEmail(input: {
 	to: string;
 	name: string;
@@ -297,7 +325,7 @@ export function companyRequestReceivedEmail(input: {
 			subject: "Recebemos o seu pedido de proposta",
 			heading: "Pedido de proposta recebido",
 			paragraphs: [
-				`Obrigado pelo interesse na ${BRAND}. Recebemos o pedido de proposta para ${input.companyName}.`,
+				`Obrigado pelo interesse na ${BRAND}. Recebemos o seu pedido de proposta.`,
 				"Atribuímos o pedido a um gestor de conta, que o contacta em até 48 horas úteis.",
 			],
 		},
@@ -316,18 +344,21 @@ export function companyRequestReceivedEmail(input: {
 				programme
 					? `Obrigado pelo interesse no programa ${programme}.`
 					: `Obrigado pelo interesse na ${BRAND}.`,
-				"O Catálogo de Formação 2026, com a ficha do programa, segue noutro e-mail, em PDF. Se quiser o detalhe de datas e condições, responda a esta mensagem.",
+				`O Catálogo de Formação 2026${programme ? ", com a ficha do programa," : ""} segue noutro e-mail, em PDF. Se quiser o detalhe de datas e condições, responda a este e-mail: a resposta chega à equipa da Academia.`,
 			],
 		},
 		interest: {
 			subject: "Está na lista de interesse",
 			heading: "Contacto guardado",
-			paragraphs: [
-				programme
-					? `Guardámos o seu contacto para o programa ${programme}.`
-					: "Guardámos o seu contacto.",
-				"Avisamos por e-mail assim que a próxima edição tiver data.",
-			],
+			paragraphs: programme
+				? [
+						`Guardámos o seu contacto para o programa ${programme}.`,
+						"Avisamos por e-mail assim que a próxima edição tiver data.",
+					]
+				: [
+						"Guardámos o seu contacto.",
+						"Avisamos por e-mail quando houver uma edição que corresponda ao que procurou.",
+					],
 		},
 		enrolment: {
 			subject: "Recebemos o seu pedido de inscrição",
@@ -341,15 +372,19 @@ export function companyRequestReceivedEmail(input: {
 		},
 	};
 	const text = copy[kind === "catalogue" ? "brochure" : kind];
-	return render({
-		to: input.to,
-		subject: text.subject,
-		preheader: text.paragraphs[text.paragraphs.length - 1],
-		heading: text.heading,
-		greeting: `Olá ${firstName(input.name)},`,
-		paragraphs: text.paragraphs,
-		cta: { label: "Ver os programas", url: siteUrl("/catalogo") },
-	});
+	return {
+		...render({
+			to: input.to,
+			subject: text.subject,
+			preheader: text.paragraphs[text.paragraphs.length - 1],
+			heading: text.heading,
+			greeting: `Olá ${firstName(input.name)},`,
+			paragraphs: text.paragraphs,
+			cta: { label: "Ver os programas", url: siteUrl("/catalogo") },
+			replyable: true,
+		}),
+		replyTo: ACADEMY_INBOX,
+	};
 }
 
 const REQUEST_MODALITY: Record<string, string> = {
@@ -381,18 +416,21 @@ export function companyRequestNotificationEmail(input: {
 }) {
 	const { request } = input;
 	const kind = request.kind ?? "proposal";
+	// Sem empresa indicada (conversa, aviso de edição...): não aparece no assunto nem nos dados.
+	const company = leadCompany(request.companyName);
 	const field = (title: string, value: string | number | null): LayoutItem | null =>
 		value === null || value === "" ? null : { title, details: [String(value)] };
 	const items = [
 		field("Acção", `${leadKindLabels[kind]} (${leadKindClass[kind]})`),
 		field("Programa ou tema", request.programme ?? null),
 		field("Página de origem", request.origin ?? null),
-		field("Empresa", request.companyName),
+		field("Empresa", company),
 		field("Contacto", request.jobTitle ? `${request.contactName} (${request.jobTitle})` : request.contactName),
 		field("Email", request.email),
 		field("Telefone", request.phone),
 		field("Sector", request.sector),
-		field("N.º de participantes", request.participants),
+		// Na proposta, o intervalo escolhido ("11 a 30"), não o número guardado.
+		field("N.º de participantes", formatLeadParticipants(request)),
 		field("Modalidade pretendida", request.modality === "undecided" ? null : (REQUEST_MODALITY[request.modality] ?? request.modality)),
 		field("Necessidade", request.trainingAreas),
 		field("Mensagem", request.message),
@@ -401,25 +439,22 @@ export function companyRequestNotificationEmail(input: {
 	return {
 		...render({
 			to: input.to,
-			subject: `${leadKindLabels[kind]}: ${request.contactName} (${request.companyName})`,
-			preheader: `${request.contactName}, de ${request.companyName}: ${leadKindLabels[kind].toLowerCase()}.`,
+			subject: `${leadKindLabels[kind]}: ${request.contactName}${company ? ` (${company})` : ""}`,
+			preheader: `${request.contactName}${company ? `, de ${company}` : ""}: ${leadKindLabels[kind].toLowerCase()}.`,
 			heading: leadKindLabels[kind],
 			greeting: "Olá,",
 			paragraphs: ["Foi recebido um novo pedido através do site:"],
 			items,
 			cta: { label: "Abrir no backoffice", url: siteUrl("/backoffice/pedidos") },
 			footnote: "Pode responder directamente a este email para contactar quem fez o pedido.",
+			replyable: true,
 		}),
 		replyTo: request.email,
 	};
 }
 
 export function catalogEmail(input: { to: string; requestedAt: string }) {
-	const requested = new Intl.DateTimeFormat("pt-PT", {
-		dateStyle: "long",
-		timeStyle: "short",
-		timeZone: "Africa/Luanda",
-	}).format(new Date(input.requestedAt));
+	const requested = formatRequestedAt(input.requestedAt);
 	return render({
 		to: input.to,
 		subject: "O seu Catálogo de Formação 2026",
@@ -442,11 +477,7 @@ export function adminReportEmail(input: {
 	filterSummary: string[];
 	requestedAt: string;
 }) {
-	const requested = new Intl.DateTimeFormat("pt-PT", {
-		dateStyle: "long",
-		timeStyle: "short",
-		timeZone: "Africa/Luanda",
-	}).format(new Date(input.requestedAt));
+	const requested = formatRequestedAt(input.requestedAt);
 	const label = REPORT_LABELS[input.report] ?? "Relatório";
 	return render({
 		to: input.to,

@@ -27,7 +27,10 @@
   --tj-btn-ink: #ffffff;
   --tj-tint: #E4EFDA;
   --tj-tint-ink: var(--ap-ink);
+  /* #BE1622; no tema escuro #E5959A (academia.css), 5,72:1 sobre o --tj-mist escuro. */
   --tj-err: var(--ap-red-text);
+  /* Anel de foco sobre superfícies claras: Midnight Green, 8,85:1 no branco e 8,04:1 no --tj-mist. */
+  --tj-focus: var(--ap-ink);
   /* A linha anda sempre para a frente e acaba na ponta vermelha. */
   --tj-grad-x: linear-gradient(90deg, #CCD341, #75A63D 18%, #2C8A55 36%, #00764A 52%, #5F5438 66%, #891625 84%, #D20523);
   --tj-grad-y: linear-gradient(180deg, #CCD341, #75A63D 18%, #2C8A55 36%, #00764A 52%, #5F5438 66%, #891625 84%, #D20523);
@@ -46,6 +49,8 @@
   --tj-btn-ink: var(--ap-on-green);
   --tj-tint: #1C4A3C;
   --tj-tint-ink: #D5EBC2;
+  /* No tema escuro o verde basta: 5,51:1 no --tj-bg e 4,58:1 no --tj-mist. */
+  --tj-focus: var(--tj-verde);
 }
 
 /* Tema escuro do site público: os mesmos neutros nas secções antigas. */
@@ -74,6 +79,17 @@ html[data-theme="dark"] .site-public {
 .ap-sec-first { margin-top: 0; padding-top: 2.2rem; }
 .ap-sec-tight { margin-top: 2.4rem; }
 .ap-sec-bg { padding: 3rem 0; }
+/* Fundo "Cor da marca" do construtor de páginas (Midnight Green nos dois temas):
+   os papéis de cor passam aos claros, como nas faixas. Títulos e perguntas 8,85:1,
+   texto 8,24:1, respostas 5,81:1, etiqueta e setas #C8E0A8 6,19:1. */
+.ap-sec-bg.cms-bg-brand {
+  --tj-hd: #fff;
+  --tj-ink: var(--tj-on-mid);
+  --tj-soft: var(--tj-on-mid-soft);
+  --tj-dot: #C8E0A8;
+  --tj-line: rgba(255, 255, 255, 0.25);
+  --tj-link: var(--tj-on-mid);
+}
 .ap-block { margin-top: 3.6rem; }
 
 .ap-sec :is(h1, h2, h3),
@@ -110,10 +126,11 @@ html .site-public :is(.ap-sec, .ap-top, .ap-foot, .ap-dlg, .ap-fab, .ap-bar) a:i
   color: var(--tj-link, var(--tj-hd));
 }
 :is(.ap-sec, .ap-top, .ap-foot, .ap-dlg, .ap-fab, .ap-bar, .offcanvas__content) :focus-visible {
-  outline: 3px solid var(--tj-verde);
+  outline: 3px solid var(--tj-focus);
   outline-offset: 3px;
 }
-:is(.ap-top, .ap-band, .ap-closing, .ap-foot) :focus-visible { outline-color: #fff; }
+/* Sobre Midnight Green (faixas, rodapé, vídeo, fundo "Cor da marca") o anel é branco: 8,85:1. */
+:is(.ap-top, .ap-band, .ap-closing, .ap-foot, .ap-video, .cms-bg-brand) :focus-visible { outline-color: #fff; }
 
 .ap-cab { padding-bottom: 0.2rem; }
 .ap-cab .ap-chip { margin-bottom: 1rem; }
@@ -303,11 +320,19 @@ html .site-public :is(.ap-sec, .ap-top, .ap-foot, .ap-dlg, .ap-fab, .ap-bar) a:i
   border: 0;
   padding: 0;
   cursor: pointer;
-  opacity: 0.72;
-  transition: opacity 0.25s;
 }
-.ap-traj-sel button[aria-pressed="true"],
-.ap-traj-sel button:hover { opacity: 1; }
+/* Os três níveis ficam sempre com o contraste inteiro (o texto secundário dá 5,81:1).
+   O escolhido distingue-se pelo marco verde maior e por um traço verde sob o nome;
+   ao passar o rato ou com o foco do teclado o traço aparece em tom claro. */
+.ap-traj-sel b {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.3em;
+  transition: text-decoration-color 0.25s;
+}
+.ap-traj-sel button:is(:hover, :focus-visible) b { text-decoration-color: var(--tj-on-mid-soft); }
+.ap-traj-sel button[aria-pressed="true"] b { text-decoration-color: var(--tj-verde); }
 .ap-traj-sel > li::before { transition: transform 0.25s, background-color 0.25s, box-shadow 0.25s; }
 .ap-traj-sel > li.is-on::before {
   background: var(--tj-verde);
@@ -435,7 +460,8 @@ html .site-public :is(.ap-sec, .ap-top, .ap-foot, .ap-dlg, .ap-fab, .ap-bar) a:i
 .ap-rec .ap-chip { background: #E4EFDA; color: var(--ap-ink); font-size: 0.74rem; }
 .ap-rec a,
 .ap-rec .ap-link { font-size: 0.86rem; font-weight: 700; margin-top: 0.35rem; text-decoration: underline; }
-.ap-rec :focus-visible { outline-color: var(--tj-verde); }
+/* O cartão é sempre branco, nos dois temas: anel Midnight Green (8,85:1). */
+.ap-rec :focus-visible { outline-color: var(--ap-ink); }
 .ap-top-visual .ap-rec { position: absolute; left: 0; bottom: 0; width: 17.5rem; }
 .ap-rec-m { margin-top: 1.6rem; }
 .ap-top .ap-traj { --ring: var(--tj-mid); --pt: #fff; margin-top: 2.4rem; }
@@ -513,10 +539,20 @@ html .site-public :is(.ap-sec, .ap-top, .ap-foot, .ap-dlg, .ap-fab, .ap-bar) a:i
 .ap-offer.is-main .ap-go { color: #fff; }
 .ap-offer.is-main p { color: var(--tj-on-mid-soft); }
 .ap-offer.is-main .ap-ball { background: var(--tj-verde); color: var(--tj-verde-ink); }
+/* A acção do cartão (ligação ou botão de pedido) cobre o cartão inteiro; o foco
+   desenha-se à volta do cartão. */
+.ap-offer { position: relative; }
+.ap-offer .ap-go { --tj-link: var(--tj-hd); text-decoration: none; }
+.ap-offer.is-main .ap-go { --tj-link: #fff; }
+button.ap-go { font: inherit; font-weight: 700; background: none; border: 0; padding: 0; color: var(--tj-link); cursor: pointer; }
+.ap-stretch::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.ap-stretch:focus-visible { outline: none; }
+.ap-offer:has(.ap-stretch:focus-visible) { outline: 3px solid var(--tj-focus); outline-offset: 3px; }
 
 .ap-needs { list-style: none; margin: 1.5rem 0 0; padding: 0; display: grid; gap: 0.6rem; }
 .ap-needs li { list-style: none; }
-.ap-needs a {
+.ap-needs button { font: inherit; width: 100%; text-align: left; background: transparent; color: var(--tj-link); cursor: pointer; }
+.ap-needs :is(a, button) {
   --tj-link: var(--tj-ink);
   display: flex;
   align-items: center;
@@ -529,9 +565,11 @@ html .site-public :is(.ap-sec, .ap-top, .ap-foot, .ap-dlg, .ap-fab, .ap-bar) a:i
   font-size: 0.97rem;
   transition: border-color 0.15s;
 }
-.ap-needs a::after { content: "›"; font-size: 1.3rem; line-height: 1; color: var(--tj-dot); font-weight: 700; }
-.ap-needs a:hover { border-color: var(--tj-hd); }
-.ap-needs a span { flex: 1; }
+.ap-needs :is(a, button)::after { content: "›"; font-size: 1.3rem; line-height: 1; color: var(--tj-dot); font-weight: 700; }
+.ap-needs :is(a, button):hover { border-color: var(--tj-hd); }
+.ap-needs :is(a, button) span { flex: 1; }
+/* Títulos que recebem o foco por código (orientador): sem moldura, como no diálogo. */
+.ap-sec h2[tabindex="-1"]:focus { outline: none; }
 .ap-needs .ap-ic { color: var(--tj-dot); }
 @media (min-width: 52rem) { .ap-needs { grid-template-columns: 1fr 1fr; } }
 
@@ -967,7 +1005,12 @@ html .site-public :is(.ap-sec, .ap-top, .ap-foot, .ap-dlg, .ap-fab, .ap-bar) a:i
 }
 .ap-fab-btn:hover { transform: translateY(-2px); }
 .ap-fab-btn .ap-ic { width: 1.25rem; height: 1.25rem; }
-.ap-fab-btn:focus-visible { outline-color: var(--tj-hd); }
+/* O botão flutua sobre o fundo da página e sobre o Midnight do rodapé: o anel de foco
+   leva uma orla da cor do fundo por dentro, para se ver nos dois casos. */
+.ap-fab-btn:focus-visible {
+  outline-color: var(--tj-hd);
+  box-shadow: 0 0 0 3px var(--tj-bg), 0 16px 32px -12px rgba(3, 30, 34, 0.65);
+}
 .ap-fab-menu {
   background: var(--tj-bg);
   border: 1.5px solid var(--tj-line);
@@ -1039,7 +1082,9 @@ html[data-theme="dark"] .site-public #navigation.header_2:not(.is-overlay) {
   --tj-link: var(--tj-on-mid);
   background: var(--tj-mid);
   color: var(--tj-on-mid-soft);
-  padding: 2.8rem 0 2rem;
+  /* Em baixo fica espaço para o botão fixo "Falar connosco" (até 3,4 rem de altura,
+     a 1 rem da margem): no fim da página não tapa as ligações da última linha. */
+  padding: 2.8rem 0 calc(5.6rem + env(safe-area-inset-bottom, 0px));
   margin-top: 4rem;
   font-size: 0.93rem;
 }
@@ -1124,6 +1169,15 @@ html.ap-anim [data-r].is-vis .ap-traj::before { transform: none; }
   .ap-fab-btn:hover { transform: none; }
   .ap-pc:hover,
   .ap-offer:hover { translate: none; }
+}
+/* Na impressão não há scroll que revele os conteúdos: tudo aparece, com as linhas
+   desenhadas. Os botões fixos ficam de fora para não taparem o texto em cada folha. */
+@media print {
+  html.ap-anim [data-r] { opacity: 1 !important; transform: none !important; transition: none !important; }
+  html.ap-anim [data-r] .ap-tp { stroke-dashoffset: 0 !important; transition: none !important; }
+  html.ap-anim [data-r] :is(.ap-traj, .ap-traj-h)::before { transform: none !important; transition: none !important; }
+  .ap-fab,
+  .ap-bar { display: none !important; }
 }
 @keyframes ap-swap { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes ap-sheet { from { opacity: 0; transform: translateY(1.2rem); } to { opacity: 1; transform: none; } }

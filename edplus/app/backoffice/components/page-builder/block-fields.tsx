@@ -96,6 +96,7 @@ export function BlockField({
 							Vazio = texto a cinzento. Sem inglês, o site mostra o texto em português.
 						</p>
 					) : null}
+					{field.hint ? <p className="admin-help">{field.hint}</p> : null}
 				</div>
 			);
 		}
@@ -132,6 +133,7 @@ export function BlockField({
 						placeholder={placeholder.pt || "/pagina ou https://..."}
 						onChange={(event) => onChange(event.target.value)}
 					/>
+					{field.hint ? <p className="admin-help">{field.hint}</p> : null}
 				</div>
 			);
 		case "select":

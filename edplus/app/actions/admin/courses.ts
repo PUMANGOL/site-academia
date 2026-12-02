@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { courseCategories, courseInstructors, courses } from "@/db/schema";
 import type { AudienceLevel, CourseModality, CourseStatus, OfferType, SkillLevel } from "@/db/schema";
-import { isAudienceLevel, isOfferType } from "@/lib/programme-meta";
+import { isAudienceLevel, isOfferType, sortLevels } from "@/lib/programme-meta";
 import { getAdminSession } from "@/lib/admin-auth";
 
 async function assertAdmin() {
@@ -95,7 +95,8 @@ function toCourseValues(input: CourseFormInput, existingPublishedAt?: Date | nul
 		price: input.price || "0",
 		skillLevel: input.skillLevel,
 		offerType: input.offerType,
-		audienceLevels: [...new Set(input.audienceLevels)],
+		// Guardados sempre por ordem decidir, gerir, executar (e sem repetidos).
+		audienceLevels: sortLevels(input.audienceLevels),
 		status: input.status,
 		instructorId: input.instructorIds[0] ?? null,
 		modality: input.modality,

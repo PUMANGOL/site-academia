@@ -20,7 +20,7 @@ type Segment = "company" | "person";
 // Topo da página inicial: o visitante diz se procura para a empresa ou para si
 // e o texto e a acção principal ajustam-se. Os três níveis mostram um programa.
 export default function HomeBanner({ data, courses = [] }: { data?: BlockData; courses?: CourseListItem[] }) {
-	const { t, locale, text } = useBlockContent("hero", data);
+	const { t, locale, text, flag } = useBlockContent("hero", data);
 	const [segment, setSegment] = useState<Segment>("company");
 	const [level, setLevel] = useState<AudienceLevel>("decide");
 	const image = text("image");
@@ -40,7 +40,7 @@ export default function HomeBanner({ data, courses = [] }: { data?: BlockData; c
 			) : (
 				<>
 					<b>{t("hero.recEmpty")}</b>
-					<LeadButton kind="conversation" programme={t(`levels.${level}.audience`)} className="ap-link">
+					<LeadButton kind="conversation" context={t(`levels.${level}.audience`)} className="ap-link">
 						{t("lead.conversation.title")}
 					</LeadButton>
 				</>
@@ -114,7 +114,7 @@ export default function HomeBanner({ data, courses = [] }: { data?: BlockData; c
 							/>
 						) : null}
 						<span className="ap-top-cap">{text("caption")}</span>
-						{text("seal") ? <span className="ap-top-seal">{text("seal")}</span> : null}
+						{flag("showSeal") && text("seal") ? <span className="ap-top-seal">{text("seal")}</span> : null}
 						<div key={level} className="ap-rec ap-swap">
 							{recommendation}
 						</div>

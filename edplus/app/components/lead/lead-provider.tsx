@@ -11,8 +11,10 @@ import {
 	useRef,
 	useState,
 	useTransition,
+	type CSSProperties,
 	type FormEvent,
 	type ReactNode,
+	type RefObject,
 } from "react";
 import { submitLead } from "@/app/actions/leads";
 import { Arrow } from "@/app/components/ap-icons";
@@ -23,7 +25,14 @@ import { isLeadKind } from "@/lib/leads";
 // Pedidos do site: seis acções de captação, cada uma com os seus campos.
 // Qualquer botão abre o diálogo com useLead() ou com <LeadButton>.
 
-export type LeadRequest = { kind: LeadKind; programme?: string };
+// programme: título de um programa, que o visitante vê no diálogo.
+// context: etiqueta interna (página, pesquisa, orientador) que segue com o
+// pedido sem aparecer ao visitante. O servidor recebe um dos dois em "programme".
+export type LeadRequest = { kind: LeadKind; programme?: string; context?: string };
+
+// returnFocus: controlo visível que recebe o foco quando o diálogo fecha, para
+// pedidos abertos a partir de um menu que entretanto se fechou.
+export type LeadOptions = { returnFocus?: HTMLElement | null };
 
 type FieldName =
 	| "contactName"
@@ -44,6 +53,8 @@ type FieldDef = {
 	autoComplete?: string;
 	required?: boolean;
 	textarea?: boolean;
+	// O mesmo limite do esquema do servidor (app/actions/leads.ts).
+	max?: number;
 	// Chaves de lead.options.*; o valor enviado é o texto visível.
 	options?: string[];
 	// Opções cujo valor enviado é a própria chave (número de formandos).
@@ -51,18 +62,18 @@ type FieldDef = {
 };
 
 const FIELDS: Record<FieldName, FieldDef> = {
-	contactName: { autoComplete: "name", required: true },
-	email: { type: "email", autoComplete: "email", required: true },
-	phone: { type: "tel", autoComplete: "tel", required: true },
-	whatsapp: { type: "tel" },
-	companyName: { autoComplete: "organization", required: true },
-	jobTitle: { autoComplete: "organization-title", required: true },
+	contactName: { autoComplete: "name", required: true, max: 180 },
+	email: { type: "email", autoComplete: "email", required: true, max: 320 },
+	phone: { type: "tel", autoComplete: "tel", required: true, max: 40 },
+	whatsapp: { type: "tel", max: 40 },
+	companyName: { autoComplete: "organization", required: true, max: 180 },
+	jobTitle: { autoComplete: "organization-title", required: true, max: 120 },
 	profile: { options: ["company", "professional", "individual"] },
 	period: { options: ["morning", "afternoon"] },
 	payer: { options: ["self", "employer"] },
 	participants: { options: ["10", "30", "31"], raw: true },
-	subject: { textarea: true },
-	need: { textarea: true, required: true },
+	subject: { textarea: true, max: 2000 },
+	need: { textarea: true, required: true, max: 2000 },
 };
 
 const FORMS: Record<LeadKind, { steps: FieldName[][]; next?: LeadKind }> = {
@@ -76,7 +87,39 @@ const FORMS: Record<LeadKind, { steps: FieldName[][]; next?: LeadKind }> = {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const LeadContext = createContext<(request: LeadRequest) => void>(() => {});
+// Códigos de erro de submitLead com tradução em lead.serverErrors.*. Um código
+// desconhecido mostra a mensagem (em português) que o servidor enviou.
+const SERVER_ERRORS = new Set([
+	"invalid_email",
+	"invalid_phone",
+	"invalid_whatsapp",
+	"required",
+	"too_long",
+	"consent",
+	"rate_limited",
+	"invalid",
+	"failed",
+]);
+
+// Campos com mensagem própria em lead.errors.*.
+const FIELD_ERRORS = new Set(["contactName", "email", "phone", "companyName", "jobTitle", "need"]);
+
+export type LeadFailure = { field?: string; code?: string; max?: number; error: string };
+
+export function leadFailureMessage(
+	t: (key: string, vars?: Record<string, string | number>) => string,
+	failure: LeadFailure
+) {
+	if (!failure.code || !SERVER_ERRORS.has(failure.code)) return failure.error;
+	// "required" também chega quando o campo tem texto a menos (um só carácter):
+	// a mensagem própria do campo explica o que falta melhor do que "Preencha este campo."
+	if (failure.code === "required" && failure.field && FIELD_ERRORS.has(failure.field)) {
+		return t(`lead.errors.${failure.field}`);
+	}
+	return t(`lead.serverErrors.${failure.code}`, failure.max === undefined ? undefined : { max: failure.max });
+}
+
+const LeadContext = createContext<(request: LeadRequest, options?: LeadOptions) => void>(() => {});
 
 export function useLead() {
 	return useContext(LeadContext);
@@ -93,12 +136,31 @@ export function leadFromHref(href: string): LeadKind | null {
 export function LeadProvider({ children }: { children: ReactNode }) {
 	const pathname = usePathname();
 	const [request, setRequest] = useState<LeadRequest | null>(null);
-	const open = useCallback((next: LeadRequest) => setRequest(next), []);
+	const returnFocus = useRef<HTMLElement | null>(null);
+	const open = useCallback((next: LeadRequest, options?: LeadOptions) => {
+		returnFocus.current = options?.returnFocus ?? null;
+		setRequest(next);
+	}, []);
+	const close = useCallback(() => {
+		const target = returnFocus.current;
+		returnFocus.current = null;
+		setRequest(null);
+		target?.focus();
+	}, []);
+
+	// Mudar de página (também com Voltar/Avançar do navegador) fecha o pedido:
+	// o tema e a origem eram os da página anterior.
+	const [requestPath, setRequestPath] = useState(pathname);
+	if (requestPath !== pathname) {
+		setRequestPath(pathname);
+		setRequest(null);
+	}
 
 	// Links antigos para o formulário da página inicial (/#contacto).
 	useEffect(() => {
 		const check = () => {
 			if (window.location.hash !== "#contacto") return;
+			returnFocus.current = null;
 			setRequest({ kind: "proposal" });
 			window.history.replaceState(null, "", window.location.pathname + window.location.search);
 		};
@@ -112,9 +174,9 @@ export function LeadProvider({ children }: { children: ReactNode }) {
 			{children}
 			{request ? (
 				<LeadDialog
-					key={`${request.kind}:${request.programme ?? ""}`}
+					key={`${request.kind}:${request.programme ?? ""}:${request.context ?? ""}`}
 					request={request}
-					onClose={() => setRequest(null)}
+					onClose={close}
 					onNext={setRequest}
 				/>
 			) : null}
@@ -125,13 +187,25 @@ export function LeadProvider({ children }: { children: ReactNode }) {
 export function LeadButton({
 	kind,
 	programme,
-	className,
+	context,
+	returnFocus,
 	children,
 	arrow = false,
-}: LeadRequest & { className?: string; children: ReactNode; arrow?: boolean }) {
+	...rest
+}: LeadRequest & {
+	className?: string;
+	style?: CSSProperties;
+	children: ReactNode;
+	arrow?: boolean;
+	returnFocus?: RefObject<HTMLElement | null>;
+}) {
 	const open = useLead();
 	return (
-		<button type="button" className={className} onClick={() => open({ kind, programme })}>
+		<button
+			type="button"
+			{...rest}
+			onClick={() => open({ kind, programme, context }, { returnFocus: returnFocus?.current })}
+		>
 			{children}
 			{arrow ? <Arrow /> : null}
 		</button>
@@ -141,27 +215,30 @@ export function LeadButton({
 // Botão de um bloco: abre um pedido ou segue um link, conforme o destino.
 export function CtaLink({
 	href,
-	className,
 	children,
 	programme,
+	context,
 	arrow = false,
+	...rest
 }: {
 	href: string;
 	className?: string;
+	style?: CSSProperties;
 	children: ReactNode;
 	programme?: string;
+	context?: string;
 	arrow?: boolean;
 }) {
 	const kind = leadFromHref(href);
 	if (kind) {
 		return (
-			<LeadButton kind={kind} programme={programme} className={className} arrow={arrow}>
+			<LeadButton kind={kind} programme={programme} context={context} arrow={arrow} {...rest}>
 				{children}
 			</LeadButton>
 		);
 	}
 	return (
-		<Link href={href} className={className}>
+		<Link href={href} {...rest}>
 			{children}
 			{arrow ? <Arrow /> : null}
 		</Link>
@@ -182,6 +259,11 @@ function LeadDialog({
 	const id = useId();
 	const dialog = useRef<HTMLDialogElement>(null);
 	const heading = useRef<HTMLHeadingElement>(null);
+	// O clique no fundo só fecha se o botão do rato também desceu no fundo
+	// (largar uma selecção de texto fora da caixa não apaga o pedido).
+	const downOnBackdrop = useRef(false);
+	// Campo (ou "submit") a focar depois da resposta do servidor.
+	const focusAfter = useRef<string | null>(null);
 	const form = FORMS[request.kind];
 	const [step, setStep] = useState(0);
 	const [values, setValues] = useState<Partial<Record<FieldName, string>>>({});
@@ -208,6 +290,14 @@ function LeadDialog({
 		}
 		dialog.current?.querySelector<HTMLElement>("[data-first] input, [data-first] select, [data-first] textarea")?.focus();
 	}, [step, sent]);
+
+	// Depois da resposta do servidor: o campo recusado ou o botão de envio. Espera
+	// que o botão volte a estar activo, porque enquanto está desactivado o foco perde-se.
+	useEffect(() => {
+		if (pending || !focusAfter.current) return;
+		document.getElementById(field(focusAfter.current))?.focus();
+		focusAfter.current = null;
+	});
 
 	function optionLabel(name: FieldName, option: string) {
 		return t(`lead.options.${name}.${option}`);
@@ -252,37 +342,51 @@ function LeadDialog({
 		const data = new FormData(event.currentTarget);
 		const value = (name: FieldName) => (form.steps.flat().includes(name) ? valueOf(name).trim() : "");
 		startTransition(async () => {
-			const result = await submitLead({
-				kind: request.kind,
-				contactName: value("contactName"),
-				email: value("email"),
-				phone: value("phone"),
-				whatsapp: value("whatsapp"),
-				companyName: value("companyName"),
-				jobTitle: value("jobTitle"),
-				profile: value("profile"),
-				period: value("period"),
-				payer: value("payer"),
-				participants: value("participants"),
-				need: value("need"),
-				subject: value("subject"),
-				programme: request.programme ?? "",
-				origin: pathname ?? "",
-				privacyConsent: true,
-				website: String(data.get("website") ?? ""),
-			});
+			let result: Awaited<ReturnType<typeof submitLead>>;
+			try {
+				result = await submitLead({
+					kind: request.kind,
+					contactName: value("contactName"),
+					email: value("email"),
+					phone: value("phone"),
+					whatsapp: value("whatsapp"),
+					companyName: value("companyName"),
+					jobTitle: value("jobTitle"),
+					profile: value("profile"),
+					period: value("period"),
+					payer: value("payer"),
+					participants: value("participants"),
+					need: value("need"),
+					subject: value("subject"),
+					// O título do programa ou, na falta dele, o contexto interno.
+					programme: request.programme || request.context || "",
+					origin: pathname ?? "",
+					privacyConsent: true,
+					website: String(data.get("website") ?? ""),
+				});
+			} catch {
+				// Sem rede, servidor a reiniciar ou versão nova publicada: o diálogo
+				// fica aberto, com os dados, para tentar de novo.
+				focusAfter.current = "submit";
+				setFailure(t("lead.networkError"));
+				return;
+			}
 			if (result.ok) {
 				setSent(true);
 				return;
 			}
+			const failed: LeadFailure = result;
+			const message = leadFailureMessage(t, failed);
 			// O servidor recusou um campo: volta ao passo desse campo, com os dados no sítio.
-			const name = "field" in result ? (result.field as FieldName | undefined) : undefined;
+			const name = failed.field as FieldName | undefined;
 			const at = name ? form.steps.findIndex((names) => names.includes(name)) : -1;
 			if (name && at > -1) {
+				focusAfter.current = name;
 				setStep(at);
-				setErrors({ [name]: result.error });
+				setErrors({ [name]: message });
 			} else {
-				setFailure(result.error);
+				focusAfter.current = "submit";
+				setFailure(message);
 			}
 		});
 	}
@@ -294,9 +398,19 @@ function LeadDialog({
 			ref={dialog}
 			className="ap-dlg"
 			aria-labelledby={field("title")}
-			onClose={onClose}
+			onClose={(event) => {
+				// Em desenvolvimento (StrictMode) o efeito corre duas vezes: o "close"
+				// em fila da primeira limpeza chega com o diálogo já reaberto.
+				if (event.currentTarget.open) return;
+				onClose();
+			}}
+			onPointerDown={(event) => {
+				downOnBackdrop.current = event.target === event.currentTarget;
+			}}
 			onClick={(event) => {
-				if (event.target === dialog.current) dialog.current?.close();
+				const fromBackdrop = downOnBackdrop.current;
+				downOnBackdrop.current = false;
+				if (fromBackdrop && event.target === event.currentTarget) event.currentTarget.close();
 			}}
 		>
 			<div className="ap-dlg-box">
@@ -315,7 +429,9 @@ function LeadDialog({
 							<button
 								type="button"
 								className="ap-btn"
-								onClick={() => onNext({ kind: form.next!, programme: request.programme })}
+								onClick={() =>
+									onNext({ kind: form.next!, programme: request.programme, context: request.context })
+								}
 							>
 								{t(`lead.${form.next}.title`)}
 								<Arrow />
@@ -343,6 +459,7 @@ function LeadDialog({
 							</>
 						) : null}
 
+						{/* Só o título de um programa; o contexto interno segue sem aparecer. */}
 						{request.programme ? (
 							<p className="ap-dlg-ctx">
 								<span>{t("lead.programme")}</span>
@@ -385,7 +502,7 @@ function LeadDialog({
 											<textarea
 												{...common}
 												rows={3}
-												maxLength={2000}
+												maxLength={def.max}
 												onChange={(event) => change(event.target.value)}
 											/>
 										) : (
@@ -393,12 +510,12 @@ function LeadDialog({
 												{...common}
 												type={def.type ?? "text"}
 												autoComplete={def.autoComplete}
-												maxLength={name === "email" ? 320 : 180}
+												maxLength={def.max}
 												onChange={(event) => change(event.target.value)}
 											/>
 										)}
 										{error ? (
-											<p className="ap-error" id={field(`${name}-error`)}>
+											<p className="ap-error" id={field(`${name}-error`)} role="alert">
 												{error}
 											</p>
 										) : null}
@@ -414,6 +531,8 @@ function LeadDialog({
 										id={field("consent")}
 										type="checkbox"
 										checked={consent}
+										aria-invalid={errors.consent ? true : undefined}
+										aria-describedby={errors.consent ? field("consent-error") : undefined}
 										onChange={(event) => {
 											setConsent(event.target.checked);
 											setErrors((current) => ({ ...current, consent: undefined }));
@@ -427,7 +546,11 @@ function LeadDialog({
 										{consentAfter}
 									</span>
 								</label>
-								{errors.consent ? <p className="ap-error">{errors.consent}</p> : null}
+								{errors.consent ? (
+									<p className="ap-error" id={field("consent-error")} role="alert">
+										{errors.consent}
+									</p>
+								) : null}
 							</>
 						) : null}
 
@@ -438,7 +561,7 @@ function LeadDialog({
 						) : null}
 
 						<div className="ap-acts">
-							<button type="submit" className="ap-btn" disabled={pending}>
+							<button type="submit" id={field("submit")} className="ap-btn" disabled={pending}>
 								{pending ? t("lead.sending") : last ? t(`lead.${request.kind}.submit`) : t("lead.continue")}
 								<Arrow />
 							</button>

@@ -69,6 +69,17 @@ export const OFFER_PARAM: Record<string, OfferType> = {
 	tecnica: "technical",
 };
 
+// Lê um parâmetro do URL só nas chaves próprias do mapa: "constructor" ou
+// "__proto__" no URL não podem devolver membros de Object.prototype.
+export function fromParam<T>(map: Record<string, T>, value: string): T | "" {
+	return Object.hasOwn(map, value) ? map[value] : "";
+}
+
+// Ordem fixa dos níveis (decidir, gerir, executar), seja qual for a ordem guardada.
+export function sortLevels(levels: readonly AudienceLevel[]): AudienceLevel[] {
+	return AUDIENCE_LEVELS.filter((level) => levels.includes(level));
+}
+
 export function catalogHref(
 	filter: { offer?: OfferType; level?: AudienceLevel; area?: string; q?: string } = {}
 ) {
@@ -113,18 +124,54 @@ export function splitDescription(description: string): DescriptionParts {
 	return parts;
 }
 
+// Troca o que está entre parênteses por "_" (com o mesmo comprimento), para que
+// as vírgulas e conjunções lá dentro não separem itens. null se não fecharem.
+function maskBrackets(text: string) {
+	let depth = 0;
+	let masked = "";
+	for (let index = 0; index < text.length; index++) {
+		const char = text[index];
+		if (char === "(" || char === "[") depth++;
+		masked += depth > 0 ? "_" : char;
+		if (char === ")" || char === "]") {
+			depth--;
+			if (depth < 0) return null;
+		}
+	}
+	return depth === 0 ? masked : null;
+}
+
+// Corta `text` nos pontos em que `pattern` encontra `masked` (as posições coincidem).
+function splitMasked(text: string, masked: string, pattern: RegExp) {
+	const parts: { text: string; masked: string }[] = [];
+	let start = 0;
+	for (const match of masked.matchAll(pattern)) {
+		parts.push({ text: text.slice(start, match.index), masked: masked.slice(start, match.index) });
+		start = match.index + match[0].length;
+	}
+	parts.push({ text: text.slice(start), masked: masked.slice(start) });
+	return parts;
+}
+
 // "Normas de segurança, operação prática e requisitos legais." -> itens de lista.
+// Separa nas vírgulas fora de parênteses e na conjunção final da lista ("e"/"and").
+// Quando a separação é duvidosa (mais de uma frase, parênteses por fechar ou
+// várias conjunções no último troço), mantém a frase inteira.
 export function toItems(text: string) {
 	const lines = text
 		.split("\n")
 		.map((line) => line.replace(/^\s*[-•*]\s*/, "").trim())
 		.filter(Boolean);
 	if (lines.length !== 1) return lines;
-	const items = lines[0]
-		.replace(/\.$/, "")
-		.split(/,\s+|\s+e\s+(?=[^,]*$)|\s+and\s+(?=[^,]*$)/)
-		.map((item) => item.trim())
-		.filter(Boolean);
+	const sentence = lines[0].replace(/\.$/, "");
+	const masked = maskBrackets(sentence);
+	if (masked === null || /[.;:!?]\s/.test(masked)) return lines;
+	const segments = splitMasked(sentence, masked, /,\s+/g);
+	const last = segments.pop()!;
+	// "A, B e C" ou "A, B, and C": só uma conjunção no último troço.
+	const tail = splitMasked(last.text, last.masked, /(?:^|\s+)(?:e|and)\s+/g);
+	if (tail.length > 2) return lines;
+	const items = [...segments, ...tail].map((item) => item.text.trim()).filter(Boolean);
 	if (items.length < 3) return lines;
 	return items.map((item) => item.charAt(0).toUpperCase() + item.slice(1));
 }

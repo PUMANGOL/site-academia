@@ -5,11 +5,15 @@ import { fileURLToPath } from "node:url";
 import { sql, type SQL } from "drizzle-orm";
 import ExcelJS from "exceljs";
 import { db } from "@/db";
+import type { LeadKind } from "@/db/schema/types";
+import { isLeadKind, LEAD_KINDS, leadCompany, leadHeadcountRange, leadKindClass, leadKindLabels } from "@/lib/leads";
+import { formatLongDateTime } from "@/lib/i18n-content";
 import type { EmailJobPayloads } from "@/lib/mail/jobs";
 import type { MailAttachment } from "@/lib/mail/templates";
 import {
 	cleanReportFilters,
 	companyRequestStatusLabels,
+	describeKindFilter,
 	describePeriod,
 	enrollmentStatusLabels,
 	reportDefinitionMap,
@@ -323,6 +327,7 @@ async function usersReport(filters: ReportFilters): Promise<Report> {
 
 async function companyRequestsReport(filters: ReportFilters): Promise<Report> {
 	const parts = periodWhere(sql`r.created_at`, filters);
+	if (filters.kind) parts.push(sql`r.kind = ${filters.kind}`);
 	if (filters.status) parts.push(sql`r.status = ${filters.status}`);
 
 	const data = await rows<Record<string, unknown>>(sql`
@@ -332,29 +337,43 @@ async function companyRequestsReport(filters: ReportFilters): Promise<Report> {
 		${where(parts)}
 		order by r.created_at desc`);
 
-	const mapped: Row[] = data.map((row) => ({
-		createdAt: asDate(row.created_local),
-		company: String(row.company_name),
-		contact: String(row.contact_name),
-		jobTitle: (row.job_title as string) ?? "",
-		email: String(row.email),
-		phone: (row.phone as string) ?? "",
-		sector: (row.sector as string) ?? "",
-		participants: asNumber(row.participants),
-		modality: trainingModalityLabels[String(row.modality)] ?? String(row.modality),
-		areas: String(row.training_areas),
-		message: (row.message as string) ?? "",
-		status: companyRequestStatusLabels[String(row.status)] ?? String(row.status),
-		handledBy: (row.handled_by_name as string) ?? "",
-		notes: (row.internal_notes as string) ?? "",
-	}));
+	const mapped: Row[] = data.map((row) => {
+		const kind = String(row.kind);
+		const request = { participants: asNumber(row.participants), message: (row.message as string | null) ?? null };
+		return {
+			createdAt: asDate(row.created_local),
+			kind: isLeadKind(kind) ? leadKindLabels[kind] : kind,
+			classification: isLeadKind(kind) ? leadKindClass[kind] : "",
+			programme: (row.programme as string) ?? "",
+			origin: (row.origin as string) ?? "",
+			company: leadCompany(String(row.company_name)) ?? "",
+			contact: String(row.contact_name),
+			jobTitle: (row.job_title as string) ?? "",
+			email: String(row.email),
+			phone: (row.phone as string) ?? "",
+			sector: (row.sector as string) ?? "",
+			// Intervalo da proposta ("11 a 30") em texto: fica fora da soma, que só junta números exactos.
+			participants: leadHeadcountRange(request) ?? request.participants,
+			modality: trainingModalityLabels[String(row.modality)] ?? String(row.modality),
+			areas: String(row.training_areas),
+			message: (row.message as string) ?? "",
+			status: companyRequestStatusLabels[String(row.status)] ?? String(row.status),
+			handledBy: (row.handled_by_name as string) ?? "",
+			notes: (row.internal_notes as string) ?? "",
+		};
+	});
 
 	const byStatus = (status: string) => data.filter((row) => row.status === status).length;
+	const byKind = (kind: LeadKind) => data.filter((row) => row.kind === kind).length;
 
 	return {
-		sheetName: "Pedidos de empresas",
+		sheetName: "Pedidos do site",
 		columns: [
 			{ header: "Data do pedido", key: "createdAt", width: 18, format: "datetime" },
+			{ header: "Tipo de pedido", key: "kind", width: 24 },
+			{ header: "Classificação", key: "classification", width: 22 },
+			{ header: "Programa ou tema", key: "programme", width: 32 },
+			{ header: "Página de origem", key: "origin", width: 26 },
 			{ header: "Empresa", key: "company", width: 28 },
 			{ header: "Contacto", key: "contact", width: 24 },
 			{ header: "Cargo", key: "jobTitle", width: 18 },
@@ -363,7 +382,7 @@ async function companyRequestsReport(filters: ReportFilters): Promise<Report> {
 			{ header: "Sector", key: "sector", width: 18 },
 			{ header: "Participantes", key: "participants", width: 12, format: "int" },
 			{ header: "Modalidade", key: "modality", width: 13 },
-			{ header: "Áreas de formação", key: "areas", width: 40 },
+			{ header: "Necessidade ou tema", key: "areas", width: 40 },
 			{ header: "Mensagem", key: "message", width: 50 },
 			{ header: "Estado", key: "status", width: 14 },
 			{ header: "Tratado por", key: "handledBy", width: 22 },
@@ -373,12 +392,21 @@ async function companyRequestsReport(filters: ReportFilters): Promise<Report> {
 		totals: ["participants"],
 		summary: [
 			{ label: "Pedidos", value: data.length, format: "int" },
+			// Contagem por tipo de pedido (só sem o filtro de tipo).
+			...(filters.kind
+				? []
+				: LEAD_KINDS.map((kind) => ({
+						label: `${leadKindLabels[kind]} (${leadKindClass[kind]})`,
+						value: byKind(kind),
+						format: "int" as const,
+					}))),
 			{ label: "Novos", value: byStatus("new"), format: "int" },
 			{ label: "Em tratamento", value: byStatus("in_progress"), format: "int" },
 			{ label: "Fechados", value: byStatus("closed"), format: "int" },
 			{
-				label: "Participantes estimados",
-				value: data.reduce((sum, row) => sum + (asNumber(row.participants) ?? 0), 0),
+				// Os intervalos da proposta ("Mais de 30") não entram: só os números exactos.
+				label: "Participantes indicados (números exactos)",
+				value: mapped.reduce((sum, row) => sum + (typeof row.participants === "number" ? row.participants : 0), 0),
 				format: "int",
 			},
 		],
@@ -395,7 +423,7 @@ const builders: Record<ReportType, (filters: ReportFilters) => Promise<Report>> 
 // ---------- Livro Excel ----------
 
 function formatIssued(date: Date) {
-	return new Intl.DateTimeFormat("pt-PT", { dateStyle: "long", timeStyle: "short", timeZone: TIME_ZONE }).format(date);
+	return formatLongDateTime(date, "pt", TIME_ZONE);
 }
 
 function addHeader(
@@ -570,9 +598,13 @@ export async function renderReport(input: EmailJobPayloads["admin_report"], issu
 	const logo = (await readFile(LOGO_PATH)) as unknown as ExcelJS.Buffer;
 	const logoId = workbook.addImage({ buffer: logo, extension: "png" });
 	const title = `Relatório de ${def.label.toLowerCase()}`;
+	// O tipo de pedido aparece no cabeçalho mesmo que o pedido não o tenha descrito.
+	const kindLine = describeKindFilter(filters.kind);
+	const filterSummary =
+		kindLine && !input.filterSummary.includes(kindLine) ? [kindLine, ...input.filterSummary] : input.filterSummary;
 	const lines = [
 		`Emitido em ${formatIssued(issuedAt)} por ${input.name} · ${report.rows.length} registo(s)`,
-		[`${def.periodLabel}: ${describePeriod(filters)}`, ...input.filterSummary].join(" · "),
+		[`${def.periodLabel}: ${describePeriod(filters)}`, ...filterSummary].join(" · "),
 	];
 
 	addSummarySheet(workbook, logoId, report, title, lines);
@@ -586,7 +618,7 @@ export async function renderReport(input: EmailJobPayloads["admin_report"], issu
 export async function reportAttachment(payload: EmailJobPayloads["admin_report"]): Promise<MailAttachment> {
 	const issuedAt = new Date();
 	const stamp = new Intl.DateTimeFormat("sv-SE", { timeZone: TIME_ZONE }).format(issuedAt);
-	const slug = { enrollments: "inscricoes", courses: "cursos", users: "utilizadores", companyRequests: "pedidos-empresas" }[
+	const slug = { enrollments: "inscricoes", courses: "cursos", users: "utilizadores", companyRequests: "pedidos-site" }[
 		payload.report
 	];
 	return {
