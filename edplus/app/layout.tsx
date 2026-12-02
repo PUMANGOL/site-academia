@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Script from "next/script";
 import { Montserrat } from "next/font/google";
 
 import "./globals.css";
@@ -13,13 +12,11 @@ import "@/public/assets/css/animate.css";
 import "@/public/assets/css/style.css";
 import "@/public/assets/css/responsive.css";
 import "@/public/assets/bootstrap/css/academia.css";
-import AboutVideoEngine from "./components/about-video-engine";
-import ChatFab from "./layouts/chat-fab";
+import TalkFab from "./layouts/talk-fab";
 import CursorLine from "./components/cursor-line";
 import { InlineScript } from "./components/inline-script";
 import Preloader from "./layouts/preloader";
 import { I18nProvider } from "./i18n/I18nProvider";
-import { CartProvider } from "./providers/cart-provider";
 import { ThemeProvider } from "./providers/theme-provider";
 
 // Applied before first paint so the saved theme never flashes the wrong palette.
@@ -63,16 +60,12 @@ export default function RootLayout({
 			</head>
 
 			<body>
-				<Script src="https://www.youtube.com/iframe_api" strategy="afterInteractive" />
 				<Preloader />
 				<ThemeProvider>
 					<I18nProvider>
-						<CartProvider>
-							{children}
-							<AboutVideoEngine />
-							<CursorLine />
-							<ChatFab />
-						</CartProvider>
+						{children}
+						<CursorLine />
+						<TalkFab />
 					</I18nProvider>
 				</ThemeProvider>
 			</body>

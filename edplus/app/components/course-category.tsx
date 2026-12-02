@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 // import Link from "next/link";
-import BrandMark from "@/app/components/brand-mark";
 import { brandImages } from "@/app/data/brand-images";
 import { useBlockContent, type BlockData } from "@/app/components/page-blocks/use-block-content";
 
@@ -53,10 +52,7 @@ export default function CourseCategory({ data }: { data?: BlockData }) {
 				<div className="row align-items-end gy-4 mb-5">
 					<div className="col-lg-7 wow fadeInUp">
 						<div className="section-title mb-0">
-							<span>
-								<BrandMark />
-								{text("eyebrow")}
-							</span>
+							<span>{text("eyebrow")}</span>
 							<h2>
 								{text("title1")} {text("title2")}
 							</h2>

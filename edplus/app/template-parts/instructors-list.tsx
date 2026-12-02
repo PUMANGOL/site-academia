@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import BrandMark from "@/app/components/brand-mark";
 import { useI18n } from "@/app/i18n/I18nProvider";
 
 const trainers = [
@@ -38,10 +37,7 @@ export default function InstructorsList() {
 		<section className="ap-trainers ap-stack">
 			<div className="container">
 				<div className="section-title mb-0">
-					<span>
-						<BrandMark />
-						{t("trainersHome.eyebrow")}
-					</span>
+					<span>{t("trainersHome.eyebrow")}</span>
 					<h2>{t("trainersHome.title")}</h2>
 				</div>
 				<p className="ap-trainers-lead">{t("trainersHome.lead")}</p>

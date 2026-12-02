@@ -64,7 +64,7 @@ export async function updateCategory(id: string, input: CategoryFormInput) {
 		console.error("updateCategory:", error);
 		return {
 			ok: false as const,
-			error: "Não foi possível atualizar a categoria.",
+			error: "Não foi possível actualizar a categoria.",
 		};
 	}
 }

@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import BrandMark from "@/app/components/brand-mark";
 import {
 	isExternal,
 	useBlockContent,
@@ -19,10 +18,7 @@ export default function TrainersHighlight({ data }: { data?: BlockData }) {
 				<div className="ap-sec-split sec-in">
 					<div>
 						<div className="section-title mb-0">
-							<span>
-								<BrandMark />
-								{text("eyebrow")}
-							</span>
+							<span>{text("eyebrow")}</span>
 							<h2>{text("title")}</h2>
 						</div>
 					</div>
@@ -57,7 +53,9 @@ export default function TrainersHighlight({ data }: { data?: BlockData }) {
 								</div>
 								<div>
 									<div className="disp">{itemText(item, "name")}</div>
-									<div className="ap-tr-role">{itemText(item, "role")}</div>
+									{itemText(item, "role") ? (
+										<div className="ap-tr-role">{itemText(item, "role")}</div>
+									) : null}
 								</div>
 							</Link>
 						);

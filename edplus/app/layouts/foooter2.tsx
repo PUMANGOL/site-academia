@@ -3,14 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import SiteLogo from "@/app/components/site-logo";
-import FooterArches from "@/app/components/footer-arches";
 import LeadContact from "@/app/components/lead-contact";
 import { useI18n } from "@/app/i18n/I18nProvider";
+import { contacts, mailtoHref, phoneHref } from "@/app/data/contacts";
 
 const footerData = {
 	about: {
-		email: "academia@pumangol.co.ao",
-		phone: "",
 		location: "Talatona, Luanda",
 	},
 
@@ -111,10 +109,13 @@ export default function FooterTwo() {
 							<ul>
 								<li>{footerData.about.location}</li>
 								<li>
-									<Link href={`mailto:${footerData.about.email}`}>
-										{footerData.about.email}
-									</Link>
+									<a href={mailtoHref}>{contacts.email}</a>
 								</li>
+								{phoneHref ? (
+									<li>
+										<a href={phoneHref}>{contacts.phone}</a>
+									</li>
+								) : null}
 							</ul>
 							<ul className="fsocial-option2 mt-3">
 								{footerData.socials.map((item, index) => (
@@ -129,8 +130,6 @@ export default function FooterTwo() {
 					</div>
 				</div>
 			</div>
-
-			<FooterArches />
 
 			<div className="copyright">
 				<div className="container">

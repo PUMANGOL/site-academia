@@ -10,6 +10,7 @@ import LanguageSwitcher from "@/app/i18n/LanguageSwitcher";
 import ThemeSwitcher from "@/app/components/theme-switcher";
 import SiteLogo from "@/app/components/site-logo";
 import { useI18n } from "@/app/i18n/I18nProvider";
+import { contacts, mailtoHref, phoneHref } from "@/app/data/contacts";
 
 export default function Header() {
 	const [searchOpen, setSearchOpen] = useState(false);
@@ -47,20 +48,18 @@ export default function Header() {
 
 							<div className="col-lg-6 col-md-12 text-center htright d-lg-flex justify-content-end">
 
-								<p className="align-self-center">
-									<i className="fa-solid fa-headset"></i>
-									<span> {t("header.callUs")}</span>{" "}
-									<a href="tel:+99925476854">
-										+99925476854
-									</a>
-								</p>
+								{phoneHref ? (
+									<p className="align-self-center">
+										<i className="fa-solid fa-headset"></i>
+										<span> {t("header.callUs")}</span>{" "}
+										<a href={phoneHref}>{contacts.phone}</a>
+									</p>
+								) : null}
 
 								<p className="align-self-center">
 									<i className="fa-regular fa-envelope"></i>
 									<span> {t("header.email")}</span>{" "}
-									<a href="mailto:example@eduplus.com">
-										example@eduplus.com
-									</a>
+									<a href={mailtoHref}>{contacts.email}</a>
 								</p>
 								<ThemeSwitcher />
 
@@ -190,16 +189,6 @@ export default function Header() {
 													<li>
 														<Link href="/instructor-details">
 															{t("nav.instructorDetails")}
-														</Link>
-													</li>
-													<li>
-														<Link href="/cart">
-															{t("nav.cart")}
-														</Link>
-													</li>
-													<li>
-														<Link href="/checkout">
-															{t("nav.checkout")}
 														</Link>
 													</li>
 													<li>

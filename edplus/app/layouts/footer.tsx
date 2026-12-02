@@ -3,6 +3,7 @@
 import Link from "next/link";
 import SiteLogo from "@/app/components/site-logo";
 import { useI18n } from "@/app/i18n/I18nProvider";
+import { contacts, mailtoHref, phoneHref } from "@/app/data/contacts";
 
 export default function Footer() {
     const { t } = useI18n();
@@ -38,14 +39,13 @@ export default function Footer() {
                             <div className="con_content">
                                 <span>{t("contact.email")}</span>
                                 <h4>
-                                    <a href="mailto:support@example.com">
-                                        support@example.com
-                                    </a>
+                                    <a href={mailtoHref}>{contacts.email}</a>
                                 </h4>
                             </div>
                         </div>
                     </div>
 
+                    {phoneHref ? (
                     <div className="col-xl-4 col-md-6 col-12 wow fadeInUp">
                         <div className="contact_item">
                             <div className="cont_icon">
@@ -55,13 +55,12 @@ export default function Footer() {
                             <div className="con_content">
                                 <span>{t("contact.phone")}</span>
                                 <h4>
-                                    <a href="tel:+9801736895478">
-                                        +9801736895478
-                                    </a>
+                                    <a href={phoneHref}>{contacts.phone}</a>
                                 </h4>
                             </div>
                         </div>
                     </div>
+                    ) : null}
                 </div>
             </div>
         </section>

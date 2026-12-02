@@ -129,7 +129,7 @@ export default function CompanyRequestsTable({ requests }: { requests: CompanyRe
 									<th>Participantes</th>
 									<th>Estado</th>
 									<th>Recebido</th>
-									<th className="text-end">Ações</th>
+									<th className="text-end">Acções</th>
 								</tr>
 							</thead>
 							<tbody>

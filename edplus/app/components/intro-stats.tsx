@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import BrandMark from "@/app/components/brand-mark";
 import { useBlockContent, type BlockData } from "@/app/components/page-blocks/use-block-content";
 
 function formatPt(n: number) {
@@ -65,10 +64,7 @@ export default function IntroStats({ data }: { data?: BlockData }) {
 				<div className="ap-intro-top sec-in">
 					<div className="ap-intro-copy">
 						<div className="section-title mb-0">
-							<span>
-								<BrandMark />
-								{text("eyebrow")}
-							</span>
+							<span>{text("eyebrow")}</span>
 							<h2>
 								{text("title")} <span className="ap-hl ap-hl-strong">{text("highlight")}</span>
 							</h2>

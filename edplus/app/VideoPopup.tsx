@@ -31,7 +31,7 @@ export default function VideoPopup({
                 <iframe
                     width="100%"
                     height="400"
-                    src={`https://www.youtube.com/embed/${videoId}?autoplay=1`}
+                    src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`}
                     title="YouTube video"
                     allow="autoplay; encrypted-media"
                     allowFullScreen

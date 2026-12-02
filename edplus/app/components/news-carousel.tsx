@@ -3,7 +3,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import BrandMark from "@/app/components/brand-mark";
 import { useBlockContent, type BlockData } from "@/app/components/page-blocks/use-block-content";
 import { formatPostDate } from "@/app/template-parts/news";
 import type { PostListItem } from "@/db/queries/content";
@@ -72,10 +71,7 @@ export default function NewsCarousel({ data, posts }: { data?: BlockData; posts:
 				<div className="ap-news-head">
 					<div>
 						<div className="section-title mb-0">
-							<span>
-								<BrandMark />
-								{text("eyebrow")}
-							</span>
+							<span>{text("eyebrow")}</span>
 							<h2>
 								{text("title")} <span className="ap-hl ap-hl-strong">{text("titleHighlight")}</span>
 							</h2>

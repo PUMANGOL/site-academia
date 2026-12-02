@@ -1,16 +1,6 @@
-import Header from "../layouts/header2";
-import Banner from "../components/banner";
-import Cart from "../template-parts/cart";
-import Footer from "../layouts/foooter2";
+import { permanentRedirect } from "next/navigation";
 
-
-export default function Home() {
-  return (
-    <>
-      <Header />
-        <Banner page="cart" />
-        <Cart/>
-      <Footer />
-    </>
-  );
+// O site deixou de ter carrinho: o interesse num programa segue pelo pedido de proposta.
+export default function CartPage() {
+	permanentRedirect("/catalogo");
 }

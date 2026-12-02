@@ -25,8 +25,8 @@ import {
 } from "@/app/backoffice/components/admin-filters";
 
 const activeOptions = [
-	{ value: "active", label: "Ativas" },
-	{ value: "inactive", label: "Inativas" },
+	{ value: "active", label: "Activas" },
+	{ value: "inactive", label: "Inactivas" },
 ];
 
 type CategoryRow = {
@@ -179,7 +179,7 @@ export default function CategoriesPanel({
 							<th>Slug</th>
 							<th>Ordem</th>
 							<th>Estado</th>
-							<th className="text-end">Ações</th>
+							<th className="text-end">Acções</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -196,7 +196,7 @@ export default function CategoriesPanel({
 								<td>{category.sortOrder}</td>
 								<td>
 									<AdminBadge variant={category.isActive ? "success" : "muted"}>
-										{category.isActive ? "Ativa" : "Inativa"}
+										{category.isActive ? "Activa" : "Inactiva"}
 									</AdminBadge>
 								</td>
 								<td className="text-end">
@@ -208,7 +208,7 @@ export default function CategoriesPanel({
 												disabled={pending}
 											>
 												<i className="ph ph-dots-three-outline" aria-hidden />
-												<span className="sr-only">Ações</span>
+												<span className="sr-only">Acções</span>
 											</button>
 										}
 									>
@@ -220,7 +220,7 @@ export default function CategoriesPanel({
 											onSelect={() => handleToggleRequest(category)}
 										>
 											<i className="ph ph-power" aria-hidden />
-											{category.isActive ? "Desativar" : "Ativar"}
+											{category.isActive ? "Desactivar" : "Activar"}
 										</AdminDropdownItem>
 										<AdminDropdownSeparator />
 										<AdminDropdownItem
@@ -365,7 +365,7 @@ export default function CategoriesPanel({
 							checked={active}
 							onChange={(event) => setActive(event.target.checked)}
 						/>
-						Ativa
+						Activa
 					</label>
 
 					{error ? <p className="admin-alert-error mb-0">{error}</p> : null}
@@ -375,7 +375,7 @@ export default function CategoriesPanel({
 			<AdminModal
 				open={deactivateTarget !== null}
 				onClose={() => setDeactivateTarget(null)}
-				title="Desativar categoria?"
+				title="Desactivar categoria?"
 				footer={
 					<>
 						<button
@@ -392,7 +392,7 @@ export default function CategoriesPanel({
 							onClick={confirmDeactivate}
 							disabled={pending}
 						>
-							{pending ? "A desativar..." : "Desativar"}
+							{pending ? "A desactivar..." : "Desactivar"}
 						</button>
 					</>
 				}
@@ -429,7 +429,7 @@ export default function CategoriesPanel({
 				}
 			>
 				<p className="mb-0">
-					Esta ação não pode ser desfeita. Eliminar a categoria &quot;
+					Esta acção não pode ser desfeita. Eliminar a categoria &quot;
 					{deleteTarget?.namePt}&quot;?
 				</p>
 			</AdminModal>

@@ -79,12 +79,12 @@ function PersonalInfoForm({ userName, userEmail, userUsername }: ProfileTabsProp
 		if (error) {
 			setFeedback({
 				type: "error",
-				text: error.message ?? "Não foi possível atualizar os dados.",
+				text: error.message ?? "Não foi possível actualizar os dados.",
 			});
 			return;
 		}
 
-		setFeedback({ type: "success", text: "Dados atualizados com sucesso." });
+		setFeedback({ type: "success", text: "Dados actualizados com sucesso." });
 		router.refresh();
 	}
 
@@ -188,7 +188,7 @@ function SecurityForm() {
 		<form onSubmit={onSubmit} className="admin-form-stack">
 			<div>
 				<label htmlFor="current-password" className="admin-label">
-					Palavra-passe atual
+					Palavra-passe actual
 				</label>
 				<input
 					id="current-password"

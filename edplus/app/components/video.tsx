@@ -16,9 +16,9 @@ export default function WorkingArea({
 	const player = (
 		<VideoPlayer
 			videoId={youtubeId(text("youtube")) ?? undefined}
+			poster={text("poster") || undefined}
 			intro={text("intro")}
 			intro2={text("intro2")}
-			autoplay={flush}
 		/>
 	);
 

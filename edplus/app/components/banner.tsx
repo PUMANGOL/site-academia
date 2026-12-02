@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import BrandMark from "@/app/components/brand-mark";
 import { useBlockContent, type BlockData } from "@/app/components/page-blocks/use-block-content";
 
 export default function MainBanner({
@@ -39,10 +38,7 @@ export default function MainBanner({
 			<div className={`container${isCatalog ? "" : " text-center"}`}>
 				<div className="mbanner_content">
 					{isCatalog ? (
-						<span className="ap-catalog-kicker">
-							<BrandMark variant="dark" />
-							{t("courses.eyebrow")}
-						</span>
+						<span className="ap-catalog-kicker">{t("courses.eyebrow")}</span>
 					) : null}
 					<h2>{label}</h2>
 

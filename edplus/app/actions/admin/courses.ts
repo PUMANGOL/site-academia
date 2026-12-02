@@ -181,7 +181,7 @@ export async function updateCourse(id: string, input: CourseFormInput) {
 		return { ok: true as const };
 	} catch (error) {
 		console.error("updateCourse:", error);
-		return { ok: false as const, error: "Não foi possível atualizar o curso." };
+		return { ok: false as const, error: "Não foi possível actualizar o curso." };
 	}
 }
 

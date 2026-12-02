@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useI18n } from "@/app/i18n/I18nProvider";
 import { authClient } from "@/lib/auth-client";
-import { useCart } from "@/app/providers/cart-provider";
 import {
 	createLoginSchema,
 	fieldErrors,
@@ -17,7 +16,6 @@ export default function Login() {
 	const router = useRouter();
 	const searchParams = useSearchParams();
 	const redirectTo = searchParams.get("redirect") || "/";
-	const { refresh } = useCart();
 	const schema = useMemo(() => createLoginSchema(t), [t]);
 	const [errors, setErrors] = useState<Record<string, string[] | undefined>>(
 		{}
@@ -64,7 +62,6 @@ export default function Login() {
 			return;
 		}
 
-		await refresh();
 		router.push(redirectTo);
 		router.refresh();
 	}

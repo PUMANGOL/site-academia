@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import BrandMark from "@/app/components/brand-mark";
 import AboutTwo from "@/app/components/about2";
 import Video from "@/app/components/video";
 import { brandImages } from "@/app/data/brand-images";
@@ -64,10 +63,7 @@ export default function AcademiaAbout() {
 					<div className="ap-story-grid">
 						<div>
 							<div className="section-title mb-0">
-								<span>
-									<BrandMark />
-									{t("academia.storyEyebrow")}
-								</span>
+								<span>{t("academia.storyEyebrow")}</span>
 								<h2>{t("academia.storyTitle")}</h2>
 							</div>
 							<p>{t("academia.storyP1")}</p>
@@ -89,10 +85,7 @@ export default function AcademiaAbout() {
 			<section id="parcerias" className="ap-partners-sec">
 				<div className="container">
 					<div className="section-title mb-0">
-						<span>
-							<BrandMark />
-							{t("academia.partnersEyebrow")}
-						</span>
+						<span>{t("academia.partnersEyebrow")}</span>
 						<h2>{t("academia.partnersTitle")}</h2>
 					</div>
 					<div className="ap-partners-grid">
@@ -113,10 +106,7 @@ export default function AcademiaAbout() {
 			<section className="ap-venue ap-stack">
 				<div className="container">
 					<div className="section-title mb-0">
-						<span>
-							<BrandMark />
-							{t("academia.venueEyebrow")}
-						</span>
+						<span>{t("academia.venueEyebrow")}</span>
 						<h2>{t("academia.venueTitle")}</h2>
 					</div>
 					<div className="ap-venue-grid">

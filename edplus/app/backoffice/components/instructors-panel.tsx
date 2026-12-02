@@ -162,7 +162,7 @@ export default function InstructorsPanel({
 							<th>Slug</th>
 							<th>Headline</th>
 							<th>Destaque</th>
-							<th className="text-end">Ações</th>
+							<th className="text-end">Acções</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -186,7 +186,7 @@ export default function InstructorsPanel({
 												disabled={pending}
 											>
 												<i className="ph ph-dots-three-outline" aria-hidden />
-												<span className="sr-only">Ações</span>
+												<span className="sr-only">Acções</span>
 											</button>
 										}
 									>
@@ -359,7 +359,7 @@ export default function InstructorsPanel({
 				}
 			>
 				<p className="mb-0">
-					Esta ação não pode ser desfeita. Eliminar o instrutor &quot;
+					Esta acção não pode ser desfeita. Eliminar o instrutor &quot;
 					{deleteTarget?.name}&quot;?
 				</p>
 			</AdminModal>

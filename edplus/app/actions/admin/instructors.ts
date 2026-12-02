@@ -64,7 +64,7 @@ export async function updateInstructor(id: string, input: InstructorFormInput) {
 		console.error("updateInstructor:", error);
 		return {
 			ok: false as const,
-			error: "Não foi possível atualizar o instrutor.",
+			error: "Não foi possível actualizar o instrutor.",
 		};
 	}
 }

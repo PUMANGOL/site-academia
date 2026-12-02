@@ -1,25 +1,31 @@
 "use client";
 
+import LeadForm from "@/app/components/lead-form";
+import { contacts, mailtoHref, phoneHref } from "@/app/data/contacts";
 import { useI18n } from "@/app/i18n/I18nProvider";
+import type { Localized } from "@/db/schema";
+import { pickLocale } from "@/lib/i18n-content";
 
 // Pesquisa usada no mapa (Google Maps, sem chave de API).
 const MAP_QUERY = "Academia Pumangol, Talatona, Luanda, Angola";
 const MAP_EMBED_URL = `https://www.google.com/maps?q=${encodeURIComponent(MAP_QUERY)}&z=16&output=embed`;
 
-export default function ContactSection() {
-	const { t } = useI18n();
+export default function ContactSection({ programme }: { programme?: Localized | null }) {
+	const { t, locale } = useI18n();
+	const programmeTitle = programme ? pickLocale(programme, locale) : "";
 
 	return (
 		<section className="contact-us section-padding">
 			<div className="container">
-				<div className="row">
-					<div className="col-xl-6 wow fadeInUp">
+				<div className="row gy-5">
+					<div className="col-xl-5 wow fadeInUp">
 						<div className="section-title text-start">
 							<h2>
 								{t("contact.title")} <br />
 								{t("contact.title2")}
 							</h2>
 						</div>
+						<p className="contact-lead">{t("leadContact.text")}</p>
 
 						<div className="contact-info">
 							<div className="contact-item">
@@ -39,12 +45,24 @@ export default function ContactSection() {
 								<div className="cont_content">
 									<h4>{t("contact.email")}</h4>
 									<p>
-										<a href="mailto:academia@pumangol.co.ao">
-											academia@pumangol.co.ao
-										</a>
+										<a href={mailtoHref}>{contacts.email}</a>
 									</p>
 								</div>
 							</div>
+
+							{phoneHref ? (
+								<div className="contact-item">
+									<div className="cont_icon">
+										<i className="ph ph-phone"></i>
+									</div>
+									<div className="cont_content">
+										<h4>{t("contact.phone")}</h4>
+										<p>
+											<a href={phoneHref}>{contacts.phone}</a>
+										</p>
+									</div>
+								</div>
+							) : null}
 
 							<div className="contact-item">
 								<div className="cont_icon">
@@ -58,24 +76,8 @@ export default function ContactSection() {
 						</div>
 					</div>
 
-					<div className="col-xl-6">
-						<div className="contact-form">
-							<div className="cf_title wow fadeInUp">
-								<h4>{t("contact.formTitle")}</h4>
-								<p>{t("contact.formText")}</p>
-							</div>
-
-							<form id="contact-form" action="contact.php" className="wow fadeInUp">
-								<input type="text" placeholder={t("contact.fullName")} />
-								<input type="email" placeholder={t("contact.emailPlaceholder")} />
-								<input type="text" placeholder={t("contact.subject")} />
-								<textarea placeholder={t("contact.message")}></textarea>
-								<button type="submit" className="blue_btn round_btn btn-brand-dark">
-									{t("contact.send")} <i className="ph ph-arrow-right"></i>
-								</button>
-								<p className="form-message"></p>
-							</form>
-						</div>
+					<div className="col-xl-7 wow fadeInUp">
+						<LeadForm programme={programmeTitle || undefined} />
 					</div>
 				</div>
 

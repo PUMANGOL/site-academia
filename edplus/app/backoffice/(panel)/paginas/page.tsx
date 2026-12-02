@@ -27,7 +27,7 @@ export default async function AdminPagesPage() {
 							<th>Estado</th>
 							<th>Blocos</th>
 							<th>Última publicação</th>
-							<th className="text-end">Ações</th>
+							<th className="text-end">Acções</th>
 						</tr>
 					</thead>
 					<tbody>

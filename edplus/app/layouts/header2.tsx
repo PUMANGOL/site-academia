@@ -5,22 +5,18 @@ import { useWOW } from "@/app/hooks/useWOW";
 import { useHeaderOffset, usePublicSite } from "@/app/hooks/useHeaderOffset";
 import Link from "next/link";
 import PopupSearch from "./popupSearch";
-// import MiniCart from "./miniCart";
 import Offcanvas from "./offCanvas";
 import LanguageSwitcher from "@/app/i18n/LanguageSwitcher";
 import ThemeSwitcher from "@/app/components/theme-switcher";
 import SiteLogo from "@/app/components/site-logo";
 import { useI18n } from "@/app/i18n/I18nProvider";
-// import { useCart } from "@/app/providers/cart-provider";
 // import UserMenu from "./user-menu";
 
 export default function Header() {
 	const [searchOpen, setSearchOpen] = useState(false);
-	// const [cartOpen, setCartOpen] = useState(false);
 	const [offcanvasOpen, setOffcanvasOpen] = useState(false);
 	const [scrolled, setScrolled] = useState(false);
 	const { t } = useI18n();
-	// const { cart } = useCart();
 	const pathname = usePathname();
 	const overlay = pathname === "/";
 	useWOW({ animateClass: "animated" });
@@ -120,18 +116,6 @@ export default function Header() {
 										<i className="ph ph-magnifying-glass"></i>
 									</Link>
 
-									{/* <Link
-										href="#"
-										className="cart_btn mcart_icon align-self-center"
-										onClick={(e) => {
-											e.preventDefault();
-											setCartOpen(true);
-										}}
-									>
-										<i className="ph ph-shopping-cart"></i>
-										<span>{cart.itemCount}</span>
-									</Link> */}
-
 									<ThemeSwitcher />
 
 									<LanguageSwitcher />
@@ -176,11 +160,6 @@ export default function Header() {
 				</div>
 			</header>
 
-			{/* <MiniCart
-				cartOpen={cartOpen}
-				setCartOpen={setCartOpen}
-			/> */}
-
 			<PopupSearch
 				searchOpen={searchOpen}
 				setSearchOpen={setSearchOpen}
@@ -190,7 +169,6 @@ export default function Header() {
 				isOpen={offcanvasOpen}
 				setIsOpen={setOffcanvasOpen}
 				onOpenSearch={() => setSearchOpen(true)}
-				// onOpenCart={() => setCartOpen(true)}
 			/>
 		</>
 	);

@@ -7,13 +7,11 @@ import LanguageSwitcher from "@/app/i18n/LanguageSwitcher";
 import ThemeSwitcher from "@/app/components/theme-switcher";
 import SiteLogo from "@/app/components/site-logo";
 // import { authClient } from "@/lib/auth-client";
-// import { useCart } from "@/app/providers/cart-provider";
 
 type OffcanvasProps = {
   isOpen: boolean;
   setIsOpen: (value: boolean) => void;
   onOpenSearch?: () => void;
-  onOpenCart?: () => void;
 };
 
 export default function Offcanvas({
@@ -24,7 +22,6 @@ export default function Offcanvas({
     const { t } = useI18n();
     // const { data: session } = authClient.useSession();
     // const user = session?.user;
-    // const { cart, refresh } = useCart();
 
     useEffect(() => {
         document.body.classList.toggle("offcanvas-open", isOpen);
@@ -72,18 +69,6 @@ export default function Offcanvas({
                                 >
                                     <i className="ph ph-magnifying-glass"></i>
                                 </button>
-                                {/* <button
-                                    type="button"
-                                    className="cart_btn mcart_icon"
-                                    aria-label={t("nav.cart")}
-                                    onClick={() => {
-                                        closeMenu();
-                                        onOpenCart?.();
-                                    }}
-                                >
-                                    <i className="ph ph-shopping-cart"></i>
-                                    <span>{cart.itemCount}</span>
-                                </button> */}
                                 <ThemeSwitcher />
                                 <LanguageSwitcher />
                             </div>
@@ -99,7 +84,6 @@ export default function Offcanvas({
                                         className="offcanvas-logout"
                                         onClick={async () => {
                                             await authClient.signOut();
-                                            await refresh();
                                             closeMenu();
                                         }}
                                     >

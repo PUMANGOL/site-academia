@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { requestCatalog } from "@/app/actions/catalog-request";
-import BrandMark from "@/app/components/brand-mark";
 import {
 	isExternal,
 	useBlockContent,
@@ -47,10 +46,7 @@ export default function FutureCta({ data }: { data?: BlockData }) {
 			<div className="container">
 				<div className="ap-future-inner sec-in">
 					<div className="section-title mb-0">
-						<span style={{ color: "#FFFFFF" }}>
-							<BrandMark variant="dark" />
-							{text("eyebrow")}
-						</span>
+						<span style={{ color: "#FFFFFF" }}>{text("eyebrow")}</span>
 					</div>
 					<h2>
 						{text("title")} <span className="ap-hl">{text("highlight")}</span>

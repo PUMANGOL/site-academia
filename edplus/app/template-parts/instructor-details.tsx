@@ -5,6 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import VideoPopup from "../VideoPopup";
 import { localizeCourses } from "@/app/data/courses";
+import { contacts } from "@/app/data/contacts";
 import { useI18n } from "@/app/i18n/I18nProvider";
 
 export default function InstructorDetailsPage() {
@@ -66,7 +67,7 @@ export default function InstructorDetailsPage() {
                   </li>
 
                   <li>
-                    <strong>{t("instructorPage.email")}</strong> support@edplus.com
+                    <strong>{t("instructorPage.email")}</strong> {contacts.email}
                   </li>
 
                   <li>

@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import BrandMark from "@/app/components/brand-mark";
 import {
 	isExternal,
 	useBlockContent,
@@ -35,10 +34,7 @@ export default function ForCompanies({ data }: { data?: BlockData }) {
 					</div>
 					<div className="ap-empresas-copy sec-in">
 						<div className="section-title mb-0">
-							<span>
-								<BrandMark />
-								{text("eyebrow")}
-							</span>
+							<span>{text("eyebrow")}</span>
 							<h2>{text("title")}</h2>
 						</div>
 						<p>{text("text")}</p>

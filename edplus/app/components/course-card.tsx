@@ -5,7 +5,6 @@ import Image from "next/image";
 import Link from "next/link";
 import FreeEnrollmentModal from "@/app/components/free-enrollment-modal";
 import { useI18n } from "@/app/i18n/I18nProvider";
-import { useCart } from "@/app/providers/cart-provider";
 import type { CourseListItem } from "@/db/queries/courses";
 import { formatPrice, getCoursePricing, pickLocale } from "@/lib/i18n-content";
 
@@ -23,8 +22,6 @@ export default function CourseCard({
 	variant = "default",
 }: CourseCardProps) {
 	const { t, locale } = useI18n();
-	const { addCourse } = useCart();
-	const [adding, setAdding] = useState(false);
 	const [confirmOpen, setConfirmOpen] = useState(false);
 	const [enrolled, setEnrolled] = useState(false);
 	const title = pickLocale(course.title, locale);
@@ -46,47 +43,32 @@ export default function CourseCard({
 			? t("courseDetails.modalityOnline")
 			: t("courseDetails.modalityInPerson");
 
-	async function handleAdd() {
-		if (pricing.isFree) {
-			setConfirmOpen(true);
-			return;
-		}
-
-		setAdding(true);
-		await addCourse(course.id);
-		setAdding(false);
-	}
-
-	const enrollLabel = pricing.isFree ? t("cart.enroll") : adding ? t("cart.adding") : t("cart.add");
+	// Sem carrinho: os cursos gratuitos inscrevem directamente; os restantes
+	// seguem para o pedido de proposta, já com o programa escolhido.
+	const proposalHref = `/contact?programa=${course.slug}`;
 	const enrollControl = enrolled ? (
 		<span className="course-enrolled-badge">
 			<i className="ph ph-check-circle" aria-hidden /> {t("courseDetails.enrolledBadge")}
 		</span>
-	) : pricing.onRequest ? (
-		<Link href="/contact" className={variant === "catalog" ? "ap-catalog-enroll" : "blue_btn round_btn btn-brand-dark py-1 px-3"}>
+	) : pricing.isFree ? (
+		<button
+			type="button"
+			className={variant === "catalog" ? "ap-catalog-enroll" : "blue_btn round_btn btn-brand-dark py-1 px-3"}
+			onClick={() => setConfirmOpen(true)}
+			style={variant === "catalog" ? undefined : { fontSize: 13 }}
+		>
+			<span>{t("courses.enroll")}</span>
+			{variant === "catalog" ? <i className="ph ph-arrow-right" aria-hidden /> : null}
+		</button>
+	) : (
+		<Link
+			href={proposalHref}
+			className={variant === "catalog" ? "ap-catalog-enroll" : "blue_btn round_btn btn-brand-dark py-1 px-3"}
+			style={variant === "catalog" ? undefined : { fontSize: 13 }}
+		>
 			<span>{t("courses.onRequestCta")}</span>
 			{variant === "catalog" ? <i className="ph ph-arrow-right" aria-hidden /> : null}
 		</Link>
-	) : variant === "catalog" ? (
-		<button
-			type="button"
-			className="ap-catalog-enroll"
-			onClick={handleAdd}
-			disabled={adding}
-		>
-			<span>{enrollLabel}</span>
-			<i className="ph ph-arrow-right" aria-hidden />
-		</button>
-	) : (
-		<button
-			type="button"
-			className="blue_btn round_btn btn-brand-dark py-1 px-3"
-			onClick={handleAdd}
-			disabled={adding}
-			style={{ fontSize: 13 }}
-		>
-			{enrollLabel}
-		</button>
 	);
 
 	const enrollmentModal = confirmOpen ? (
@@ -236,48 +218,12 @@ export default function CourseCard({
 							/>
 							<span>{course.author}</span>
 						</div>
-						{enrolled ? (
-							<span className="course-enrolled-badge">
-								<i className="ph ph-check-circle" aria-hidden /> {t("courseDetails.enrolledBadge")}
-							</span>
-						) : pricing.onRequest ? (
-							<Link href="/contact" className="blue_btn round_btn btn-brand-dark py-1 px-3" style={{ fontSize: 13 }}>
-								{t("courses.onRequestCta")}
-							</Link>
-						) : (
-							<button
-								type="button"
-								className="blue_btn round_btn btn-brand-dark py-1 px-3"
-								onClick={handleAdd}
-								disabled={adding}
-								style={{ fontSize: 13 }}
-							>
-								{pricing.isFree
-									? t("cart.enroll")
-									: adding
-										? t("cart.adding")
-										: t("cart.add")}
-							</button>
-						)}
+						{enrollControl}
 					</div>
 				</div>
 			</div>
 
-			{confirmOpen ? (
-				<FreeEnrollmentModal
-					onClose={() => setConfirmOpen(false)}
-					onEnrolled={() => setEnrolled(true)}
-					course={{
-						id: course.id,
-						slug: course.slug,
-						title,
-						details:
-							course.modality === "online"
-								? t("courseDetails.modalityOnline")
-								: t("courseDetails.modalityInPerson"),
-					}}
-				/>
-			) : null}
+			{enrollmentModal}
 		</div>
 	);
 }

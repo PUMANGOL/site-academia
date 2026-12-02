@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import BrandMark from "@/app/components/brand-mark";
 import {
 	isExternal,
 	useBlockContent,
@@ -62,10 +61,7 @@ export default function AboutTwo({
 					<div className="col-xl-6 align-self-center">
 						<div className="about-content position-relative">
 							<div className="section-title mb30 wow fadeInUp">
-								<span>
-									<BrandMark />
-									{text("eyebrow")}
-								</span>
+								<span>{text("eyebrow")}</span>
 
 								<h2>{text("title")}</h2>
 							</div>

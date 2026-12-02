@@ -76,7 +76,7 @@ export default function AlunoUserMenu({ userName, userEmail }: AlunoUserMenuProp
 					</>
 				}
 			>
-				<p className="mb-0">Vai sair da Área do Aluno e ser redirecionado para a página inicial.</p>
+				<p className="mb-0">Vai sair da Área do Aluno e ser redireccionado para a página inicial.</p>
 			</AdminModal>
 		</>
 	);

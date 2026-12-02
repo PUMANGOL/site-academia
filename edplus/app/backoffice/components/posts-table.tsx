@@ -113,7 +113,7 @@ export default function PostsTable({ posts }: { posts: PostRow[] }) {
 							<th>Estado</th>
 							<th>Categoria</th>
 							<th>Publicação</th>
-							<th className="text-end">Ações</th>
+							<th className="text-end">Acções</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -151,7 +151,7 @@ export default function PostsTable({ posts }: { posts: PostRow[] }) {
 													disabled={pending}
 												>
 													<i className="ph ph-dots-three-outline" aria-hidden />
-													<span className="sr-only">Ações</span>
+													<span className="sr-only">Acções</span>
 												</button>
 											}
 										>
@@ -216,7 +216,7 @@ export default function PostsTable({ posts }: { posts: PostRow[] }) {
 				}
 			>
 				<p className="mb-0">
-					Esta ação não pode ser desfeita. Eliminar a notícia &quot;
+					Esta acção não pode ser desfeita. Eliminar a notícia &quot;
 					{deleteTarget?.titlePt}&quot;?
 				</p>
 			</AdminModal>

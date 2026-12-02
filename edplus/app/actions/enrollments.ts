@@ -39,7 +39,7 @@ export async function enrollInFreeCourse(courseId: string): Promise<FreeEnrollme
 				throw new EnrollmentError("Curso não encontrado.");
 			}
 			if (!getCoursePricing(course).isFree) {
-				throw new EnrollmentError("Este curso não é gratuito: adicione-o ao carrinho.");
+				throw new EnrollmentError("Este curso não é gratuito: peça uma proposta na página do curso.");
 			}
 
 			const [existing] = await tx

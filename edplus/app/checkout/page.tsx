@@ -1,16 +1,6 @@
-import Header from "../layouts/header2";
-import Banner from "../components/banner";
-import Cheeckout from "../template-parts/checkout";
-import Footer from "../layouts/foooter2";
+import { permanentRedirect } from "next/navigation";
 
-
-export default function Home() {
-  return (
-    <>
-      <Header />
-        <Banner page="checkout" />
-        <Cheeckout/>
-      <Footer />
-    </>
-  );
+// O site deixou de ter pagamento online: o interesse num programa segue pelo pedido de proposta.
+export default function CheckoutPage() {
+	permanentRedirect("/catalogo");
 }

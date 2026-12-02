@@ -2,7 +2,6 @@
 import { useMemo, useRef, useState } from "react";
 import VideoPopup from "../VideoPopup";
 import CourseCard from "@/app/components/course-card";
-import BrandMark from "@/app/components/brand-mark";
 import { useBlockContent, type BlockData } from "@/app/components/page-blocks/use-block-content";
 import type { CourseListItem } from "@/db/queries/courses";
 import { matchesAllTerms } from "@/lib/search";
@@ -73,12 +72,7 @@ export default function Courses({
 			<div className="container">
 				{eyebrow || title ? (
 					<div className="section-title mb-4">
-						{eyebrow ? (
-							<span>
-								<BrandMark />
-								{eyebrow}
-							</span>
-						) : null}
+						{eyebrow ? <span>{eyebrow}</span> : null}
 						{title ? <h2>{title}</h2> : null}
 					</div>
 				) : null}

@@ -112,7 +112,7 @@ export async function updatePost(id: string, input: PostFormInput) {
 		if (isUniqueViolation(error)) return { ok: false as const, error: DUPLICATE_SLUG };
 		return {
 			ok: false as const,
-			error: reportDbError("updatePost", error, "Não foi possível atualizar a notícia."),
+			error: reportDbError("updatePost", error, "Não foi possível actualizar a notícia."),
 		};
 	}
 }

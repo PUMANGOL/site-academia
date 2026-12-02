@@ -4,12 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useI18n } from "@/app/i18n/I18nProvider";
 import { authClient } from "@/lib/auth-client";
-import { useCart } from "@/app/providers/cart-provider";
 
 export default function UserMenu() {
 	const { t } = useI18n();
 	const { data: session, isPending } = authClient.useSession();
-	const { refresh } = useCart();
 	const [open, setOpen] = useState(false);
 	const ref = useRef<HTMLDivElement>(null);
 	const user = session?.user;
@@ -81,7 +79,6 @@ export default function UserMenu() {
 						onClick={async () => {
 							setOpen(false);
 							await authClient.signOut();
-							await refresh();
 						}}
 					>
 						{t("auth.logout")}

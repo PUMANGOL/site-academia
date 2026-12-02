@@ -3,7 +3,6 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import VideoPopup from "../VideoPopup";
 import CourseCard from "@/app/components/course-card";
-import BrandMark from "@/app/components/brand-mark";
 import { useBlockContent, type BlockData } from "@/app/components/page-blocks/use-block-content";
 import type { CourseListItem } from "@/db/queries/courses";
 
@@ -37,10 +36,7 @@ export default function Courses1({
 					<div className="row">
 						<div className="col-lg-6 wow fadeInUp">
 							<div className="section-title">
-								<span>
-									<BrandMark />
-									{text("eyebrow")}
-								</span>
+								<span>{text("eyebrow")}</span>
 								<h2>{text("title")}</h2>
 							</div>
 						</div>

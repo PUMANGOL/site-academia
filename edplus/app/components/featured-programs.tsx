@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 // import Link from "next/link";
-import BrandMark from "@/app/components/brand-mark";
 import {
 	isExternal,
 	useBlockContent,
@@ -19,10 +18,7 @@ export default function FeaturedPrograms({ data }: { data?: BlockData }) {
 				<div className="ap-sec-split sec-in">
 					<div>
 						<div className="section-title mb-0">
-							<span>
-								<BrandMark variant="dark" />
-								{text("eyebrow")}
-							</span>
+							<span>{text("eyebrow")}</span>
 							<h2>{text("title")}</h2>
 						</div>
 					</div>
@@ -47,9 +43,9 @@ export default function FeaturedPrograms({ data }: { data?: BlockData }) {
 									<h3>{itemText(item, "title")}</h3>
 									<p>{itemText(item, "text")}</p>
 									<div className="ap-pills">
-										<span>{itemText(item, "date")}</span>
-										<span>{itemText(item, "hours")}</span>
-										<span>{itemText(item, "place")}</span>
+										{["date", "hours", "place"].map((field) =>
+											itemText(item, field) ? <span key={field}>{itemText(item, field)}</span> : null
+										)}
 									</div>
 									<div className="ap-stackcard-cta">
 										{/* <Link

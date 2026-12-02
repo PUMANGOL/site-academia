@@ -69,7 +69,7 @@ const roleOptions = USER_ROLES.map((value) => ({
 }));
 
 const accountOptions = [
-	{ value: "active", label: "Ativos" },
+	{ value: "active", label: "Activos" },
 	{ value: "banned", label: "Banidos" },
 ];
 
@@ -249,7 +249,7 @@ export default function UsersTable({
 						<th>Verificado</th>
 						<th>Estado</th>
 						<th>Registo</th>
-						<th className="text-end">Ações</th>
+						<th className="text-end">Acções</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -273,7 +273,7 @@ export default function UsersTable({
 								</td>
 								<td>
 									<AdminBadge variant={user.banned ? "danger" : "success"}>
-										{user.banned ? "Banido" : "Ativo"}
+										{user.banned ? "Banido" : "Activo"}
 									</AdminBadge>
 								</td>
 								<td>
@@ -288,7 +288,7 @@ export default function UsersTable({
 												disabled={pending}
 											>
 												<i className="ph ph-dots-three-outline" aria-hidden />
-												<span className="sr-only">Ações</span>
+												<span className="sr-only">Acções</span>
 											</button>
 										}
 									>
@@ -494,7 +494,7 @@ export default function UsersTable({
 		>
 			<p>
 				O utilizador &quot;{banTarget?.name}&quot; deixará de conseguir iniciar
-				sessão e a sessão atual será terminada imediatamente.
+				sessão e a sessão actual será terminada imediatamente.
 			</p>
 			<label htmlFor="ban-reason" className="admin-label">
 				Motivo (opcional)

@@ -80,7 +80,7 @@ export default function AdminUserMenu({
 				}
 			>
 				<p className="mb-0">
-					Vai sair do backoffice e ser redirecionado para a página de login.
+					Vai sair do backoffice e ser redireccionado para a página de login.
 				</p>
 			</AdminModal>
 		</>

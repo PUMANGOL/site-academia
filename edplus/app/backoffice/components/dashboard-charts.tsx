@@ -148,7 +148,7 @@ export default function DashboardCharts({ data }: { data: ChartsData }) {
 				)}
 			</ChartCard>
 
-			<ChartCard title="Atividade por mês">
+			<ChartCard title="Actividade por mês">
 				{monthData.length ? (
 					<>
 						<div className="admin-chart">

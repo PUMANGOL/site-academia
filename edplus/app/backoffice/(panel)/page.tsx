@@ -136,7 +136,7 @@ export default async function BackofficeDashboardPage({
 					icon="ph-tag"
 					tone="yellow"
 					href="/backoffice/categorias"
-					hint={`${stats.categories.active} ativas`}
+					hint={`${stats.categories.active} activas`}
 				/>
 				<StatCard
 					label="Utilizadores"

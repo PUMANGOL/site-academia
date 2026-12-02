@@ -1,12 +1,10 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import VideoPopup from "../VideoPopup";
 import FreeEnrollmentModal from "@/app/components/free-enrollment-modal";
 import { useI18n } from "@/app/i18n/I18nProvider";
-import { useCart } from "@/app/providers/cart-provider";
 import type { CourseDetail } from "@/db/queries/courses";
 import { formatPrice, getCoursePricing, pickLocale } from "@/lib/i18n-content";
 
@@ -26,16 +24,15 @@ const languageKeys: Record<string, string> = {
 	en: "courseDetails.languageEn",
 };
 
+// "Objectivos: ...", "Conteúdos: ...", "Público-alvo: ..." — o rótulo fica a negrito.
+const LABELLED_PARAGRAPH = /^([^:\n]{3,40}):\s+([\s\S]+)$/;
+
 export default function CourseDetails({ course }: { course: CourseDetail }) {
 	const [open, setOpen] = useState(false);
-	const [adding, setAdding] = useState(false);
-	const [error, setError] = useState<string | null>(null);
 	const [confirmOpen, setConfirmOpen] = useState(false);
 	const [enrolled, setEnrolled] = useState(false);
 	const [activeTab, setActiveTab] = useState<"overview" | "instructors">("overview");
 	const { t, locale } = useI18n();
-	const { addCourse } = useCart();
-	const router = useRouter();
 
 	const title = pickLocale(course.title, locale);
 	const category = pickLocale(course.categoryName, locale);
@@ -61,24 +58,9 @@ export default function CourseDetails({ course }: { course: CourseDetail }) {
 	const soldOut = course.seatsLeft === 0;
 	const pricing = getCoursePricing(course);
 	const rating = Number(course.ratingAvg);
-
-	async function handleEnroll() {
-		if (pricing.onRequest) return;
-		if (pricing.isFree) {
-			setConfirmOpen(true);
-			return;
-		}
-
-		setAdding(true);
-		setError(null);
-		const result = await addCourse(course.id);
-		setAdding(false);
-		if (result.ok) {
-			router.push("/cart");
-		} else {
-			setError(result.error ?? null);
-		}
-	}
+	// Sem carrinho nem pagamento online: o pedido segue para a equipa comercial,
+	// já com este programa escolhido.
+	const proposalHref = `/contact?programa=${course.slug}`;
 
 	function formatDuration(minutes: number) {
 		const hours = Math.floor(minutes / 60);
@@ -106,16 +88,14 @@ export default function CourseDetails({ course }: { course: CourseDetail }) {
 
 							{course.videoId ? (
 								<div className="vid_btn_wrap">
-									<Link
-										href="#"
+									<button
+										type="button"
 										className="vplay_btn"
-										onClick={(e) => {
-											e.preventDefault();
-											setOpen(true);
-										}}
+										aria-label={t("video.play")}
+										onClick={() => setOpen(true)}
 									>
 										<i className="ph ph-play"></i>
-									</Link>
+									</button>
 								</div>
 							) : null}
 						</div>
@@ -153,28 +133,25 @@ export default function CourseDetails({ course }: { course: CourseDetail }) {
 								</div>
 							) : null}
 
-							<div className="smeta">
-								<span>{t("courseDetails.lastUpdate")}</span>
-								<p>{dateFormatter.format(new Date(course.updatedAt))}</p>
-							</div>
-
-							<div className="smeta">
-								<span>{t("courseDetails.review")}</span>
-								<p>
-									<span className="rev_icons">
-										{Array.from({ length: 5 }).map((_, index) => (
-											<i
-												key={index}
-												className={index < Math.round(rating) ? "bx bxs-star" : "bx bx-star"}
-											></i>
-										))}
-									</span>
-									<span className="rev_content">
-										({rating.toFixed(1)}) · {course.reviewsCount}{" "}
-										{t("courseDetails.reviews")}
-									</span>
-								</p>
-							</div>
+							{course.reviewsCount > 0 ? (
+								<div className="smeta">
+									<span>{t("courseDetails.review")}</span>
+									<p>
+										<span className="rev_icons">
+											{Array.from({ length: 5 }).map((_, index) => (
+												<i
+													key={index}
+													className={index < Math.round(rating) ? "bx bxs-star" : "bx bx-star"}
+												></i>
+											))}
+										</span>
+										<span className="rev_content">
+											({rating.toFixed(1)}) · {course.reviewsCount}{" "}
+											{t("courseDetails.reviews")}
+										</span>
+									</p>
+								</div>
+							) : null}
 						</div>
 
 						<nav className="cd_tab">
@@ -205,9 +182,16 @@ export default function CourseDetails({ course }: { course: CourseDetail }) {
 								<div className="tab-pane fade show active">
 									<h3 className="cdtitle">{t("courseDetails.description")}</h3>
 									{description ? (
-										description
-											.split(/\n{2,}/)
-											.map((paragraph, index) => <p key={index}>{paragraph}</p>)
+										description.split(/\n{2,}/).map((paragraph, index) => {
+											const labelled = paragraph.match(LABELLED_PARAGRAPH);
+											return labelled ? (
+												<p key={index}>
+													<strong>{labelled[1]}:</strong> {labelled[2]}
+												</p>
+											) : (
+												<p key={index}>{paragraph}</p>
+											);
+										})
 									) : (
 										<p>{t("courseDetails.noDescription")}</p>
 									)}
@@ -255,18 +239,6 @@ export default function CourseDetails({ course }: { course: CourseDetail }) {
 
 					<div className="col-xl-4 wow fadeIn">
 						<div className="course-sidebar">
-							{course.videoId ? (
-								<div className="cd-video mb-3">
-									<iframe
-										width="560"
-										height="315"
-										src={`https://www.youtube.com/embed/${course.videoId}`}
-										title={title}
-										allowFullScreen
-									></iframe>
-								</div>
-							) : null}
-
 							<div className="cd_price mb-3">
 								{pricing.originalPrice !== null ? (
 									<>
@@ -293,28 +265,24 @@ export default function CourseDetails({ course }: { course: CourseDetail }) {
 											{t("courseDetails.goToMyCourses")} <i className="ph ph-arrow-right"></i>
 										</Link>
 									</>
-								) : pricing.onRequest ? (
-									<Link href="/contact" className="blue_btn round_btn btn-brand-dark py40">
-										{t("courses.onRequestCta")} <i className="ph ph-arrow-right"></i>
-									</Link>
-								) : (
+								) : pricing.isFree ? (
 									<button
 										type="button"
 										className="blue_btn round_btn btn-brand-dark py40"
-										onClick={handleEnroll}
-										disabled={adding || soldOut}
+										onClick={() => setConfirmOpen(true)}
+										disabled={soldOut}
 									>
-										{soldOut
-											? t("courseDetails.soldOut")
-											: adding
-												? t("cart.adding")
-												: pricing.isFree
-													? t("courseDetails.enrollFree")
-													: t("courseDetails.enrollNow")}{" "}
-										{!soldOut && !adding ? <i className="ph ph-arrow-right"></i> : null}
+										{soldOut ? t("courseDetails.soldOut") : t("courseDetails.enrollFree")}{" "}
+										{soldOut ? null : <i className="ph ph-arrow-right"></i>}
 									</button>
+								) : (
+									<>
+										<Link href={proposalHref} className="blue_btn round_btn btn-brand-dark py40">
+											{t("courseDetails.requestProposal")} <i className="ph ph-arrow-right"></i>
+										</Link>
+										<p className="cd-proposal-hint">{t("leadContact.formHint")}</p>
+									</>
 								)}
-								{error ? <p className="text-danger mt-2 mb-0">{error}</p> : null}
 							</div>
 
 							<ul className="scourse_list">
@@ -336,12 +304,15 @@ export default function CourseDetails({ course }: { course: CourseDetail }) {
 									</span>
 								</li>
 
-								{schedule ? (
+								{/* Com turma marcada mostra as datas; sem ela, leva ao pedido do calendário. */}
+								{schedule || !pricing.isFree ? (
 									<li>
 										<span className="cside-label">
 											<i className="fa-regular fa-calendar"></i> {t("courseDetails.dates")}
 										</span>
-										<span className="cside-value">{schedule}</span>
+										<span className="cside-value">
+											{schedule ?? <Link href={proposalHref}>{t("courseDetails.askDates")}</Link>}
+										</span>
 									</li>
 								) : null}
 
@@ -365,21 +336,14 @@ export default function CourseDetails({ course }: { course: CourseDetail }) {
 									</li>
 								) : null}
 
-								<li>
-									<span className="cside-label">
-										<i className="fa-solid fa-chair"></i> {t("courseDetails.seats")}
-									</span>
-									<span className="cside-value">
-										{course.seats ?? t("courseDetails.seatsUnlimited")}
-									</span>
-								</li>
-
-								<li>
-									<span className="cside-label">
-										<i className="fa-solid fa-graduation-cap"></i> {t("courseDetails.enrolled")}
-									</span>
-									<span className="cside-value">{course.studentsCount}</span>
-								</li>
+								{course.seats !== null ? (
+									<li>
+										<span className="cside-label">
+											<i className="fa-solid fa-chair"></i> {t("courseDetails.seats")}
+										</span>
+										<span className="cside-value">{course.seats}</span>
+									</li>
+								) : null}
 
 								{course.seatsLeft !== null ? (
 									<li>

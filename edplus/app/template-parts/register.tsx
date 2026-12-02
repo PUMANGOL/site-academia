@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/app/i18n/I18nProvider";
 import { authClient } from "@/lib/auth-client";
-import { useCart } from "@/app/providers/cart-provider";
 import {
 	createRegisterSchema,
 	fieldErrors,
@@ -15,7 +14,6 @@ import {
 export default function RegisterPage() {
 	const { t } = useI18n();
 	const router = useRouter();
-	const { refresh } = useCart();
 	const schema = useMemo(() => createRegisterSchema(t), [t]);
 	const [errors, setErrors] = useState<Record<string, string[] | undefined>>(
 		{}
@@ -58,7 +56,6 @@ export default function RegisterPage() {
 			return;
 		}
 
-		await refresh();
 		router.push("/");
 		router.refresh();
 	}
