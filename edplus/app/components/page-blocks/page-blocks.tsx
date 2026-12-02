@@ -4,17 +4,24 @@ import Category from "@/app/components/course-category";
 import CounterUp from "@/app/components/counterUp";
 import Courses from "@/app/components/courses1";
 import CTA from "@/app/components/cta1";
-import FeaturedPrograms from "@/app/components/featured-programs";
 import Features from "@/app/components/features";
-import ForCompanies from "@/app/components/for-companies";
-import FutureCta from "@/app/components/future-cta";
 import HomeBanner from "@/app/components/home-banner";
 import IntroStats from "@/app/components/intro-stats";
 import NewsCarousel from "@/app/components/news-carousel";
 import Testimonials from "@/app/components/testimonials2";
 import TrainersHighlight from "@/app/components/trainers-highlight";
+import {
+	CatalogMagnet,
+	Closing,
+	CtaPanel,
+	FeaturedPrograms,
+	Needs,
+	Offers,
+	PageIntro,
+	StepsBand,
+} from "@/app/components/trajecto-blocks";
 import Video from "@/app/components/video";
-import Catalog from "@/app/template-parts/courses";
+import Catalog, { type CatalogFilter } from "@/app/template-parts/courses";
 import CompanyFormBlock from "./company-form";
 import NewsList from "@/app/template-parts/news";
 import type { PostListItem } from "@/db/queries/content";
@@ -33,8 +40,8 @@ export type PageBlocksData = {
 	posts?: PostListItem[];
 	// Chave de pages.* para o título do "Banner de página".
 	pageKey?: string;
-	// Pesquisa vinda do URL (/courses?q=...), usada pelo catálogo.
-	searchQuery?: string;
+	// Filtros vindos do URL (/catalogo?oferta=...&nivel=...&area=...&q=...).
+	catalogFilter?: Partial<CatalogFilter>;
 };
 
 // Indica que dados da BD os blocos visíveis precisam, para não carregar o que não é usado.
@@ -62,12 +69,12 @@ export function RenderBlock({
 	courses = [],
 	posts = [],
 	pageKey = "home",
-	searchQuery = "",
+	catalogFilter,
 }: { block: PageBlock; index: number } & PageBlocksData) {
 	const { data } = block;
 	switch (block.type) {
 		case "hero":
-			return <HomeBanner data={data} />;
+			return <HomeBanner data={data} courses={courses} />;
 		case "pageBanner":
 			return <Banner data={data} page={pageKey} />;
 		case "introStats":
@@ -75,19 +82,37 @@ export function RenderBlock({
 		case "about":
 			return <About data={data} />;
 		case "featuredPrograms":
-			return <FeaturedPrograms data={data} />;
+			return <FeaturedPrograms data={data} courses={courses} />;
 		case "forCompanies":
-			return <ForCompanies data={data} />;
+			return <StepsBand data={data} />;
 		case "trainersHighlight":
 			return <TrainersHighlight data={data} />;
 		case "futureCta":
-			return <FutureCta data={data} />;
+			return <Closing data={data} />;
+		case "pageIntro":
+			return <PageIntro data={data} />;
+		case "offers":
+			return <Offers data={data} />;
+		case "needs":
+			return <Needs data={data} />;
+		case "catalogMagnet":
+			return <CatalogMagnet data={data} />;
+		case "ctaPanel":
+			return <CtaPanel data={data} />;
 		case "categories":
 			return <Category data={data} />;
 		case "courses":
 			return <Courses data={data} courses={courses} />;
 		case "catalog":
-			return <Catalog key={searchQuery} data={data} courses={courses} initialQuery={searchQuery} />;
+			// Os filtros do URL são estado inicial: mudam, o catálogo recomeça.
+			return (
+				<Catalog
+					key={JSON.stringify(catalogFilter ?? {})}
+					data={data}
+					courses={courses}
+					initialFilter={catalogFilter}
+				/>
+			);
 		case "counter":
 			return <CounterUp data={data} />;
 		case "testimonials":
@@ -104,8 +129,7 @@ export function RenderBlock({
 		case "richText":
 			return <RichTextBlock data={data} />;
 		case "video":
-			// Sem banner por cima, o primeiro bloco precisa do espaço do cabeçalho.
-			return <Video data={data} className={index === 0 ? "working-area-first" : ""} />;
+			return <Video data={data} />;
 		case "features":
 			return <Features data={data} />;
 		case "faq":

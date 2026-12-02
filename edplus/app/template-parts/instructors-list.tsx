@@ -1,67 +1,63 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
+import { Arrow } from "@/app/components/ap-icons";
 import { useI18n } from "@/app/i18n/I18nProvider";
 
+// A especialidade só aparece quando está confirmada pelo formador
+// (chave trainersHome.tNRole); sem ela fica o nome e a área em que ensina.
 const trainers = [
-	{
-		name: "Andreas Galsterer",
-		role: "t1Role",
-		teaches: "t1Teaches",
-		photo: "/assets/img/academia/formador-andreas.jpg",
-	},
-	{
-		name: "Katy Martilíano",
-		role: "t2Role",
-		teaches: "t2Teaches",
-		photo: "/assets/img/academia/formador-katy.jpg",
-	},
-	{
-		name: "Fernando Fallé",
-		role: "t3Role",
-		teaches: "t3Teaches",
-		photo: "/assets/img/academia/formador-fernando.jpg",
-	},
-	{
-		name: "Miguel Soares",
-		role: "t4Role",
-		teaches: "t4Teaches",
-		photo: "/assets/img/academia/formador-miguel.jpg",
-	},
-] as const;
+	{ name: "Andreas Galsterer", role: "t1Role", teaches: "t1Teaches", photo: "/assets/img/academia/formador-andreas.jpg" },
+	{ name: "Katy Martilíano", role: "", teaches: "t2Teaches", photo: "/assets/img/academia/formador-katy.jpg" },
+	{ name: "Fernando Fallé", role: "", teaches: "t3Teaches", photo: "/assets/img/academia/formador-fernando.jpg" },
+	{ name: "Miguel Soares", role: "", teaches: "t4Teaches", photo: "/assets/img/academia/formador-miguel.jpg" },
+];
+
+const initials = (name: string) =>
+	name
+		.split(" ")
+		.map((part) => part[0])
+		.join("")
+		.slice(0, 2);
 
 export default function InstructorsList() {
 	const { t } = useI18n();
 
 	return (
-		<section className="ap-trainers ap-stack">
+		<section className="ap-sec ap-sec-first">
 			<div className="container">
-				<div className="section-title mb-0">
-					<span>{t("trainersHome.eyebrow")}</span>
-					<h2>{t("trainersHome.title")}</h2>
-				</div>
-				<p className="ap-trainers-lead">{t("trainersHome.lead")}</p>
-				<div className="ap-trainer-grid">
-					{trainers.map((item) => (
-						<article className="ap-tr" key={item.name}>
-							<div className="ap-tr-photo zoom">
-								<Image
-									src={item.photo}
-									alt={item.name}
-									fill
-									sizes="(max-width: 767px) 100vw, 25vw"
-								/>
-								<span className="bio">
-									<span>{t("trainersHome.teaches")}</span>
-									<span>{t(`trainersHome.${item.teaches}`)}</span>
-								</span>
-							</div>
-							<div>
-								<div className="disp">{item.name}</div>
-								<div className="ap-tr-role">{t(`trainersHome.${item.role}`)}</div>
-							</div>
+				<header className="ap-cab">
+					<h1>{t("nav.instructors")}</h1>
+					<p className="ap-lead">{t("trainersHome.lead")}</p>
+				</header>
+				<div className="ap-people">
+					{trainers.map((item, index) => (
+						<article key={item.name} data-r style={{ ["--d" as string]: `${index * 0.08}s` }}>
+							{item.photo ? (
+								<Image src={item.photo} alt={item.name} width={480} height={480} sizes="(max-width: 831px) 50vw, 25vw" />
+							) : (
+								<div className="ap-mono" aria-hidden="true">
+									{initials(item.name)}
+								</div>
+							)}
+							<h3>{item.name}</h3>
+							{item.role ? <p>{t(`trainersHome.${item.role}`)}</p> : null}
+							<p>
+								{t("trainersHome.teaches")}: {t(`trainersHome.${item.teaches}`)}
+							</p>
 						</article>
 					))}
+				</div>
+				<div className="ap-panel" data-r>
+					<h2>{t("trainersPage.panelTitle")}</h2>
+					<p className="ap-lead">{t("trainersPage.panelLead")}</p>
+					<div className="ap-acts">
+						<Link href="/catalogo" className="ap-btn">
+							{t("hero.seePrograms")}
+							<Arrow />
+						</Link>
+					</div>
 				</div>
 			</div>
 		</section>

@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { courses } from "@/db/schema";
-import type { CourseModality, Localized } from "@/db/schema";
+import type { AudienceLevel, CourseModality, Localized, OfferType } from "@/db/schema";
 import {
 	countCourseEnrollments,
 	getEnrollmentCounts,
@@ -37,6 +37,9 @@ export type CourseListItem = {
 	modality: CourseModality;
 	startDate: string | null;
 	endDate: string | null;
+	offerType: OfferType;
+	audienceLevels: AudienceLevel[];
+	isFeatured: boolean;
 	// Texto normalizado (título, resumo, descrição, objectivos, categorias e formadores
 	// em PT e EN) usado pela pesquisa global.
 	searchText: string;
@@ -135,6 +138,9 @@ function toListItem(course: CourseRow, enrolled: number): CourseListItem {
 		modality: course.modality,
 		startDate: course.startDate,
 		endDate: course.endDate,
+		offerType: course.offerType,
+		audienceLevels: course.audienceLevels ?? [],
+		isFeatured: course.isFeatured,
 		searchText: normalizeSearch(
 			[...localized, ...instructors.map((instructor) => instructor.name)].join(" ")
 		),

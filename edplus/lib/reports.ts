@@ -79,8 +79,8 @@ export const reportDefinitions: ReportDefinition[] = [
 	},
 	{
 		type: "companyRequests",
-		label: "Pedidos de empresas",
-		description: "Pedidos de formação à medida recebidos pela página de parceiros.",
+		label: "Pedidos do site",
+		description: "Propostas, conversas, brochuras, catálogo, avisos de edição e pedidos de inscrição recebidos pelo site.",
 		icon: "ph-buildings",
 		periodLabel: "Data do pedido",
 		filters: ["period", "status"],

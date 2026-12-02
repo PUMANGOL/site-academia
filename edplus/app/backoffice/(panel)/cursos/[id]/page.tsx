@@ -49,6 +49,8 @@ export default async function EditCoursePage({
 					imageUrl: course.imageUrl,
 					price: course.price,
 					skillLevel: course.skillLevel,
+					offerType: course.offerType,
+					audienceLevels: course.audienceLevels ?? [],
 					status: course.status,
 					descriptionPt: course.description.pt,
 					descriptionEn: course.description.en,

@@ -1,388 +1,241 @@
 "use client";
-import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import VideoPopup from "../VideoPopup";
+import { Arrow, Icon } from "@/app/components/ap-icons";
+import BottomBar from "@/app/components/bottom-bar";
 import FreeEnrollmentModal from "@/app/components/free-enrollment-modal";
+import { LeadButton } from "@/app/components/lead/lead-provider";
+import { LevelTrail, ProgrammeCover, useEdition } from "@/app/components/programme-card";
 import { useI18n } from "@/app/i18n/I18nProvider";
 import type { CourseDetail } from "@/db/queries/courses";
+import type { LeadKind } from "@/db/schema/types";
 import { formatPrice, getCoursePricing, pickLocale } from "@/lib/i18n-content";
-
-const skillLevelKeys: Record<string, string> = {
-	beginner: "courseDetails.skillBeginner",
-	intermediate: "courseDetails.skillIntermediate",
-	advanced: "courseDetails.skillAdvanced",
-};
+import { splitDescription, toItems } from "@/lib/programme-meta";
 
 const modalityKeys: Record<string, string> = {
 	in_person: "courseDetails.modalityInPerson",
 	online: "courseDetails.modalityOnline",
 };
 
-const languageKeys: Record<string, string> = {
-	pt: "courseDetails.languagePt",
-	en: "courseDetails.languageEn",
-};
+function Section({ title, children }: { title: string; children: ReactNode }) {
+	return (
+		<section className="ap-fsec" data-r>
+			<h2>{title}</h2>
+			{children}
+		</section>
+	);
+}
 
-// "Objectivos: ...", "Conteúdos: ...", "Público-alvo: ..." — o rótulo fica a negrito.
-const LABELLED_PARAGRAPH = /^([^:\n]{3,40}):\s+([\s\S]+)$/;
-
-export default function CourseDetails({ course }: { course: CourseDetail }) {
-	const [open, setOpen] = useState(false);
-	const [confirmOpen, setConfirmOpen] = useState(false);
-	const [enrolled, setEnrolled] = useState(false);
-	const [activeTab, setActiveTab] = useState<"overview" | "instructors">("overview");
-	const { t, locale } = useI18n();
-
-	const title = pickLocale(course.title, locale);
-	const category = pickLocale(course.categoryName, locale);
-	const description =
-		pickLocale(course.description, locale) || pickLocale(course.excerpt, locale);
-	const objectives = pickLocale(course.objectives, locale)
+// Lista de itens. Os conteúdos vêm numa frase com vírgulas e são separados;
+// os resultados só passam a lista quando já vêm em linhas.
+function Items({ text, sentence = false }: { text: string; sentence?: boolean }) {
+	const lines = text
 		.split("\n")
 		.map((line) => line.replace(/^\s*[-•*]\s*/, "").trim())
 		.filter(Boolean);
-	const [leadInstructor, ...otherInstructors] = course.instructors;
-	const dateFormatter = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "pt-PT", {
-		dateStyle: "long",
-	});
-	// Datas "YYYY-MM-DD" sem hora: interpretar em UTC para não mudar de dia.
-	const formatDay = (value: string) =>
-		dateFormatter.format(new Date(`${value}T00:00:00Z`));
-	const schedule =
-		course.startDate && course.endDate && course.endDate !== course.startDate
-			? `${formatDay(course.startDate)} – ${formatDay(course.endDate)}`
-			: course.startDate
-				? formatDay(course.startDate)
-				: null;
-	const soldOut = course.seatsLeft === 0;
-	const pricing = getCoursePricing(course);
-	const rating = Number(course.ratingAvg);
-	// Sem carrinho nem pagamento online: o pedido segue para a equipa comercial,
-	// já com este programa escolhido.
-	const proposalHref = `/contact?programa=${course.slug}`;
+	const items = sentence ? toItems(text) : lines;
+	return items.length > 1 ? (
+		<ul className="ap-list">
+			{items.map((item, index) => (
+				<li key={index}>{item}</li>
+			))}
+		</ul>
+	) : (
+		<p>{text}</p>
+	);
+}
 
-	function formatDuration(minutes: number) {
-		const hours = Math.floor(minutes / 60);
-		const rest = minutes % 60;
-		if (!hours) return t("courseDetails.minutes", { count: rest });
-		if (!rest) return t("courseDetails.hours", { count: hours });
-		return `${t("courseDetails.hours", { count: hours })} ${t("courseDetails.minutes", { count: rest })}`;
-	}
+// Ficha de programa. A acção principal depende do tipo de oferta: brochura nos
+// programas executivos; pedido de inscrição ou aviso da próxima edição na
+// formação técnica. Nenhuma passa por carrinho nem pagamento online.
+export default function CourseDetails({ course }: { course: CourseDetail }) {
+	const { t, locale } = useI18n();
+	const [videoOpen, setVideoOpen] = useState(false);
+	const [confirmOpen, setConfirmOpen] = useState(false);
+	const [enrolled, setEnrolled] = useState(false);
+	const box = useRef<HTMLDivElement>(null);
+
+	const title = pickLocale(course.title, locale);
+	const excerpt = pickLocale(course.excerpt, locale);
+	const description = splitDescription(pickLocale(course.description, locale));
+	const objectives = pickLocale(course.objectives, locale) || description.objectives;
+	// O resumo do catálogo repete muitas vezes os objectivos: não se mostra duas vezes.
+	const same = (a: string, b: string) => a.trim().replace(/\.$/, "") === b.trim().replace(/\.$/, "");
+	const outcomes = objectives && !same(objectives, excerpt) ? objectives : "";
+	const edition = useEdition(course);
+	const pricing = getCoursePricing(course);
+	const executive = course.offerType === "executive";
+	const soldOut = course.seatsLeft === 0;
+	const hours = course.durationMinutes ? Math.round(course.durationMinutes / 60) : 0;
+	const modality = pricing.onRequest
+		? t("courses.formats")
+		: t(modalityKeys[course.modality] ?? "courseDetails.modalityInPerson");
+
+	const primaryKind: LeadKind = executive ? "brochure" : edition && !soldOut ? "enrolment" : "interest";
+	const secondaryKind: LeadKind = executive ? "conversation" : "proposal";
+	const primaryLabel = t(`ficha.cta.${primaryKind}`);
+
+	const primary = (className: string) =>
+		enrolled ? (
+			<Link href="/aluno/cursos" className={className}>
+				{t("courseDetails.goToMyCourses")}
+				<Arrow />
+			</Link>
+		) : pricing.isFree ? (
+			<button type="button" className={className} onClick={() => setConfirmOpen(true)} disabled={soldOut}>
+				{soldOut ? t("courseDetails.soldOut") : t("courseDetails.enrollFree")}
+				{soldOut ? null : <Arrow />}
+			</button>
+		) : (
+			<LeadButton kind={primaryKind} programme={title} className={className} arrow>
+				{primaryLabel}
+			</LeadButton>
+		);
 
 	return (
-		<section className="courses-details section-padding">
+		<section className="ap-sec ap-sec-first ap-ficha">
 			<div className="container">
-				<div className="row">
-					<div className="col-xl-8 wow fadeIn">
-						<h1 className="cdtitle mb-4">{title}</h1>
-
-						<div className="scourse_image">
-							<Image
-								src={course.imageUrl}
-								alt={title}
-								width={1200}
-								height={700}
-								className="img-fluid"
-							/>
-
-							{course.videoId ? (
-								<div className="vid_btn_wrap">
-									<button
-										type="button"
-										className="vplay_btn"
-										aria-label={t("video.play")}
-										onClick={() => setOpen(true)}
-									>
-										<i className="ph ph-play"></i>
-									</button>
-								</div>
-							) : null}
+				<p className="ap-crumbs">
+					<Link href="/catalogo">{t("nav.courses")}</Link> / {t(`offer.${course.offerType}.name`)}
+				</p>
+				<div className="ap-fgrid">
+					<header className="ap-fh" data-r>
+						<div className="ap-cover">
+							<ProgrammeCover course={course} sizes="(max-width: 991px) 100vw, 760px" />
+							<span className="ap-chip">{t(`offer.${course.offerType}.name`)}</span>
 						</div>
-
-						<div className="scourse_meta">
-							{leadInstructor ? (
-								<div className="smeta">
-									<Image
-										src={leadInstructor.photoUrl}
-										alt={leadInstructor.name}
-										width={60}
-										height={60}
-									/>
-
-									<div className="smeta_text">
-										<span>
-											{otherInstructors.length
-												? t("courseDetails.instructors")
-												: t("courseDetails.instructor")}
-										</span>
-										<p>
-											{leadInstructor.name}
-											{otherInstructors.length
-												? ` ${t("courseDetails.andMore", { count: otherInstructors.length })}`
-												: ""}
-										</p>
-									</div>
+						<h1>{title}</h1>
+						{excerpt ? <p className="ap-lead">{excerpt}</p> : null}
+						<LevelTrail levels={course.audienceLevels} />
+						<dl className="ap-factos">
+							{hours ? (
+								<div>
+									<dt>{t("courseDetails.duration")}</dt>
+									<dd>{t("courses.hours", { count: hours })}</dd>
 								</div>
 							) : null}
-
-							{category ? (
-								<div className="smeta">
-									<span>{t("courseDetails.category")}</span>
-									<p>{category}</p>
-								</div>
-							) : null}
-
-							{course.reviewsCount > 0 ? (
-								<div className="smeta">
-									<span>{t("courseDetails.review")}</span>
-									<p>
-										<span className="rev_icons">
-											{Array.from({ length: 5 }).map((_, index) => (
-												<i
-													key={index}
-													className={index < Math.round(rating) ? "bx bxs-star" : "bx bx-star"}
-												></i>
-											))}
-										</span>
-										<span className="rev_content">
-											({rating.toFixed(1)}) · {course.reviewsCount}{" "}
-											{t("courseDetails.reviews")}
-										</span>
-									</p>
-								</div>
-							) : null}
-						</div>
-
-						<nav className="cd_tab">
-							<div className="nav nav-tabs" role="tablist">
-								<button
-									type="button"
-									className={`nav-link ${activeTab === "overview" ? "active" : ""}`}
-									onClick={() => setActiveTab("overview")}
-								>
-									{t("courseDetails.tabOverview")}
-								</button>
-								{course.instructors.length ? (
-									<button
-										type="button"
-										className={`nav-link ${activeTab === "instructors" ? "active" : ""}`}
-										onClick={() => setActiveTab("instructors")}
-									>
-										{course.instructors.length > 1
-											? t("courseDetails.tabInstructors")
-											: t("courseDetails.tabInstructor")}
-									</button>
-								) : null}
+							<div>
+								<dt>{t("courseDetails.modality")}</dt>
+								<dd>{modality}</dd>
 							</div>
-						</nav>
+							<div>
+								<dt>{t("ficha.place")}</dt>
+								<dd>{course.modality === "online" && !pricing.onRequest ? t("courseDetails.modalityOnline") : t("ficha.placeValue")}</dd>
+							</div>
+							<div>
+								<dt>{t("ficha.nextEdition")}</dt>
+								<dd>{edition ?? t("ficha.editionSoon")}</dd>
+							</div>
+						</dl>
+						{course.videoId ? (
+							<button type="button" className="ap-link ap-video-link" onClick={() => setVideoOpen(true)}>
+								<Icon name="play" />
+								{t("video.play")}
+							</button>
+						) : null}
+					</header>
 
-						<div className="tab-content mt-4">
-							{activeTab === "overview" && (
-								<div className="tab-pane fade show active">
-									<h3 className="cdtitle">{t("courseDetails.description")}</h3>
-									{description ? (
-										description.split(/\n{2,}/).map((paragraph, index) => {
-											const labelled = paragraph.match(LABELLED_PARAGRAPH);
-											return labelled ? (
-												<p key={index}>
-													<strong>{labelled[1]}:</strong> {labelled[2]}
-												</p>
-											) : (
-												<p key={index}>{paragraph}</p>
-											);
-										})
-									) : (
-										<p>{t("courseDetails.noDescription")}</p>
-									)}
-
-									{objectives.length ? (
-										<div className="benefits">
-											<h3>{t("courseDetails.objectives")}</h3>
-											<ul>
-												{objectives.map((objective, index) => (
-													<li key={index}>{objective}</li>
-												))}
-											</ul>
-										</div>
-									) : null}
-								</div>
+					<aside className="ap-side">
+						<div className="ap-box" ref={box}>
+							{enrolled ? <p>{t("courseDetails.enrolledNotice")}</p> : null}
+							{primary("ap-btn")}
+							{enrolled ? null : (
+								<LeadButton kind={secondaryKind} programme={title} className="ap-btn ap-btn-alt">
+									{t(`ficha.cta.${secondaryKind}`)}
+								</LeadButton>
 							)}
+							<p>{pricing.isFree ? t("ficha.supportFree") : t(`ficha.support.${primaryKind}`)}</p>
+						</div>
+					</aside>
 
-							{activeTab === "instructors" && (
-								<div className="tab-pane fade show active">
+					<div className="ap-fbody">
+						{description.audience ? (
+							<Section title={t("ficha.forWho")}>
+								<p>{description.audience}</p>
+							</Section>
+						) : null}
+						{outcomes ? (
+							<Section title={t("ficha.outcomes")}>
+								<Items text={outcomes} />
+							</Section>
+						) : null}
+						{description.contents ? (
+							<Section title={executive ? t("ficha.programme") : t("ficha.contents")}>
+								<Items text={description.contents} sentence />
+							</Section>
+						) : null}
+						{description.rest.length ? (
+							<Section title={t("ficha.about")}>
+								{description.rest.map((paragraph, index) => (
+									<p key={index}>{paragraph}</p>
+								))}
+							</Section>
+						) : null}
+						{course.instructors.length ? (
+							<Section title={t("ficha.whoTeaches")}>
+								<div className="ap-docs">
 									{course.instructors.map((instructor) => (
-										<div className="cd_instructor mb-4" key={instructor.slug}>
-											<div className="cdin_image">
-												<Image
-													src={instructor.photoUrl}
-													alt={instructor.name}
-													width={300}
-													height={350}
-													className="img-fluid"
-												/>
-											</div>
-											<div className="cdin_content">
-												<h4>
-													<Link href={`/instructors/${instructor.slug}`}>{instructor.name}</Link>
-												</h4>
-												<span>{pickLocale(instructor.headline, locale)}</span>
-												<p>{pickLocale(instructor.bio, locale)}</p>
-											</div>
+										<div key={instructor.slug}>
+											<b>{instructor.name}</b>
+											<span>{pickLocale(instructor.headline, locale)}</span>
 										</div>
 									))}
 								</div>
-							)}
-						</div>
-					</div>
-					{/* End Col*/}
-
-					<div className="col-xl-4 wow fadeIn">
-						<div className="course-sidebar">
-							<div className="cd_price mb-3">
-								{pricing.originalPrice !== null ? (
-									<>
-										<del>{formatPrice(pricing.originalPrice, course.currency)}</del>{" "}
-									</>
-								) : null}
-								<span>
-									{pricing.onRequest
-										? t("courses.onRequest")
-										: pricing.isFree
-											? t("courseDetails.free")
-											: formatPrice(pricing.price, course.currency)}
-								</span>
-							</div>
-
-							<div className="text-start mb-4">
-								{enrolled ? (
-									<>
-										<p className="course-enrolled-notice">
-											<i className="ph ph-check-circle" aria-hidden />
-											{t("courseDetails.enrolledNotice")}
-										</p>
-										<Link href="/aluno/cursos" className="blue_btn round_btn btn-brand-dark py40">
-											{t("courseDetails.goToMyCourses")} <i className="ph ph-arrow-right"></i>
-										</Link>
-									</>
-								) : pricing.isFree ? (
-									<button
-										type="button"
-										className="blue_btn round_btn btn-brand-dark py40"
-										onClick={() => setConfirmOpen(true)}
-										disabled={soldOut}
-									>
-										{soldOut ? t("courseDetails.soldOut") : t("courseDetails.enrollFree")}{" "}
-										{soldOut ? null : <i className="ph ph-arrow-right"></i>}
-									</button>
-								) : (
-									<>
-										<Link href={proposalHref} className="blue_btn round_btn btn-brand-dark py40">
-											{t("courseDetails.requestProposal")} <i className="ph ph-arrow-right"></i>
-										</Link>
-										<p className="cd-proposal-hint">{t("leadContact.formHint")}</p>
-									</>
-								)}
-							</div>
-
-							<ul className="scourse_list">
-								<li>
-									<span className="cside-label">
-										<i
-											className={
-												course.modality === "online"
-													? "fa-solid fa-laptop"
-													: "fa-solid fa-location-dot"
-											}
-										></i>{" "}
-										{t("courseDetails.modality")}
-									</span>
-									<span className="cside-value">
+							</Section>
+						) : null}
+						<Section title={t("ficha.conditions")}>
+							<dl className="ap-cond">
+								<div>
+									<dt>{t("ficha.investment")}</dt>
+									<dd>
 										{pricing.onRequest
-											? t("courses.formats")
-											: t(modalityKeys[course.modality] ?? "courseDetails.modalityInPerson")}
-									</span>
-								</li>
-
-								{/* Com turma marcada mostra as datas; sem ela, leva ao pedido do calendário. */}
-								{schedule || !pricing.isFree ? (
-									<li>
-										<span className="cside-label">
-											<i className="fa-regular fa-calendar"></i> {t("courseDetails.dates")}
-										</span>
-										<span className="cside-value">
-											{schedule ?? <Link href={proposalHref}>{t("courseDetails.askDates")}</Link>}
-										</span>
-									</li>
+											? t("courses.onRequest")
+											: pricing.isFree
+												? t("courseDetails.free")
+												: formatPrice(pricing.price, course.currency)}
+									</dd>
+								</div>
+								<div>
+									<dt>{t("ficha.class")}</dt>
+									<dd>{t("ficha.classValue", { count: course.seats ?? 30 })}</dd>
+								</div>
+								{course.seatsLeft !== null && edition ? (
+									<div>
+										<dt>{t("courseDetails.seatsLeft")}</dt>
+										<dd>{course.seatsLeft}</dd>
+									</div>
 								) : null}
-
-								{course.durationMinutes ? (
-									<li>
-										<span className="cside-label">
-											<i className="fa-regular fa-clock"></i> {t("courseDetails.duration")}
-										</span>
-										<span className="cside-value">
-											{formatDuration(course.durationMinutes)}
-										</span>
-									</li>
-								) : null}
-
-								{course.lessonsCount > 0 ? (
-									<li>
-										<span className="cside-label">
-											<i className="fa-regular fa-file"></i> {t("courseDetails.lesson")}
-										</span>
-										<span className="cside-value">{course.lessonsCount}</span>
-									</li>
-								) : null}
-
-								{course.seats !== null ? (
-									<li>
-										<span className="cside-label">
-											<i className="fa-solid fa-chair"></i> {t("courseDetails.seats")}
-										</span>
-										<span className="cside-value">{course.seats}</span>
-									</li>
-								) : null}
-
-								{course.seatsLeft !== null ? (
-									<li>
-										<span className="cside-label">
-											<i className="fa-solid fa-circle-check"></i> {t("courseDetails.seatsLeft")}
-										</span>
-										<span className="cside-value">{course.seatsLeft}</span>
-									</li>
-								) : null}
-
-								<li>
-									<span className="cside-label">
-										<i className="fa-solid fa-chart-line"></i> {t("courseDetails.skillLevel")}
-									</span>
-									<span className="cside-value">
-										{t(skillLevelKeys[course.skillLevel] ?? "courseDetails.skillBeginner")}
-									</span>
-								</li>
-
-								<li>
-									<span className="cside-label">
-										<i className="fa-solid fa-language"></i> {t("courseDetails.language")}
-									</span>
-									<span className="cside-value">
-										{languageKeys[course.language]
-											? t(languageKeys[course.language])
-											: course.language.toUpperCase()}
-									</span>
-								</li>
-							</ul>
-						</div>
+								<div>
+									<dt>{t("courseDetails.language")}</dt>
+									<dd>
+										{course.language === "en" ? t("courseDetails.languageEn") : t("courseDetails.languagePt")}
+									</dd>
+								</div>
+							</dl>
+						</Section>
+						{executive ? (
+							<section className="ap-fsec ap-band" data-r>
+								<h2>{t("ficha.orgTitle")}</h2>
+								<p className="ap-lead">{t("ficha.orgLead")}</p>
+								<div className="ap-acts">
+									<LeadButton kind="proposal" programme={title} className="ap-btn" arrow>
+										{t("ficha.cta.proposal")}
+									</LeadButton>
+								</div>
+								<p className="ap-micro">
+									<Icon name="check" />
+									<span>{t("lead.promise")}</span>
+								</p>
+							</section>
+						) : null}
 					</div>
-					{/* End Col*/}
 				</div>
 			</div>
 
-			{course.videoId ? (
-				<VideoPopup open={open} setOpen={setOpen} videoId={course.videoId} />
-			) : null}
+			<BottomBar anchor={box}>{primary("ap-btn ap-btn-block")}</BottomBar>
+
+			{course.videoId ? <VideoPopup open={videoOpen} setOpen={setVideoOpen} videoId={course.videoId} /> : null}
 
 			{confirmOpen ? (
 				<FreeEnrollmentModal
@@ -392,12 +245,7 @@ export default function CourseDetails({ course }: { course: CourseDetail }) {
 						id: course.id,
 						slug: course.slug,
 						title,
-						details: [
-							t(modalityKeys[course.modality] ?? "courseDetails.modalityInPerson"),
-							schedule,
-						]
-							.filter(Boolean)
-							.join(" · "),
+						details: [modality, edition].filter(Boolean).join(" · "),
 					}}
 				/>
 			) : null}

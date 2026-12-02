@@ -1,5 +1,6 @@
 import { pgEnum, pgTable, integer, text, timestamp, uuid, varchar, boolean, index } from "drizzle-orm/pg-core";
 import { user } from "./auth";
+import type { LeadKind } from "./types";
 
 export const companyRequestStatusEnum = pgEnum("company_request_status", [
 	"new",
@@ -18,11 +19,26 @@ export const trainingModalityEnum = pgEnum("training_modality", [
 
 export type TrainingModality = (typeof trainingModalityEnum.enumValues)[number];
 
-// Pedidos de formação à medida enviados por empresas na página de parceiros.
+// Acção de captação: cada uma tem os seus campos e a sua classificação comercial.
+export const leadKindEnum = pgEnum("lead_kind", [
+	"proposal",
+	"conversation",
+	"brochure",
+	"catalogue",
+	"interest",
+	"enrolment",
+]);
+
+// Pedidos recebidos pelo site: propostas, conversas, brochuras, catálogo,
+// listas de interesse e pedidos de inscrição.
 export const companyRequests = pgTable(
 	"company_requests",
 	{
 		id: uuid("id").defaultRandom().primaryKey(),
+		kind: leadKindEnum("kind").$type<LeadKind>().notNull().default("proposal"),
+		// Programa ou tema a que o pedido diz respeito, e página de onde partiu.
+		programme: varchar("programme", { length: 300 }),
+		origin: varchar("origin", { length: 200 }),
 		companyName: varchar("company_name", { length: 180 }).notNull(),
 		contactName: varchar("contact_name", { length: 180 }).notNull(),
 		jobTitle: varchar("job_title", { length: 120 }),

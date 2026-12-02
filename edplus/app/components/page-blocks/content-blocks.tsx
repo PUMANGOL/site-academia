@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
 import RichText from "@/app/components/rich-text";
 import { PostCard } from "@/app/template-parts/news";
 import type { PostListItem } from "@/db/queries/content";
@@ -15,33 +14,6 @@ function SectionTitle({ eyebrow, title, center }: { eyebrow: string; title: stri
 			{eyebrow ? <span>{eyebrow}</span> : null}
 			{title ? <h2>{title}</h2> : null}
 		</div>
-	);
-}
-
-export function LatestNewsBlock({ data, posts }: { data?: BlockData; posts: PostListItem[] }) {
-	const { t, text } = useBlockContent("latestNews", data);
-	const count = Number(text("count")) || 3;
-	const items = posts.slice(0, count);
-	if (!items.length) return null;
-
-	return (
-		<section className={`section-padding cms-bg-${text("background")}`}>
-			<div className="container">
-				<SectionTitle eyebrow={text("eyebrow")} title={text("title")} />
-				<div className="row gy-4">
-					{items.map((post) => (
-						<div className="col-md-6 col-xl-4 d-flex" key={post.id}>
-							<PostCard post={post} />
-						</div>
-					))}
-				</div>
-				<div className="mt-4">
-					<Link href="/noticias" className={`blue_btn round_btn${text("background") === "brand" ? "" : " btn-brand-dark"}`}>
-						{t("news.viewAll")} <i className="ph ph-arrow-right" aria-hidden />
-					</Link>
-				</div>
-			</div>
-		</section>
 	);
 }
 
@@ -88,35 +60,22 @@ export function ImageTextBlock({ data }: { data?: BlockData }) {
 
 export function FaqBlock({ data }: { data?: BlockData }) {
 	const { text, list, itemText } = useBlockContent("faq", data);
-	const [active, setActive] = useState<number | null>(0);
 	const items = list("items");
+	const background = text("background");
 
+	// <details> nativo: abre e fecha sem JavaScript e é lido por leitores de ecrã.
 	return (
-		<section className={`faq section-padding cms-bg-${text("background")}`}>
+		<section className={`ap-sec${background && background !== "default" ? ` ap-sec-bg cms-bg-${background}` : ""}`}>
 			<div className="container">
-				<div className="row">
-					<div className="col-xl-8 mx-auto">
-						<SectionTitle eyebrow={text("eyebrow")} title={text("title")} center />
-						<div className="accordion">
-							{items.map((item, index) => (
-								<div className="accordion-item" key={index}>
-									<h3 className="accordion-header">
-										<button
-											className={`accordion-button${active !== index ? " collapsed" : ""}`}
-											type="button"
-											aria-expanded={active === index}
-											onClick={() => setActive(active === index ? null : index)}
-										>
-											{itemText(item, "question")}
-										</button>
-									</h3>
-									<div className={`accordion-collapse${active === index ? " show" : ""}`}>
-										<div className="accordion-body cms-pre-line">{itemText(item, "answer")}</div>
-									</div>
-								</div>
-							))}
-						</div>
-					</div>
+				{text("eyebrow") ? <p className="ap-kicker">{text("eyebrow")}</p> : null}
+				{text("title") ? <h2 data-r>{text("title")}</h2> : null}
+				<div className="ap-faqs" data-r>
+					{items.map((item, index) => (
+						<details key={index}>
+							<summary>{itemText(item, "question")}</summary>
+							<p className="cms-pre-line">{itemText(item, "answer")}</p>
+						</details>
+					))}
 				</div>
 			</div>
 		</section>

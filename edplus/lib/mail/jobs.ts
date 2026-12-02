@@ -12,6 +12,7 @@ import {
 	type MailMessage,
 } from "./templates";
 import type { EnrollmentReceipt } from "./receipts";
+import type { LeadKind } from "@/db/schema/types";
 
 // Cada template da fila e os dados de que precisa para ser gerado pelo worker.
 export type EmailJobPayloads = {
@@ -21,7 +22,8 @@ export type EmailJobPayloads = {
 	course_reminder: { name: string; course: MailCourse };
 	course_feedback: { name: string; course: MailCourse; feedbackUrl: string };
 	// Confirmação ao contacto da empresa.
-	company_request_received: { name: string; companyName: string };
+	// `kind` e `programme` ausentes em jobs antigos: valem como pedido de proposta.
+	company_request_received: { name: string; companyName: string; kind?: LeadKind; programme?: string | null };
 	// Aviso à caixa da Academia (ACADEMY_INBOX_EMAIL) com os dados do pedido.
 	company_request_notification: CompanyRequestSummary;
 	// Catálogo ilustrativo em PDF, gerado pelo worker no momento do envio.
@@ -39,6 +41,10 @@ export type EmailJobPayloads = {
 
 export type CompanyRequestSummary = {
 	requestId: string;
+	// Acção de captação, programa e página de origem (ausentes em jobs antigos).
+	kind?: LeadKind;
+	programme?: string | null;
+	origin?: string | null;
 	companyName: string;
 	contactName: string;
 	jobTitle: string | null;

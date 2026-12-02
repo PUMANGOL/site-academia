@@ -67,6 +67,10 @@ export function messageText(key: string): Localized {
 	return { pt: lookup(messages.pt, key), en: lookup(messages.en, key) };
 }
 
+// Os botões podem abrir um pedido em vez de seguir um link.
+const LEAD_HINT =
+	"Link, ou lead:proposal (pedir proposta), lead:conversation (falar com um consultor), lead:catalogue (catálogo).";
+
 const backgroundOptions = [
 	{ value: "default", label: "Normal" },
 	{ value: "muted", label: "Fundo suave" },
@@ -76,35 +80,18 @@ const backgroundOptions = [
 export const blockDefinitions: BlockDef[] = [
 	{
 		type: "hero",
-		label: "Banner principal",
-		description: "Título grande, texto, botão e indicadores no topo da página.",
+		label: "Topo da página inicial",
+		description: "Promessa do site, escolha entre empresa e profissional e os três níveis.",
 		icon: "ph-flag-banner",
+		needs: "courses",
 		fields: [
-			{ name: "eyebrow", label: "Frase de topo", kind: "text", localized: true, fallbackKey: "banner.keepLearning" },
-			{ name: "title", label: "Título", kind: "text", localized: true, fallbackKey: "banner.title" },
-			{ name: "highlight", label: "Título em destaque", kind: "text", localized: true, fallbackKey: "banner.titleFrom" },
-			{ name: "text", label: "Texto", kind: "textarea", localized: true, fallbackKey: "banner.text" },
-			{ name: "buttonLabel", label: "Texto do botão", kind: "text", localized: true, fallbackKey: "banner.findCourses" },
-			{ name: "buttonHref", label: "Link do botão", kind: "url", fallback: "/#contacto" },
-			{ name: "backgroundImage", label: "Imagem de fundo", kind: "image", fallback: "/assets/img/academia/hero-group.jpg" },
-			{ name: "showCard", label: "Mostrar cartão de curso em destaque", kind: "boolean", fallback: false },
-		],
-		lists: [
-			{
-				name: "stats",
-				label: "Indicadores",
-				itemLabel: "Indicador",
-				max: 2,
-				fields: [
-					{ name: "value", label: "Número", kind: "text" },
-					{ name: "suffix", label: "Sufixo", kind: "text", hint: "Ex.: +, k, %" },
-					{ name: "label", label: "Legenda", kind: "text", localized: true },
-				],
-				defaultItems: [
-					{ value: "250", suffix: "+", label: messageText("banner.enrolledStudents") },
-					{ value: "3652", suffix: "+", label: messageText("banner.finishedSession") },
-				],
-			},
+			{ name: "headline1", label: "Título (linha 1)", kind: "text", localized: true, fallbackKey: "hero.headline1" },
+			{ name: "headline2", label: "Título (linha 2)", kind: "text", localized: true, fallbackKey: "hero.headline2" },
+			{ name: "leadCompany", label: "Texto para empresas", kind: "textarea", localized: true, fallbackKey: "hero.leadCompany" },
+			{ name: "leadPerson", label: "Texto para profissionais", kind: "textarea", localized: true, fallbackKey: "hero.leadPerson" },
+			{ name: "image", label: "Fotografia", kind: "image", fallback: "/assets/img/about/edificio-talatona.jpg" },
+			{ name: "caption", label: "Legenda da fotografia", kind: "text", localized: true, fallbackKey: "hero.caption" },
+			{ name: "seal", label: "Selo sobre a fotografia", kind: "text", localized: true, fallbackKey: "hero.seal", hint: "Vazio = não aparece." },
 		],
 	},
 	{
@@ -287,17 +274,12 @@ export const blockDefinitions: BlockDef[] = [
 	},
 	{
 		type: "introStats",
-		label: "Cria futuro. (introdução)",
-		description: "Título, parceria, manifesto e números da Academia.",
+		label: "Números e parceria",
+		description: "Prova logo a seguir ao topo: números da Academia e parceiro.",
 		icon: "ph-chart-line-up",
 		fields: [
-			{ name: "eyebrow", label: "Frase de topo", kind: "text", localized: true, fallbackKey: "intro.eyebrow" },
-			{ name: "title", label: "Título", kind: "text", localized: true, fallbackKey: "intro.title" },
-			{ name: "highlight", label: "Título em destaque", kind: "text", localized: true, fallbackKey: "intro.highlight" },
-			{ name: "text", label: "Texto", kind: "textarea", localized: true, fallbackKey: "intro.text" },
 			{ name: "partnerLabel", label: "Rótulo da parceria", kind: "text", localized: true, fallbackKey: "intro.partnerLabel" },
 			{ name: "partnerName", label: "Parceiro", kind: "text", localized: true, fallbackKey: "intro.partnerName" },
-			{ name: "manifesto", label: "Manifesto", kind: "textarea", localized: true, fallbackKey: "intro.manifesto" },
 		],
 		lists: [
 			{
@@ -321,122 +303,59 @@ export const blockDefinitions: BlockDef[] = [
 	{
 		type: "featuredPrograms",
 		label: "Programas em destaque",
-		description: "Cartões empilhados com os programas em evidência.",
+		description: "Os programas marcados como destaque no backoffice, com separadores por nível.",
 		icon: "ph-stack",
+		needs: "courses",
 		fields: [
-			{ name: "eyebrow", label: "Frase de topo", kind: "text", localized: true, fallbackKey: "featured.eyebrow" },
 			{ name: "title", label: "Título", kind: "text", localized: true, fallbackKey: "featured.title" },
-			{ name: "lead", label: "Texto", kind: "textarea", localized: true, fallbackKey: "featured.lead" },
-			{ name: "enroll", label: "Texto do botão dos cartões", kind: "text", localized: true, fallbackKey: "featured.enroll" },
-			{ name: "buttonLabel", label: "Texto do botão final", kind: "text", localized: true, fallbackKey: "featured.buttonLabel" },
-			{ name: "buttonHref", label: "Link do botão final", kind: "url", fallback: "/calendario" },
-			{ name: "note", label: "Nota", kind: "text", localized: true, fallbackKey: "featured.note" },
-		],
-		lists: [
-			{
-				name: "items",
-				label: "Programas",
-				itemLabel: "Programa",
-				max: 6,
-				fields: [
-					{ name: "tag", label: "Área", kind: "text", localized: true },
-					{ name: "title", label: "Título", kind: "text", localized: true },
-					{ name: "text", label: "Texto", kind: "textarea", localized: true },
-					{ name: "date", label: "Datas", kind: "text", localized: true, hint: "Só quando a turma tem datas marcadas. Vazio = não aparece." },
-					{ name: "hours", label: "Carga horária", kind: "text", localized: true },
-					{ name: "place", label: "Local", kind: "text", localized: true, fallbackKey: "featured.place" },
-					{ name: "who", label: "Formadores / nota", kind: "text", localized: true },
-					{ name: "image", label: "Imagem", kind: "image" },
-					{ name: "href", label: "Link", kind: "url", fallback: "/catalogo" },
-				],
-				defaultItems: [
-					{
-						tag: messageText("featured.p1Tag"),
-						title: messageText("featured.p1Title"),
-						text: messageText("featured.p1Text"),
-						hours: messageText("featured.p1Hours"),
-						place: messageText("featured.place"),
-						who: messageText("featured.p1Who"),
-						// Sala de formação técnica da Academia (bomba de treino e equipamento de segurança).
-						image: "/assets/img/about/sala-formacao.jpg",
-						href: "/catalogo",
-					},
-					{
-						tag: messageText("featured.p2Tag"),
-						title: messageText("featured.p2Title"),
-						text: messageText("featured.p2Text"),
-						hours: messageText("featured.p2Hours"),
-						place: messageText("featured.place"),
-						who: messageText("featured.p2Who"),
-						// Conferência "Liderar em tempos de mudança permanente".
-						image: "/assets/img/academia/hero-stage.jpg",
-						href: "/catalogo",
-					},
-					{
-						tag: messageText("featured.p3Tag"),
-						title: messageText("featured.p3Title"),
-						text: messageText("featured.p3Text"),
-						hours: messageText("featured.p3Hours"),
-						place: messageText("featured.place"),
-						who: messageText("featured.p3Who"),
-						// Participantes numa sessão da Academia (sem fotografia própria desta formação).
-						image: "/assets/img/academia/formacao-laptop.jpg",
-						href: "/catalogo",
-					},
-				],
-			},
+			{ name: "allLabel", label: "Texto da ligação final", kind: "text", localized: true, fallbackKey: "featured.all" },
+			{ name: "allHref", label: "Ligação final", kind: "url", fallback: "/catalogo" },
 		],
 	},
 	{
 		type: "forCompanies",
-		label: "Formação à medida",
-		description: "Secção para empresas com passos do diagnóstico à execução.",
+		label: "Formação à medida, em passos",
+		description: "Faixa com os passos do diagnóstico à medição, na linha do trajecto.",
 		icon: "ph-buildings",
 		fields: [
-			{ name: "eyebrow", label: "Frase de topo", kind: "text", localized: true, fallbackKey: "empresas.eyebrow" },
 			{ name: "title", label: "Título", kind: "text", localized: true, fallbackKey: "empresas.title" },
 			{ name: "text", label: "Texto", kind: "textarea", localized: true, fallbackKey: "empresas.text" },
-			{ name: "image", label: "Imagem", kind: "image", fallback: "/assets/img/academia/event-talk.jpg" },
-			{ name: "float", label: "Etiqueta flutuante", kind: "text", localized: true, fallbackKey: "empresas.float" },
-			{ name: "percent", label: "Percentagem", kind: "text", localized: true, fallbackKey: "empresas.percent" },
-			{ name: "percentLabel", label: "Legenda da percentagem", kind: "text", localized: true, fallbackKey: "empresas.percentLabel" },
-			{ name: "buttonLabel", label: "Texto do botão", kind: "text", localized: true, fallbackKey: "empresas.cta" },
-			{ name: "buttonHref", label: "Link do botão", kind: "url", fallback: "/#contacto" },
-			{ name: "linkLabel", label: "Ligação secundária", kind: "text", localized: true, fallbackKey: "empresas.link" },
-			{ name: "linkHref", label: "Link secundário", kind: "url", fallback: "/catalogo" },
+			{ name: "buttonLabel", label: "Texto do botão", kind: "text", localized: true, fallbackKey: "empresas.cta", hint: "Vazio = sem botões." },
+			{ name: "buttonHref", label: "Link do botão", kind: "url", fallback: "lead:proposal", hint: LEAD_HINT },
+			{ name: "linkLabel", label: "Botão secundário", kind: "text", localized: true, fallbackKey: "empresas.link" },
+			{ name: "linkHref", label: "Link secundário", kind: "url", fallback: "/parceiros" },
+			{ name: "micro", label: "Promessa junto ao botão", kind: "text", localized: true, fallbackKey: "lead.promise" },
+			{ name: "context", label: "Tema que segue com o pedido", kind: "text", localized: true, fallbackKey: "empresas.context" },
+			{ name: "showActions", label: "Mostrar botões", kind: "boolean", fallback: true },
 		],
 		lists: [
 			{
 				name: "steps",
 				label: "Passos",
 				itemLabel: "Passo",
-				max: 4,
+				max: 5,
 				fields: [
-					{ name: "n", label: "Número", kind: "text" },
 					{ name: "title", label: "Título", kind: "text", localized: true },
 					{ name: "text", label: "Texto", kind: "text", localized: true },
 				],
-				defaultItems: [
-					{ n: "01", title: messageText("empresas.s1Title"), text: messageText("empresas.s1Text") },
-					{ n: "02", title: messageText("empresas.s2Title"), text: messageText("empresas.s2Text") },
-					{ n: "03", title: messageText("empresas.s3Title"), text: messageText("empresas.s3Text") },
-					{ n: "04", title: messageText("empresas.s4Title"), text: messageText("empresas.s4Text") },
-				],
+				defaultItems: [1, 2, 3, 4].map((n) => ({
+					title: messageText("empresas.s" + n + "Title"),
+					text: messageText("empresas.s" + n + "Text"),
+				})),
 			},
 		],
 	},
 	{
 		type: "trainersHighlight",
 		label: "Formadores em destaque",
-		description: "Grelha de formadores com overlay ao passar o rato.",
+		description: "Fotografia, nome e área de cada formador. No telemóvel a lista desliza.",
 		icon: "ph-chalkboard-teacher",
 		fields: [
-			{ name: "eyebrow", label: "Frase de topo", kind: "text", localized: true, fallbackKey: "trainersHome.eyebrow" },
 			{ name: "title", label: "Título", kind: "text", localized: true, fallbackKey: "trainersHome.title" },
 			{ name: "lead", label: "Texto", kind: "textarea", localized: true, fallbackKey: "trainersHome.lead" },
-			{ name: "buttonLabel", label: "Texto do botão", kind: "text", localized: true, fallbackKey: "trainersHome.cta" },
-			{ name: "buttonHref", label: "Link do botão", kind: "url", fallback: "/instructors" },
-			{ name: "teaches", label: "Rótulo do overlay", kind: "text", localized: true, fallbackKey: "trainersHome.teaches" },
+			{ name: "buttonLabel", label: "Texto da ligação final", kind: "text", localized: true, fallbackKey: "trainersHome.cta" },
+			{ name: "buttonHref", label: "Ligação final", kind: "url", fallback: "/instructors" },
+			{ name: "teaches", label: "Rótulo da área", kind: "text", localized: true, fallbackKey: "trainersHome.teaches" },
 		],
 		lists: [
 			{
@@ -483,30 +402,18 @@ export const blockDefinitions: BlockDef[] = [
 	},
 	{
 		type: "futureCta",
-		label: "O futuro não se espera",
-		description: "Faixa final com convite, botões e pedido do catálogo.",
+		label: "Fecho de página",
+		description: "Assinatura do site e as duas acções principais.",
 		icon: "ph-rocket-launch",
 		fields: [
-			{ name: "eyebrow", label: "Frase de topo", kind: "text", localized: true, fallbackKey: "futureCta.eyebrow" },
 			{ name: "title", label: "Título", kind: "text", localized: true, fallbackKey: "futureCta.title" },
-			{ name: "highlight", label: "Título em destaque", kind: "text", localized: true, fallbackKey: "futureCta.highlight" },
+			{ name: "highlight", label: "Título (linha 2)", kind: "text", localized: true, fallbackKey: "futureCta.highlight" },
 			{ name: "text", label: "Texto", kind: "textarea", localized: true, fallbackKey: "futureCta.text" },
 			{ name: "buttonLabel", label: "Texto do botão", kind: "text", localized: true, fallbackKey: "futureCta.cta" },
-			{ name: "buttonHref", label: "Link do botão", kind: "url", fallback: "/#contacto" },
+			{ name: "buttonHref", label: "Link do botão", kind: "url", fallback: "lead:conversation", hint: LEAD_HINT },
 			{ name: "programsLabel", label: "Botão secundário", kind: "text", localized: true, fallbackKey: "futureCta.programs" },
-			{ name: "programsHref", label: "Link secundário", kind: "url", fallback: "/catalogo" },
-			{ name: "catalogLabel", label: "Rótulo do catálogo", kind: "text", localized: true, fallbackKey: "futureCta.catalogLabel" },
-			{ name: "emailPlaceholder", label: "Placeholder do email", kind: "text", localized: true, fallbackKey: "futureCta.emailPlaceholder" },
-			{ name: "catalogCta", label: "Botão do catálogo", kind: "text", localized: true, fallbackKey: "futureCta.catalogCta" },
-			{ name: "catalogSending", label: "A enviar", kind: "text", localized: true, fallbackKey: "futureCta.catalogSending" },
-			{ name: "catalogSent", label: "Confirmação", kind: "text", localized: true, fallbackKey: "futureCta.catalogSent" },
-			{ name: "catalogSentDetail", label: "Detalhe da confirmação", kind: "text", localized: true, fallbackKey: "futureCta.catalogSentDetail" },
-			{ name: "catalogError", label: "Erro de envio", kind: "text", localized: true, fallbackKey: "futureCta.catalogError" },
-			{ name: "soon", label: "Em breve (negrito)", kind: "text", localized: true, fallbackKey: "futureCta.soon" },
-			{ name: "soonText", label: "Em breve (resto)", kind: "text", localized: true, fallbackKey: "futureCta.soonText" },
-			{ name: "notify", label: "Ligação de aviso", kind: "text", localized: true, fallbackKey: "futureCta.notify" },
-			{ name: "notifyHref", label: "Link de aviso", kind: "url", fallback: "/#contacto" },
-			{ name: "image", label: "Imagem de fundo", kind: "image", fallback: "/assets/img/academia/event-women.jpg" },
+			{ name: "programsHref", label: "Link secundário", kind: "url", fallback: "lead:proposal", hint: LEAD_HINT },
+			{ name: "micro", label: "Promessa junto ao botão", kind: "text", localized: true, fallbackKey: "lead.promise" },
 		],
 	},
 	{
@@ -517,7 +424,7 @@ export const blockDefinitions: BlockDef[] = [
 		needs: "posts",
 		fields: [
 			{ name: "eyebrow", label: "Frase de topo", kind: "text", localized: true, fallbackKey: "news.eyebrow" },
-			{ name: "title", label: "Título", kind: "text", localized: true, fallbackKey: "news.title" },
+			{ name: "title", label: "Título", kind: "text", localized: true, fallbackKey: "news.titleStart" },
 			{ name: "titleHighlight", label: "Título em destaque", kind: "text", localized: true, fallbackKey: "news.titleHighlight" },
 			{
 				name: "count",
@@ -539,8 +446,8 @@ export const blockDefinitions: BlockDef[] = [
 		icon: "ph-list-bullets",
 		needs: "allPosts",
 		fields: [
-			{ name: "eyebrow", label: "Frase de topo", kind: "text", localized: true, fallbackKey: "news.eyebrow" },
 			{ name: "title", label: "Título", kind: "text", localized: true, fallbackKey: "news.title" },
+			{ name: "showHeading", label: "Mostrar o título", kind: "boolean", fallback: true, hint: "Desligue quando a página já tem um cabeçalho." },
 			{
 				name: "featureFirst",
 				label: "Mostrar a primeira notícia em cartão grande",
@@ -638,6 +545,144 @@ export const blockDefinitions: BlockDef[] = [
 		],
 	},
 	{
+		type: "pageIntro",
+		label: "Cabeçalho com acções",
+		description: "Título, texto de apresentação e as duas acções principais da página.",
+		icon: "ph-text-h-one",
+		fields: [
+			{ name: "tag", label: "Etiqueta", kind: "text", localized: true },
+			{ name: "title", label: "Título", kind: "text", localized: true },
+			{ name: "lead", label: "Texto", kind: "textarea", localized: true },
+			{ name: "button1Label", label: "Texto do botão principal", kind: "text", localized: true },
+			{ name: "button1Href", label: "Link do botão principal", kind: "url", fallback: "lead:proposal", hint: LEAD_HINT },
+			{ name: "button2Label", label: "Texto do botão secundário", kind: "text", localized: true },
+			{ name: "button2Href", label: "Link do botão secundário", kind: "url", fallback: "lead:conversation", hint: LEAD_HINT },
+			{ name: "button1Context", label: "Tema que segue com o pedido principal", kind: "text", localized: true },
+			{ name: "button2Context", label: "Tema que segue com o pedido secundário", kind: "text", localized: true },
+			{ name: "micro", label: "Promessa junto ao botão", kind: "text", localized: true, fallbackKey: "lead.promise" },
+			{ name: "mobileBar", label: "Barra fixa no telemóvel com a acção principal", kind: "boolean", fallback: false },
+		],
+	},
+	{
+		type: "offers",
+		label: "Formas de trabalhar connosco",
+		description: "Até três cartões com ícone, texto e ligação. O primeiro pode ficar em destaque.",
+		icon: "ph-squares-four",
+		fields: [{ name: "title", label: "Título", kind: "text", localized: true, fallbackKey: "offers.title" }],
+		lists: [
+			{
+				name: "items",
+				label: "Cartões",
+				itemLabel: "Cartão",
+				max: 3,
+				fields: [
+					{
+						name: "icon",
+						label: "Ícone",
+						kind: "select",
+						fallback: "tailored",
+						options: [
+							{ value: "tailored", label: "À medida" },
+							{ value: "executive", label: "Programas executivos" },
+							{ value: "technical", label: "Formação técnica" },
+						],
+					},
+					{ name: "title", label: "Título", kind: "text", localized: true },
+					{ name: "text", label: "Texto", kind: "textarea", localized: true },
+					{ name: "linkLabel", label: "Texto da ligação", kind: "text", localized: true },
+					{ name: "href", label: "Link", kind: "url" },
+					{ name: "highlight", label: "Cartão em destaque", kind: "boolean", fallback: false },
+				],
+				defaultItems: [
+					{ icon: "tailored", title: messageText("offers.o1Title"), text: messageText("offers.o1Text"), linkLabel: messageText("offers.o1Link"), href: "/parceiros", highlight: true },
+					{ icon: "executive", title: messageText("offers.o2Title"), text: messageText("offers.o2Text"), linkLabel: messageText("offers.o2Link"), href: "/catalogo?oferta=executiva", highlight: false },
+					{ icon: "technical", title: messageText("offers.o3Title"), text: messageText("offers.o3Text"), linkLabel: messageText("offers.o3Link"), href: "/catalogo?oferta=tecnica", highlight: false },
+				],
+			},
+		],
+	},
+	{
+		type: "needs",
+		label: "Comece pela sua necessidade",
+		description: "Lista de necessidades ou áreas; cada uma abre o catálogo já filtrado.",
+		icon: "ph-list-checks",
+		fields: [
+			{ name: "title", label: "Título", kind: "text", localized: true, fallbackKey: "needs.title" },
+			{ name: "lead", label: "Texto", kind: "textarea", localized: true },
+			{ name: "linkLabel", label: "Ligação final", kind: "text", localized: true, fallbackKey: "needs.link", hint: "Vazio = não aparece." },
+			{ name: "linkHref", label: "Link final", kind: "url", fallback: "/orientador" },
+			{ name: "showLink", label: "Mostrar ligação final", kind: "boolean", fallback: true },
+		],
+		lists: [
+			{
+				name: "items",
+				label: "Necessidades",
+				itemLabel: "Necessidade",
+				max: 8,
+				fields: [
+					{
+						name: "icon",
+						label: "Ícone",
+						kind: "select",
+						fallback: "search",
+						options: [
+							{ value: "lideranca", label: "Liderança" },
+							{ value: "hsse", label: "HSSE" },
+							{ value: "atendimento", label: "Atendimento" },
+							{ value: "gestao", label: "Gestão" },
+							{ value: "tecnologia", label: "Tecnologia" },
+							{ value: "search", label: "Lupa" },
+						],
+					},
+					{ name: "text", label: "Texto", kind: "text", localized: true },
+					{ name: "href", label: "Link", kind: "url" },
+				],
+				defaultItems: [
+					{ icon: "lideranca", text: messageText("needs.n1"), href: "/catalogo?area=lideranca" },
+					{ icon: "hsse", text: messageText("needs.n2"), href: "/catalogo?area=hsse" },
+					{ icon: "atendimento", text: messageText("needs.n3"), href: "/catalogo?area=atendimento" },
+					{ icon: "gestao", text: messageText("needs.n4"), href: "/catalogo?area=gestao" },
+					{ icon: "tecnologia", text: messageText("needs.n5"), href: "/catalogo?area=tecnologia" },
+					{ icon: "search", text: messageText("needs.n6"), href: "/parceiros" },
+				],
+			},
+		],
+	},
+	{
+		type: "catalogMagnet",
+		label: "Receber o catálogo",
+		description: "Capa do catálogo, vantagens e pedido por e-mail num só campo.",
+		icon: "ph-book-open-text",
+		fields: [
+			{ name: "title", label: "Título", kind: "text", localized: true, fallbackKey: "magnet.title" },
+			{ name: "lead", label: "Texto", kind: "textarea", localized: true },
+			{ name: "showPoints", label: "Mostrar vantagens", kind: "boolean", fallback: true },
+		],
+		lists: [
+			{
+				name: "points",
+				label: "Vantagens",
+				itemLabel: "Vantagem",
+				max: 4,
+				fields: [{ name: "text", label: "Texto", kind: "text", localized: true }],
+				defaultItems: [1, 2, 3].map((n) => ({ text: messageText("magnet.p" + n) })),
+			},
+		],
+	},
+	{
+		type: "ctaPanel",
+		label: "Painel de chamada à acção",
+		description: "Título, texto e um botão, sobre fundo suave.",
+		icon: "ph-megaphone-simple",
+		fields: [
+			{ name: "title", label: "Título", kind: "text", localized: true },
+			{ name: "lead", label: "Texto", kind: "textarea", localized: true },
+			{ name: "buttonLabel", label: "Texto do botão", kind: "text", localized: true },
+			{ name: "buttonHref", label: "Link do botão", kind: "url", fallback: "lead:conversation", hint: LEAD_HINT },
+			{ name: "context", label: "Tema que segue com o pedido", kind: "text", localized: true },
+		],
+	},
+	{
 		type: "pageBanner",
 		label: "Banner de página",
 		description: "Faixa de topo com o título da página e o caminho de navegação.",
@@ -650,13 +695,10 @@ export const blockDefinitions: BlockDef[] = [
 	{
 		type: "video",
 		label: "Vídeo",
-		description: "Capa com título e botão de reprodução. O vídeo do YouTube só carrega depois do clique.",
+		description: "Capa com botão de reprodução; o vídeo do YouTube só carrega depois do clique. Pode ter ao lado o essencial em texto.",
 		icon: "ph-video",
 		fields: [
-			{ name: "eyebrow", label: "Frase de topo", kind: "text", localized: true, fallbackKey: "video.eyebrow" },
 			{ name: "title", label: "Título", kind: "text", localized: true, fallbackKey: "video.title" },
-			{ name: "intro", label: "Texto sobre o vídeo (linha 1)", kind: "text", localized: true, fallbackKey: "video.intro" },
-			{ name: "intro2", label: "Texto sobre o vídeo (linha 2)", kind: "text", localized: true, fallbackKey: "video.intro2" },
 			{
 				name: "youtube",
 				label: "Link ou código do YouTube",
@@ -668,8 +710,19 @@ export const blockDefinitions: BlockDef[] = [
 				name: "poster",
 				label: "Imagem de capa",
 				kind: "image",
-				fallback: "/assets/img/academia/event-audience.jpg",
+				fallback: "/assets/img/about/sala-formacao.jpg",
 				hint: "Mostrada antes de o visitante carregar no botão de reprodução.",
+			},
+			{ name: "sideTitle", label: "Frase antes dos pontos", kind: "text", localized: true, fallbackKey: "video.sideTitle" },
+		],
+		lists: [
+			{
+				name: "points",
+				label: "O essencial em texto",
+				itemLabel: "Ponto",
+				max: 5,
+				fields: [{ name: "text", label: "Texto", kind: "textarea", localized: true }],
+				defaultItems: [],
 			},
 		],
 	},
@@ -707,14 +760,14 @@ export const blockDefinitions: BlockDef[] = [
 	{
 		type: "catalog",
 		label: "Catálogo de cursos",
-		description: "Todos os cursos publicados, com pesquisa e filtros por área.",
+		description: "Todos os programas publicados, com pesquisa e filtros por oferta, nível e área.",
 		icon: "ph-magnifying-glass",
 		needs: "courses",
 		fields: [
-			{ name: "eyebrow", label: "Frase de topo", kind: "text", localized: true },
-			{ name: "title", label: "Título", kind: "text", localized: true },
+			{ name: "title", label: "Título", kind: "text", localized: true, fallbackKey: "catalog.title" },
+			{ name: "lead", label: "Texto", kind: "textarea", localized: true, fallbackKey: "catalog.lead" },
 			{ name: "showSearch", label: "Mostrar pesquisa", kind: "boolean", fallback: true },
-			{ name: "showFilters", label: "Mostrar filtros por área", kind: "boolean", fallback: true },
+			{ name: "showFilters", label: "Mostrar filtros (oferta, nível e área)", kind: "boolean", fallback: true },
 		],
 	},
 	{
@@ -776,10 +829,10 @@ export const blockDefinitionMap = new Map(blockDefinitions.map((def) => [def.typ
 
 // Grupos da janela "Adicionar bloco".
 export const paletteGroups: { label: string; types: string[] }[] = [
-	{ label: "Topo da página", types: ["hero", "pageBanner"] },
-	{ label: "Apresentação", types: ["introStats", "about", "imageText", "richText", "video", "features"] },
+	{ label: "Topo da página", types: ["hero", "pageIntro", "pageBanner"] },
+	{ label: "Apresentação", types: ["introStats", "offers", "needs", "about", "imageText", "richText", "video", "features"] },
 	{ label: "Cursos e notícias", types: ["featuredPrograms", "courses", "catalog", "categories", "trainersHighlight", "latestNews", "newsList"] },
-	{ label: "Confiança e conversão", types: ["forCompanies", "futureCta", "counter", "testimonials", "logos", "faq", "cta", "companyForm"] },
+	{ label: "Confiança e conversão", types: ["forCompanies", "catalogMagnet", "ctaPanel", "futureCta", "counter", "testimonials", "logos", "faq", "cta", "companyForm"] },
 ];
 
 type EditablePage = {
@@ -812,46 +865,124 @@ export const editablePages: Record<EditablePageSlug, EditablePage> = {
 		title: "Parceiros e empresas",
 		path: "/parceiros",
 		pageKey: "partners",
-		suggested: ["logos", "testimonials", "counter", "faq", "cta"],
+		suggested: ["forCompanies", "ctaPanel", "needs", "faq", "logos", "testimonials"],
 		defaultBlocks: [
-			{ id: "default-banner", type: "pageBanner", data: {} },
-			{ id: "default-company-form", type: "companyForm", data: {} },
-			{ id: "default-logos", type: "logos", data: {} },
+			{
+				id: "default-intro",
+				type: "pageIntro",
+				data: {
+					tag: messageText("companies.tag"),
+					title: messageText("companies.title"),
+					lead: messageText("companies.lead"),
+					button1Label: messageText("lead.proposal.title"),
+					button1Href: "lead:proposal",
+					button2Label: messageText("companies.diagnosticCta"),
+					button2Href: "lead:conversation",
+					button1Context: messageText("companies.tag"),
+					button2Context: messageText("companies.diagnosticContext"),
+					mobileBar: true,
+				},
+			},
+			{
+				id: "default-steps",
+				type: "forCompanies",
+				data: { title: messageText("companies.howTitle"), showActions: false },
+			},
+			{
+				id: "default-diagnostic",
+				type: "ctaPanel",
+				data: {
+					title: messageText("companies.diagnosticTitle"),
+					lead: messageText("companies.diagnosticLead"),
+					buttonLabel: messageText("companies.diagnosticCta"),
+					buttonHref: "lead:conversation",
+					context: messageText("companies.diagnosticContext"),
+				},
+			},
+			{
+				id: "default-areas",
+				type: "needs",
+				data: {
+					title: messageText("companies.areasTitle"),
+					showLink: false,
+					items: [
+						{ icon: "hsse", text: messageText("areas.hsse.name"), href: "/catalogo?area=hsse" },
+						{ icon: "lideranca", text: messageText("areas.lideranca.name"), href: "/catalogo?area=lideranca" },
+						{ icon: "atendimento", text: messageText("areas.atendimento.name"), href: "/catalogo?area=atendimento" },
+						{ icon: "gestao", text: messageText("areas.gestao.name"), href: "/catalogo?area=gestao" },
+						{ icon: "tecnologia", text: messageText("areas.tecnologia.name"), href: "/catalogo?area=tecnologia" },
+					],
+				},
+			},
+			{
+				id: "default-faq",
+				type: "faq",
+				data: {
+					title: messageText("companies.faqTitle"),
+					items: [1, 2, 3, 4].map((n) => ({
+						question: messageText("companies.q" + n),
+						answer: messageText("companies.a" + n),
+					})),
+				},
+			},
 		],
 	},
 	news: {
 		title: "Notícias",
 		path: "/noticias",
 		pageKey: "news",
-		suggested: ["cta", "imageText", "logos", "richText", "faq"],
+		suggested: ["catalogMagnet", "ctaPanel", "imageText", "richText", "faq"],
 		defaultBlocks: [
-			{ id: "default-banner", type: "pageBanner", data: { backgroundImage: "/assets/img/academia/hero-braids.jpg" } },
-			{ id: "default-news", type: "newsList", data: {} },
+			{
+				id: "default-intro",
+				type: "pageIntro",
+				data: { title: messageText("knowledge.title"), lead: messageText("knowledge.lead") },
+			},
+			{ id: "default-news", type: "newsList", data: { showHeading: false } },
+			{
+				id: "default-magnet",
+				type: "catalogMagnet",
+				data: { title: messageText("magnet.catalogTitle"), lead: messageText("magnet.catalogLead"), showPoints: false },
+			},
 		],
 	},
 	courses: {
 		title: "Catálogo de cursos",
 		path: "/catalogo",
 		pageKey: "courses",
-		suggested: ["faq", "cta", "testimonials", "richText", "logos"],
+		suggested: ["catalogMagnet", "faq", "ctaPanel", "testimonials", "logos"],
 		defaultBlocks: [
-			{ id: "default-banner", type: "pageBanner", data: {} },
 			{ id: "default-catalog", type: "catalog", data: {} },
+			{
+				id: "default-magnet",
+				type: "catalogMagnet",
+				data: { title: messageText("magnet.catalogTitle"), lead: messageText("magnet.catalogLead"), showPoints: false },
+			},
 		],
 	},
 	home: {
 		pageKey: "home",
-		suggested: ["introStats", "featuredPrograms", "forCompanies", "trainersHighlight", "latestNews", "futureCta"],
+		suggested: ["offers", "needs", "featuredPrograms", "forCompanies", "catalogMagnet", "faq"],
 		title: "Página inicial",
 		path: "/",
 		defaultBlocks: [
 			{ id: "default-hero", type: "hero", data: {} },
 			{ id: "default-intro", type: "introStats", data: {} },
-			{ id: "default-categories", type: "categories", data: {} },
+			{ id: "default-offers", type: "offers", data: {} },
+			{ id: "default-needs", type: "needs", data: {} },
 			{ id: "default-featured", type: "featuredPrograms", data: {} },
 			{ id: "default-empresas", type: "forCompanies", data: {} },
 			{ id: "default-trainers", type: "trainersHighlight", data: {} },
-			{ id: "default-news", type: "latestNews", data: {} },
+			{ id: "default-magnet", type: "catalogMagnet", data: {} },
+			{
+				id: "default-video",
+				type: "video",
+				data: {
+					title: messageText("video.homeTitle"),
+					points: [1, 2, 3].map((n) => ({ text: messageText("video.point" + n) })),
+				},
+			},
+			{ id: "default-faq", type: "faq", data: { title: messageText("faq.title") } },
 			{ id: "default-future", type: "futureCta", data: {} },
 		],
 	},
@@ -872,7 +1003,8 @@ function isSafeLink(value: string) {
 		value === "" ||
 		value.startsWith("/") ||
 		value.startsWith("#") ||
-		/^(https?:|mailto:|tel:)/i.test(value)
+		/^(https?:|mailto:|tel:)/i.test(value) ||
+		/^lead:(proposal|conversation|brochure|catalogue|interest|enrolment)$/.test(value)
 	);
 }
 

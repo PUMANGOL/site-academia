@@ -1,3 +1,5 @@
+import type { LeadKind } from "@/db/schema/types";
+import { leadKindClass, leadKindLabels } from "../leads";
 import { siteUrl } from "./site-url";
 
 export type MailMessage = {
@@ -280,18 +282,73 @@ export function courseFeedbackEmail(input: {
 	});
 }
 
-export function companyRequestReceivedEmail(input: { to: string; name: string; companyName: string }) {
+// Confirmação a quem fez o pedido. O texto depende da acção de captação.
+export function companyRequestReceivedEmail(input: {
+	to: string;
+	name: string;
+	companyName: string;
+	kind?: LeadKind;
+	programme?: string | null;
+}) {
+	const kind = input.kind ?? "proposal";
+	const programme = input.programme ? `«${input.programme}»` : "";
+	const copy: Record<Exclude<LeadKind, "catalogue">, { subject: string; heading: string; paragraphs: string[] }> = {
+		proposal: {
+			subject: "Recebemos o seu pedido de proposta",
+			heading: "Pedido de proposta recebido",
+			paragraphs: [
+				`Obrigado pelo interesse na ${BRAND}. Recebemos o pedido de proposta para ${input.companyName}.`,
+				"Atribuímos o pedido a um gestor de conta, que o contacta em até 48 horas úteis.",
+			],
+		},
+		conversation: {
+			subject: "Recebemos o seu pedido de contacto",
+			heading: "Pedido de contacto recebido",
+			paragraphs: [
+				`Obrigado pelo interesse na ${BRAND}.`,
+				"Um consultor contacta-o em até 48 horas úteis, no período que indicou. A conversa não tem custos nem compromisso.",
+			],
+		},
+		brochure: {
+			subject: "O seu pedido de informação",
+			heading: "Pedido recebido",
+			paragraphs: [
+				programme
+					? `Obrigado pelo interesse no programa ${programme}.`
+					: `Obrigado pelo interesse na ${BRAND}.`,
+				"O Catálogo de Formação 2026, com a ficha do programa, segue noutro e-mail, em PDF. Se quiser o detalhe de datas e condições, responda a esta mensagem.",
+			],
+		},
+		interest: {
+			subject: "Está na lista de interesse",
+			heading: "Contacto guardado",
+			paragraphs: [
+				programme
+					? `Guardámos o seu contacto para o programa ${programme}.`
+					: "Guardámos o seu contacto.",
+				"Avisamos por e-mail assim que a próxima edição tiver data.",
+			],
+		},
+		enrolment: {
+			subject: "Recebemos o seu pedido de inscrição",
+			heading: "Pedido de inscrição recebido",
+			paragraphs: [
+				programme
+					? `Recebemos o seu pedido de inscrição no programa ${programme}.`
+					: "Recebemos o seu pedido de inscrição.",
+				"A inscrição só fica confirmada depois do nosso contacto. Confirmamos a vaga e as condições em até 48 horas úteis, antes de qualquer pagamento.",
+			],
+		},
+	};
+	const text = copy[kind === "catalogue" ? "brochure" : kind];
 	return render({
 		to: input.to,
-		subject: "Recebemos o seu pedido de formação",
-		preheader: `O pedido de formação para ${input.companyName} foi recebido. Entraremos em contacto em breve.`,
-		heading: "Pedido recebido",
+		subject: text.subject,
+		preheader: text.paragraphs[text.paragraphs.length - 1],
+		heading: text.heading,
 		greeting: `Olá ${firstName(input.name)},`,
-		paragraphs: [
-			`Obrigado pelo interesse na ${BRAND}. Recebemos o pedido de formação para ${input.companyName}.`,
-			"A nossa equipa vai analisar as necessidades indicadas e entrará em contacto consigo nos próximos dias úteis para preparar uma proposta.",
-		],
-		cta: { label: "Ver o catálogo de cursos", url: siteUrl("/courses") },
+		paragraphs: text.paragraphs,
+		cta: { label: "Ver os programas", url: siteUrl("/catalogo") },
 	});
 }
 
@@ -306,6 +363,9 @@ export function companyRequestNotificationEmail(input: {
 	to: string;
 	request: {
 		requestId: string;
+		kind?: LeadKind;
+		programme?: string | null;
+		origin?: string | null;
 		companyName: string;
 		contactName: string;
 		jobTitle: string | null;
@@ -320,31 +380,35 @@ export function companyRequestNotificationEmail(input: {
 	};
 }) {
 	const { request } = input;
+	const kind = request.kind ?? "proposal";
 	const field = (title: string, value: string | number | null): LayoutItem | null =>
 		value === null || value === "" ? null : { title, details: [String(value)] };
 	const items = [
+		field("Acção", `${leadKindLabels[kind]} (${leadKindClass[kind]})`),
+		field("Programa ou tema", request.programme ?? null),
+		field("Página de origem", request.origin ?? null),
 		field("Empresa", request.companyName),
 		field("Contacto", request.jobTitle ? `${request.contactName} (${request.jobTitle})` : request.contactName),
 		field("Email", request.email),
 		field("Telefone", request.phone),
 		field("Sector", request.sector),
 		field("N.º de participantes", request.participants),
-		field("Modalidade pretendida", REQUEST_MODALITY[request.modality] ?? request.modality),
-		field("Áreas de formação", request.trainingAreas),
+		field("Modalidade pretendida", request.modality === "undecided" ? null : (REQUEST_MODALITY[request.modality] ?? request.modality)),
+		field("Necessidade", request.trainingAreas),
 		field("Mensagem", request.message),
 	].filter((item): item is LayoutItem => item !== null);
 
 	return {
 		...render({
 			to: input.to,
-			subject: `Novo pedido de formação: ${request.companyName}`,
-			preheader: `${request.contactName} pediu formação para ${request.companyName}.`,
-			heading: "Novo pedido de empresa",
+			subject: `${leadKindLabels[kind]}: ${request.contactName} (${request.companyName})`,
+			preheader: `${request.contactName}, de ${request.companyName}: ${leadKindLabels[kind].toLowerCase()}.`,
+			heading: leadKindLabels[kind],
 			greeting: "Olá,",
-			paragraphs: ["Foi recebido um novo pedido de formação à medida através da página de parceiros:"],
+			paragraphs: ["Foi recebido um novo pedido através do site:"],
 			items,
 			cta: { label: "Abrir no backoffice", url: siteUrl("/backoffice/pedidos") },
-			footnote: "Pode responder directamente a este email para contactar a empresa.",
+			footnote: "Pode responder directamente a este email para contactar quem fez o pedido.",
 		}),
 		replyTo: request.email,
 	};
@@ -401,5 +465,5 @@ const REPORT_LABELS: Record<string, string> = {
 	enrollments: "Inscrições",
 	courses: "Cursos e ocupação",
 	users: "Utilizadores",
-	companyRequests: "Pedidos de empresas",
+	companyRequests: "Pedidos do site",
 };

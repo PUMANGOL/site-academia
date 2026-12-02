@@ -12,7 +12,7 @@ const navItems = [
 	{ href: "/backoffice/instrutores", label: "Instrutores", icon: "ph-chalkboard-teacher" },
 	{ href: "/backoffice/paginas", label: "Páginas", icon: "ph-layout" },
 	{ href: "/backoffice/noticias", label: "Notícias", icon: "ph-newspaper" },
-	{ href: "/backoffice/pedidos", label: "Pedidos de empresas", icon: "ph-buildings" },
+	{ href: "/backoffice/pedidos", label: "Pedidos do site", icon: "ph-buildings" },
 	{ href: "/backoffice/utilizadores", label: "Utilizadores", icon: "ph-users" },
 	{ href: "/backoffice/relatorios", label: "Relatórios", icon: "ph-microsoft-excel-logo" },
 	{ href: "/backoffice/perfil", label: "Perfil", icon: "ph-user-circle" },

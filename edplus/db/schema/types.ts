@@ -6,6 +6,12 @@ export type Localized = {
 export type SkillLevel = "beginner" | "intermediate" | "advanced";
 export type CourseModality = "in_person" | "online";
 export type CourseStatus = "draft" | "published" | "archived";
+// Tipo de oferta: programa executivo ou formação técnica e operacional.
+export type OfferType = "executive" | "technical";
+// Nível de responsabilidade a que o programa se dirige: decidir, gerir, executar.
+export type AudienceLevel = "decide" | "manage" | "execute";
+// Acção de captação que deu origem ao pedido.
+export type LeadKind = "proposal" | "conversation" | "brochure" | "catalogue" | "interest" | "enrolment";
 export type UserRole = "student" | "instructor" | "admin";
 export type ContentStatus = "draft" | "published" | "archived";
 

@@ -11,23 +11,16 @@ function formatPt(n: number) {
 }
 
 function useCountUp(target: number, active: boolean) {
-	const [value, setValue] = useState(0);
+	const [value, setValue] = useState(target);
 	useEffect(() => {
 		if (!active) return;
-		const reduced =
-			typeof window !== "undefined" &&
-			window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-		if (reduced) {
-			setValue(target);
-			return;
-		}
+		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 		const start = performance.now();
-		const duration = 1400;
+		const duration = 1300;
 		let frame = 0;
 		const tick = (now: number) => {
 			const p = Math.min((now - start) / duration, 1);
-			const eased = 1 - Math.pow(1 - p, 3);
-			setValue(target * eased);
+			setValue(target * (1 - Math.pow(1 - p, 3)));
 			if (p < 1) frame = requestAnimationFrame(tick);
 		};
 		frame = requestAnimationFrame(tick);
@@ -36,15 +29,15 @@ function useCountUp(target: number, active: boolean) {
 	return value;
 }
 
+// Prova logo a seguir ao topo: os números da Academia e o parceiro.
 export default function IntroStats({ data }: { data?: BlockData }) {
 	const { text, list, itemText } = useBlockContent("introStats", data);
-	const statsRef = useRef<HTMLDivElement>(null);
+	const ref = useRef<HTMLDListElement>(null);
 	const [inView, setInView] = useState(false);
-	const stats = list("stats");
 
 	useEffect(() => {
-		const el = statsRef.current;
-		if (!el) return;
+		const el = ref.current;
+		if (!el || typeof IntersectionObserver === "undefined") return;
 		const io = new IntersectionObserver(
 			(entries) => {
 				if (entries[0]?.isIntersecting) {
@@ -59,31 +52,12 @@ export default function IntroStats({ data }: { data?: BlockData }) {
 	}, []);
 
 	return (
-		<section id="intro" className="ap-intro ap-stack">
+		<section id="intro" className="ap-sec ap-sec-tight">
 			<div className="container">
-				<div className="ap-intro-top sec-in">
-					<div className="ap-intro-copy">
-						<div className="section-title mb-0">
-							<span>{text("eyebrow")}</span>
-							<h2>
-								{text("title")} <span className="ap-hl ap-hl-strong">{text("highlight")}</span>
-							</h2>
-						</div>
-						<p>{text("text")}</p>
-						<div className="ap-partner">
-							<span>{text("partnerLabel")}</span>
-							<Image
-								src="/assets/img/about/nova-logo-exec-education.png"
-								alt={text("partnerName")}
-								width={625}
-								height={110}
-								className="ap-partner-logo"
-							/>
-						</div>
-					</div>
-					<div ref={statsRef} className="ap-stats">
-						{stats.map((item, index) => (
-							<StatRow
+				<div className="ap-proof" data-r>
+					<dl className="ap-nums" ref={ref}>
+						{list("stats").map((item, index) => (
+							<Stat
 								key={index}
 								target={Number(itemText(item, "value")) || 0}
 								suffix={itemText(item, "suffix")}
@@ -91,32 +65,31 @@ export default function IntroStats({ data }: { data?: BlockData }) {
 								active={inView}
 							/>
 						))}
-					</div>
+					</dl>
+					<p className="ap-partner-pill">
+						<span>{text("partnerLabel")}</span>
+						<Image
+							src="/assets/img/about/nova-logo-exec-education.png"
+							alt={text("partnerName")}
+							width={625}
+							height={110}
+						/>
+					</p>
 				</div>
 			</div>
 		</section>
 	);
 }
 
-function StatRow({
-	target,
-	suffix,
-	label,
-	active,
-}: {
-	target: number;
-	suffix: string;
-	label: string;
-	active: boolean;
-}) {
+function Stat({ target, suffix, label, active }: { target: number; suffix: string; label: string; active: boolean }) {
 	const value = useCountUp(target, active);
 	return (
-		<div className="ap-stat">
-			<span className="disp">
+		<div>
+			<dt>
 				{formatPt(value)}
-				<span className="ap-hl ap-hl-strong">{suffix}</span>
-			</span>
-			<span>{label}</span>
+				{suffix}
+			</dt>
+			<dd>{label}</dd>
 		</div>
 	);
 }

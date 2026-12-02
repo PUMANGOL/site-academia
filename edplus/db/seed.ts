@@ -14,6 +14,7 @@ import {
 	type PageBlock,
 } from "./schema";
 import { catalogCategories, catalogCourses, catalogDescription } from "./catalog-2026";
+import { defaultAudience } from "../lib/programme-meta";
 
 const courseImages = [
 	"/assets/img/courses/1.jpg",
@@ -112,6 +113,7 @@ async function seed() {
 				ratingAvg: "0",
 				reviewsCount: 0,
 				skillLevel: item.level,
+				...defaultAudience(item.category, item.level),
 				language: "pt",
 				currency: "AOA",
 				modality: "in_person",

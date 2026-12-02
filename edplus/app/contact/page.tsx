@@ -1,13 +1,15 @@
+import type { Metadata } from "next";
 import Header from "../layouts/header2";
-import Banner from "../components/banner";
 import Contact from "../components/contact";
 import Footer from "../layouts/foooter2";
 import { getPublishedCourseBySlug } from "@/db/queries/courses";
 
 export const dynamic = "force-dynamic";
 
+export const metadata: Metadata = { title: "Contactos" };
+
 // /contact?programa=<slug> chega das fichas do catálogo com o programa já escolhido.
-// Sem programa válido, o formulário funciona como pedido geral.
+// Sem programa válido, a página funciona como pedido geral.
 async function programmeTitle(slug: string) {
 	if (!/^[a-z0-9-]{1,180}$/.test(slug)) return null;
 	return (await getPublishedCourseBySlug(slug))?.title ?? null;
@@ -25,7 +27,6 @@ export default async function ContactPage({
 	return (
 		<>
 			<Header />
-			<Banner page="contact" bgImage="/assets/img/academia/hero-braids.jpg" />
 			<Contact programme={programme} />
 			<Footer />
 		</>

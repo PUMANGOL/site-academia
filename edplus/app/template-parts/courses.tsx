@@ -1,10 +1,14 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
-import VideoPopup from "../VideoPopup";
-import CourseCard from "@/app/components/course-card";
+import { LeadButton } from "@/app/components/lead/lead-provider";
 import { useBlockContent, type BlockData } from "@/app/components/page-blocks/use-block-content";
+import ProgrammeCard from "@/app/components/programme-card";
 import type { CourseListItem } from "@/db/queries/courses";
+import type { AudienceLevel, OfferType } from "@/db/schema/types";
+import { AREA_SLUGS, AUDIENCE_LEVELS, OFFER_TYPES } from "@/lib/programme-meta";
 import { matchesAllTerms } from "@/lib/search";
+
+export type CatalogFilter = { q: string; offer: OfferType | ""; level: AudienceLevel | ""; area: string };
 
 function pageItems(current: number, total: number): Array<number | "gap"> {
 	if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1);
@@ -20,124 +24,172 @@ function pageItems(current: number, total: number): Array<number | "gap"> {
 	return items;
 }
 
+const EMPTY: CatalogFilter = { q: "", offer: "", level: "", area: "" };
+
+// Catálogo: pesquisa e filtros por tipo de oferta, nível de responsabilidade e
+// área. Sem resultados, encaminha para a lista de interesse ou para um consultor.
 export default function Courses({
 	courses,
-	initialQuery = "",
+	initialFilter,
 	data,
 }: {
 	courses: CourseListItem[];
-	initialQuery?: string;
+	initialFilter?: Partial<CatalogFilter>;
 	data?: BlockData;
 }) {
 	const { t, text, flag } = useBlockContent("catalog", data);
 	const showSearch = flag("showSearch");
 	const showFilters = flag("showFilters");
-	const eyebrow = text("eyebrow");
-	const title = text("title");
-	const [open, setOpen] = useState(false);
-	const [videoId, setVideoId] = useState("");
-	const [query, setQuery] = useState(initialQuery);
-	const [activeTab, setActiveTab] = useState("all");
+	const [filter, setFilter] = useState<CatalogFilter>({ ...EMPTY, ...initialFilter });
 	const [page, setPage] = useState(1);
 	const gridRef = useRef<HTMLDivElement>(null);
 	const pageSize = 9;
-	const tabs = [
-		{ id: "all", label: t("courses.all") },
-		{ id: "hsse", label: t("courses.hsse") },
-		{ id: "lideranca", label: t("courses.leadership") },
-		{ id: "atendimento", label: t("courses.experience") },
-		{ id: "gestao", label: t("courses.business") },
-		{ id: "tecnologia", label: t("courses.technology") },
-	];
 
-	const filtered = useMemo(() => {
-		return courses.filter(
-			(course) =>
-				(activeTab === "all" || course.categorySlugs.includes(activeTab)) &&
-				matchesAllTerms(query, course.searchText)
-		);
-	}, [activeTab, courses, query]);
+	const filtered = useMemo(
+		() =>
+			courses.filter(
+				(course) =>
+					(!filter.offer || course.offerType === filter.offer) &&
+					(!filter.level || course.audienceLevels.includes(filter.level)) &&
+					(!filter.area || course.categorySlugs.includes(filter.area)) &&
+					matchesAllTerms(filter.q, course.searchText)
+			),
+		[courses, filter]
+	);
 
 	const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
 	const currentPage = Math.min(page, pageCount);
 	const visible = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+	function change(next: Partial<CatalogFilter>) {
+		setFilter((current) => ({ ...current, ...next }));
+		setPage(1);
+	}
 
 	function goTo(next: number) {
 		setPage(next);
 		gridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
 	}
 
+	// O tema pesquisado segue com o pedido, para a equipa saber o que faltou.
+	const topic = filter.q.trim() || (filter.area ? t(`areas.${filter.area}.name`) : t("catalog.topicAny"));
+
 	return (
-		<section className="ap-catalog-list">
+		<section className="ap-sec ap-sec-first">
 			<div className="container">
-				{eyebrow || title ? (
-					<div className="section-title mb-4">
-						{eyebrow ? <span>{eyebrow}</span> : null}
-						{title ? <h2>{title}</h2> : null}
-					</div>
-				) : null}
+				<header className="ap-cab">
+					<h1>{text("title")}</h1>
+					<p className="ap-lead">{text("lead")}</p>
+				</header>
+
 				{showSearch || showFilters ? (
-					<div className="ap-catalog-bar">
+					<div className={`ap-filters${showSearch ? "" : " no-search"}`}>
 						{showSearch ? (
-							<div className="ap-catalog-search">
-								<form action="#" method="get" onSubmit={(event) => event.preventDefault()}>
-									<i className="ph ph-magnifying-glass" aria-hidden="true"></i>
-									<input
-										type="search"
-										placeholder={t("search.globalPlaceholder")}
-										value={query}
-										onChange={(event) => {
-											setQuery(event.target.value);
-											setPage(1);
-										}}
-										aria-label={t("search.button")}
-									/>
-								</form>
-							</div>
+							<label>
+								{t("catalog.search")}
+								<input
+									type="search"
+									className="ap-input"
+									placeholder={t("catalog.searchPlaceholder")}
+									value={filter.q}
+									onChange={(event) => change({ q: event.target.value })}
+								/>
+							</label>
 						) : null}
 						{showFilters ? (
-							<div className="ap-catalog-filters" role="tablist" aria-label={t("courses.all")}>
-								{tabs.map((tab) => (
-									<button
-										key={tab.id}
-										type="button"
-										role="tab"
-										aria-selected={activeTab === tab.id}
-										className={activeTab === tab.id ? "is-on" : ""}
-										onClick={() => {
-											setActiveTab(tab.id);
-											setPage(1);
-										}}
+							<>
+								<label>
+									{t("catalog.offer")}
+									<select
+										className="ap-input"
+										value={filter.offer}
+										onChange={(event) => change({ offer: event.target.value as OfferType | "" })}
 									>
-										{tab.label}
-									</button>
-								))}
-							</div>
+										<option value="">{t("catalog.offerAll")}</option>
+										{OFFER_TYPES.map((item) => (
+											<option key={item} value={item}>
+												{t(`offer.${item}.short`)}
+											</option>
+										))}
+									</select>
+								</label>
+								<label>
+									{t("catalog.level")}
+									<select
+										className="ap-input"
+										value={filter.level}
+										onChange={(event) => change({ level: event.target.value as AudienceLevel | "" })}
+									>
+										<option value="">{t("catalog.levelAll")}</option>
+										{AUDIENCE_LEVELS.map((item) => (
+											<option key={item} value={item}>
+												{t(`levels.${item}.name`)}
+											</option>
+										))}
+									</select>
+								</label>
+								<label>
+									{t("catalog.area")}
+									<select
+										className="ap-input"
+										value={filter.area}
+										onChange={(event) => change({ area: event.target.value })}
+									>
+										<option value="">{t("catalog.areaAll")}</option>
+										{AREA_SLUGS.map((item) => (
+											<option key={item} value={item}>
+												{t(`areas.${item}.name`)}
+											</option>
+										))}
+									</select>
+								</label>
+							</>
 						) : null}
 					</div>
 				) : null}
 
-				{filtered.length === 0 ? <p className="ap-catalog-empty">{t("courses.empty")}</p> : null}
-				<div className="ap-catalog-grid" ref={gridRef}>
-					{visible.map((course) => (
-						<CourseCard
-							key={course.id}
-							variant="catalog"
-							course={course}
-							onPlay={(id) => {
-								setVideoId(id);
-								setOpen(true);
-							}}
-						/>
-					))}
+				<div ref={gridRef} aria-live="polite" className="ap-results">
+					{filtered.length === 0 ? (
+						<div className="ap-empty">
+							<h2>{courses.length ? t("catalog.emptyTitle") : t("courses.empty")}</h2>
+							<p>{t("catalog.emptyText")}</p>
+							<div className="ap-acts">
+								<button type="button" className="ap-btn" onClick={() => change(EMPTY)}>
+									{t("catalog.clear")}
+								</button>
+								<LeadButton
+									kind="interest"
+									programme={t("catalog.topic", { topic })}
+									className="ap-btn ap-btn-alt"
+								>
+									{t("catalog.notify")}
+								</LeadButton>
+								<LeadButton
+									kind="conversation"
+									programme={t("catalog.topic", { topic })}
+									className="ap-btn ap-btn-alt"
+								>
+									{t("lead.conversation.title")}
+								</LeadButton>
+							</div>
+						</div>
+					) : (
+						<>
+							<p className="ap-count">
+								{t(filtered.length === 1 ? "catalog.countOne" : "catalog.count", { count: filtered.length })}
+							</p>
+							<div className="ap-pcs" key={`${filter.offer}-${filter.level}-${filter.area}-${currentPage}`}>
+								{visible.map((course, index) => (
+									<ProgrammeCard key={course.id} course={course} index={index} />
+								))}
+							</div>
+						</>
+					)}
 				</div>
+
 				{pageCount > 1 ? (
 					<nav className="ap-catalog-pages" aria-label={t("courses.pagination")}>
-						<button
-							type="button"
-							onClick={() => goTo(currentPage - 1)}
-							disabled={currentPage === 1}
-						>
+						<button type="button" onClick={() => goTo(currentPage - 1)} disabled={currentPage === 1}>
 							<i className="ph ph-caret-left" aria-hidden />
 							{t("courses.prevPage")}
 						</button>
@@ -159,18 +211,13 @@ export default function Courses({
 								</button>
 							)
 						)}
-						<button
-							type="button"
-							onClick={() => goTo(currentPage + 1)}
-							disabled={currentPage === pageCount}
-						>
+						<button type="button" onClick={() => goTo(currentPage + 1)} disabled={currentPage === pageCount}>
 							{t("courses.nextPage")}
 							<i className="ph ph-caret-right" aria-hidden />
 						</button>
 					</nav>
 				) : null}
 			</div>
-			<VideoPopup open={open} setOpen={setOpen} videoId={videoId} />
 		</section>
 	);
 }

@@ -8,7 +8,7 @@ import {
 	updateCourse,
 	type CourseFormInput,
 } from "@/app/actions/admin/courses";
-import type { CourseModality, CourseStatus, SkillLevel } from "@/db/schema";
+import type { AudienceLevel, CourseModality, CourseStatus, OfferType, SkillLevel } from "@/db/schema";
 
 type Option = { id: string; label: string };
 
@@ -25,6 +25,17 @@ const skillLevels: { value: SkillLevel; label: string }[] = [
 	{ value: "beginner", label: "Iniciante" },
 	{ value: "intermediate", label: "Intermédio" },
 	{ value: "advanced", label: "Avançado" },
+];
+
+const offerTypes: { value: OfferType; label: string }[] = [
+	{ value: "executive", label: "Programa executivo" },
+	{ value: "technical", label: "Formação técnica e operacional" },
+];
+
+const audienceLevels: { value: AudienceLevel; label: string }[] = [
+	{ value: "decide", label: "Decidir: administradores e executivos de topo" },
+	{ value: "manage", label: "Gerir: directores e gestores" },
+	{ value: "execute", label: "Executar: equipas técnicas e operacionais" },
 ];
 
 const modalities: { value: CourseModality; label: string }[] = [
@@ -90,6 +101,10 @@ export default function CourseForm({
 		initial?.instructorIds ?? []
 	);
 
+	const [selectedLevels, setSelectedLevels] = useState<AudienceLevel[]>(
+		initial?.audienceLevels ?? []
+	);
+
 	function toggle(setter: typeof setSelectedCategories, id: string) {
 		setter((current) =>
 			current.includes(id)
@@ -136,6 +151,8 @@ export default function CourseForm({
 			imageUrl: String(form.get("imageUrl") ?? ""),
 			price: String(form.get("price") ?? "0"),
 			skillLevel: String(form.get("skillLevel") ?? "beginner") as SkillLevel,
+			offerType: String(form.get("offerType") ?? "technical") as OfferType,
+			audienceLevels: selectedLevels,
 			status: String(form.get("status") ?? "draft") as CourseStatus,
 			instructorIds: selectedInstructors,
 			modality: String(form.get("modality") ?? "in_person") as CourseModality,
@@ -339,6 +356,42 @@ export default function CourseForm({
 								</option>
 							))}
 						</select>
+					</div>
+					<div>
+						<label className="admin-label">Tipo de oferta</label>
+						<select
+							name="offerType"
+							defaultValue={initial?.offerType ?? "technical"}
+							className="admin-input form-select"
+						>
+							{offerTypes.map((item) => (
+								<option key={item.value} value={item.value}>
+									{item.label}
+								</option>
+							))}
+						</select>
+						<p className="admin-help">Define a ficha e a acção principal: brochura ou inscrição.</p>
+					</div>
+					<div>
+						<span className="admin-label">Para quem é (nível de responsabilidade)</span>
+						{audienceLevels.map((level) => (
+							<label key={level.value} className="admin-check-row">
+								<input
+									className="form-check-input"
+									type="checkbox"
+									checked={selectedLevels.includes(level.value)}
+									onChange={() =>
+										setSelectedLevels((current) =>
+											current.includes(level.value)
+												? current.filter((value) => value !== level.value)
+												: [...current, level.value]
+										)
+									}
+								/>
+								<span>{level.label}</span>
+							</label>
+						))}
+						<p className="admin-help">Usado nos filtros do catálogo e na página inicial.</p>
 					</div>
 				</div>
 			</div>

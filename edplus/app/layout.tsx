@@ -12,8 +12,12 @@ import "@/public/assets/css/animate.css";
 import "@/public/assets/css/style.css";
 import "@/public/assets/css/responsive.css";
 import "@/public/assets/bootstrap/css/academia.css";
+import "@/public/assets/bootstrap/css/trajecto.css";
 import TalkFab from "./layouts/talk-fab";
+import { TrajectoryDefs } from "./components/area-cover";
 import CursorLine from "./components/cursor-line";
+import { LeadProvider } from "./components/lead/lead-provider";
+import Reveal from "./components/reveal";
 import { InlineScript } from "./components/inline-script";
 import Preloader from "./layouts/preloader";
 import { I18nProvider } from "./i18n/I18nProvider";
@@ -29,8 +33,9 @@ const montserrat = Montserrat({
 });
 
 export const metadata: Metadata = {
-	title: "Academia Pumangol",
-	description: "Academia Pumangol",
+	title: { default: "Academia Pumangol", template: "%s · Academia Pumangol" },
+	description:
+		"Formação executiva e técnica para quem lidera, gere e opera em Angola. Da decisão à execução.",
 };
 
 export default function RootLayout({
@@ -63,9 +68,13 @@ export default function RootLayout({
 				<Preloader />
 				<ThemeProvider>
 					<I18nProvider>
-						{children}
+						<LeadProvider>
+							{children}
+							<TalkFab />
+						</LeadProvider>
 						<CursorLine />
-						<TalkFab />
+						<Reveal />
+						<TrajectoryDefs />
 					</I18nProvider>
 				</ThemeProvider>
 			</body>

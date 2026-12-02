@@ -4,7 +4,8 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { courseCategories, courseInstructors, courses } from "@/db/schema";
-import type { CourseModality, CourseStatus, SkillLevel } from "@/db/schema";
+import type { AudienceLevel, CourseModality, CourseStatus, OfferType, SkillLevel } from "@/db/schema";
+import { isAudienceLevel, isOfferType } from "@/lib/programme-meta";
 import { getAdminSession } from "@/lib/admin-auth";
 
 async function assertAdmin() {
@@ -26,6 +27,8 @@ export type CourseFormInput = {
 	imageUrl: string;
 	price: string;
 	skillLevel: SkillLevel;
+	offerType: OfferType;
+	audienceLevels: AudienceLevel[];
 	status: CourseStatus;
 	instructorIds: string[];
 	modality: CourseModality;
@@ -68,6 +71,10 @@ function validateInput(input: CourseFormInput) {
 	if (input.modality !== "in_person" && input.modality !== "online") {
 		return "Modalidade inválida.";
 	}
+	if (!isOfferType(input.offerType)) return "Tipo de oferta inválido.";
+	if (!Array.isArray(input.audienceLevels) || !input.audienceLevels.every(isAudienceLevel)) {
+		return "Nível de responsabilidade inválido.";
+	}
 	return null;
 }
 
@@ -87,6 +94,8 @@ function toCourseValues(input: CourseFormInput, existingPublishedAt?: Date | nul
 		imageUrl: input.imageUrl.trim(),
 		price: input.price || "0",
 		skillLevel: input.skillLevel,
+		offerType: input.offerType,
+		audienceLevels: [...new Set(input.audienceLevels)],
 		status: input.status,
 		instructorId: input.instructorIds[0] ?? null,
 		modality: input.modality,

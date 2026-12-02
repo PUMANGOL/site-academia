@@ -2,156 +2,137 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { brandImages } from "@/app/data/brand-images";
-import { useBlockContent, type BlockData } from "@/app/components/page-blocks/use-block-content";
+import { useState } from "react";
+import { Icon } from "@/app/components/ap-icons";
+import { CtaLink, LeadButton } from "@/app/components/lead/lead-provider";
+import {
+	isExternal,
+	useBlockContent,
+	type BlockData,
+} from "@/app/components/page-blocks/use-block-content";
+import type { CourseListItem } from "@/db/queries/courses";
+import type { AudienceLevel } from "@/db/schema/types";
+import { pickLocale } from "@/lib/i18n-content";
+import { AUDIENCE_LEVELS, catalogHref } from "@/lib/programme-meta";
 
-type Slide = {
-	img: string;
-	pos: string;
-	title: string;
-	text: string;
-	label: string;
-};
+type Segment = "company" | "person";
 
-export default function HomeBanner({ data }: { data?: BlockData }) {
-	const { t, text } = useBlockContent("hero", data);
-	const [slide, setSlide] = useState(0);
-	const [typed, setTyped] = useState(0);
-	const title = text("title");
-	const highlight = text("highlight");
-	const body = text("text");
-	const buttonLabel = text("buttonLabel");
-	const buttonHref = text("buttonHref");
+// Topo da página inicial: o visitante diz se procura para a empresa ou para si
+// e o texto e a acção principal ajustam-se. Os três níveis mostram um programa.
+export default function HomeBanner({ data, courses = [] }: { data?: BlockData; courses?: CourseListItem[] }) {
+	const { t, locale, text } = useBlockContent("hero", data);
+	const [segment, setSegment] = useState<Segment>("company");
+	const [level, setLevel] = useState<AudienceLevel>("decide");
+	const image = text("image");
 
-	const slides: Slide[] = useMemo(() => {
-		const firstTitle = [title, highlight].filter(Boolean).join(". ");
-		return [
-			{
-				img: brandImages.heroIso,
-				pos: "center 40%",
-				title: firstTitle || t("hero.slide1Title"),
-				text: body || t("hero.slide1Text"),
-				label: t("hero.slide1Label"),
-			},
-			{
-				img: brandImages.heroFormacao4,
-				pos: "center 35%",
-				title: t("hero.slide2Title"),
-				text: t("hero.slide2Text"),
-				label: t("hero.slide2Label"),
-			},
-			{
-				img: brandImages.heroFormacao,
-				pos: "center 42%",
-				title: t("hero.slide3Title"),
-				text: t("hero.slide3Text"),
-				label: t("hero.slide3Label"),
-			},
-		];
-	}, [body, highlight, t, title]);
+	const forLevel = courses.filter((course) => course.audienceLevels.includes(level));
+	const recommended = forLevel.find((course) => course.isFeatured) ?? forLevel[0];
 
-	const current = slides[slide];
-	const typedTitle = current.title.slice(0, typed);
-	const typing = typed < current.title.length;
-
-	useEffect(() => {
-		setTyped(0);
-		const length = slides[slide]?.title.length ?? 0;
-		const reduce =
-			typeof matchMedia !== "undefined" &&
-			matchMedia("(prefers-reduced-motion: reduce)").matches;
-		if (reduce) {
-			setTyped(length);
-			return;
-		}
-		const typeTimer = window.setInterval(() => {
-			setTyped((n) => {
-				if (n >= length) {
-					window.clearInterval(typeTimer);
-					return n;
-				}
-				return n + 1;
-			});
-		}, 34);
-		return () => window.clearInterval(typeTimer);
-	}, [slide, slides]);
-
-	useEffect(() => {
-		const reduce =
-			typeof matchMedia !== "undefined" &&
-			matchMedia("(prefers-reduced-motion: reduce)").matches;
-		if (reduce) return;
-		const timer = window.setInterval(() => {
-			setSlide((n) => (n + 1) % 3);
-		}, 7000);
-		return () => window.clearInterval(timer);
-	}, []);
-
-	const ctaLabel = buttonLabel || t("hero.ctaQuote");
-	const ctaHref = buttonHref || "/#contacto";
+	const recommendation = (
+		<>
+			<span className="ap-chip">{t(`levels.${level}.forWho`)}</span>
+			{recommended ? (
+				<>
+					<b>{pickLocale(recommended.title, locale)}</b>
+					<span>{t(`offer.${recommended.offerType}.name`)}</span>
+					<Link href={catalogHref({ level })}>{t("hero.recLink")}</Link>
+				</>
+			) : (
+				<>
+					<b>{t("hero.recEmpty")}</b>
+					<LeadButton kind="conversation" programme={t(`levels.${level}.audience`)} className="ap-link">
+						{t("lead.conversation.title")}
+					</LeadButton>
+				</>
+			)}
+		</>
+	);
 
 	return (
-		<section className="ap-hero">
-			<div className="ap-hero-media">
-				{slides.map((item, index) => (
-					<div
-						key={item.label}
-						className={`ap-hero-slide${index === slide ? " is-on" : ""}`}
-					>
-						<Image
-							src={item.img}
-							alt=""
-							fill
-							priority={index === 0}
-							sizes="100vw"
-							className="ap-kb"
-							style={{ objectFit: "cover", objectPosition: item.pos }}
-						/>
+		<section className="ap-top">
+			<div className="container">
+				<div className="ap-top-grid">
+					<div>
+						<div className="ap-seg" data-s={segment} role="group" aria-label={t("hero.segLabel")}>
+							{(["company", "person"] as const).map((item) => (
+								<button
+									key={item}
+									type="button"
+									aria-pressed={segment === item}
+									onClick={() => setSegment(item)}
+								>
+									{t(`hero.seg.${item}`)}
+								</button>
+							))}
+						</div>
+						<h1>
+							<span className="ap-ln">
+								<span>{text("headline1")}</span>
+							</span>
+							<span className="ap-ln">
+								<span>{text("headline2")}</span>
+							</span>
+						</h1>
+						<div key={segment} className="ap-swap">
+							<p className="ap-top-lead">{text(segment === "company" ? "leadCompany" : "leadPerson")}</p>
+							{segment === "company" ? (
+								<div className="ap-acts">
+									<LeadButton kind="proposal" className="ap-btn" arrow>
+										{t("lead.proposal.title")}
+									</LeadButton>
+									<LeadButton kind="conversation" className="ap-btn ap-btn-alt">
+										{t("lead.conversation.title")}
+									</LeadButton>
+								</div>
+							) : (
+								<div className="ap-acts">
+									<CtaLink href="/catalogo" className="ap-btn" arrow>
+										{t("hero.seePrograms")}
+									</CtaLink>
+									<Link href="/orientador" className="ap-btn ap-btn-alt">
+										{t("hero.findMine")}
+									</Link>
+								</div>
+							)}
+							<p className="ap-micro">
+								<Icon name="check" />
+								<span>{t(segment === "company" ? "lead.promise" : "hero.microPerson")}</span>
+							</p>
+						</div>
 					</div>
-				))}
-				<div className="ap-hero-veil" />
-			</div>
 
-			<div className="container ap-hero-inner">
-				<div style={{ maxWidth: 720 }}>
-					<h1 className="ap-up2">
-						{typedTitle}
-						<span className="ap-caret" style={{ opacity: typing ? 1 : 0 }} />
-					</h1>
-					<p
-						className="lead ap-up3 mb-0"
-						style={{
-							opacity: typing ? 0 : 1,
-							transform: typing ? "translateY(14px)" : "none",
-							transition: "opacity .7s ease, transform .7s ease",
-						}}
-					>
-						{current.text}
-					</p>
-					<div className="d-flex flex-wrap gap-3 align-items-center mt-4 pt-2 ap-up4">
-						<Link href={ctaHref} className="blue_btn round_btn">
-							{ctaLabel}
-							<i className="ph ph-arrow-right" />
-						</Link>
+					<div className="ap-top-visual">
+						{image ? (
+							<Image
+								src={image}
+								alt={text("caption")}
+								width={670}
+								height={758}
+								priority
+								sizes="(max-width: 991px) 0px, 392px"
+								unoptimized={isExternal(image)}
+							/>
+						) : null}
+						<span className="ap-top-cap">{text("caption")}</span>
+						{text("seal") ? <span className="ap-top-seal">{text("seal")}</span> : null}
+						<div key={level} className="ap-rec ap-swap">
+							{recommendation}
+						</div>
 					</div>
 				</div>
 
-				<div className="ap-hero-steps">
-						{slides.map((item, index) => (
-							<button
-								key={item.label}
-								type="button"
-								className={`ap-hero-pick${index === slide ? " is-on" : ""}`}
-								onClick={() => setSlide(index)}
-							>
-								<div className={`ap-slidebar${index === slide ? " is-on" : ""}`}>
-									<span key={index === slide ? slide : "idle"} />
-								</div>
-								<div className="idx">0{index + 1}</div>
-								<div className="lbl">{item.label}</div>
+				<ol className="ap-traj ap-traj-h ap-traj-sel">
+					{AUDIENCE_LEVELS.map((item) => (
+						<li key={item} className={item === level ? "is-on" : undefined}>
+							<button type="button" aria-pressed={item === level} onClick={() => setLevel(item)}>
+								<b>{t(`levels.${item}.name`)}</b>
+								<span>{t(`levels.${item}.audience`)}</span>
 							</button>
-						))}
+						</li>
+					))}
+				</ol>
+				<div key={`m-${level}`} className="ap-rec ap-rec-m ap-swap">
+					{recommendation}
 				</div>
 			</div>
 		</section>

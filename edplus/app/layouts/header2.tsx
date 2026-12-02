@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { useWOW } from "@/app/hooks/useWOW";
 import { useHeaderOffset, usePublicSite } from "@/app/hooks/useHeaderOffset";
@@ -9,135 +9,82 @@ import Offcanvas from "./offCanvas";
 import LanguageSwitcher from "@/app/i18n/LanguageSwitcher";
 import ThemeSwitcher from "@/app/components/theme-switcher";
 import SiteLogo from "@/app/components/site-logo";
+import { LeadButton } from "@/app/components/lead/lead-provider";
 import { useI18n } from "@/app/i18n/I18nProvider";
-// import UserMenu from "./user-menu";
+
+// Menu do site: a oferta primeiro, "Para empresas" ao mesmo nível e a conversa
+// com um consultor sempre à vista.
+export const mainNav = [
+	{ key: "nav.courses", href: "/catalogo", match: ["/catalogo", "/courses", "/orientador"] },
+	{ key: "nav.forCompanies", href: "/parceiros", match: ["/parceiros"] },
+	{ key: "nav.instructors", href: "/instructors", match: ["/instructors"] },
+	{ key: "nav.news", href: "/noticias", match: ["/noticias"] },
+	{ key: "nav.about", href: "/about", match: ["/about"] },
+	{ key: "nav.contact", href: "/contact", match: ["/contact"] },
+];
+
+export const isCurrent = (pathname: string | null, match: string[]) =>
+	match.some((prefix) => pathname === prefix || pathname?.startsWith(`${prefix}/`));
 
 export default function Header() {
 	const [searchOpen, setSearchOpen] = useState(false);
 	const [offcanvasOpen, setOffcanvasOpen] = useState(false);
-	const [scrolled, setScrolled] = useState(false);
 	const { t } = useI18n();
 	const pathname = usePathname();
-	const overlay = pathname === "/";
 	useWOW({ animateClass: "animated" });
 	useHeaderOffset();
-	usePublicSite(overlay);
-
-	useEffect(() => {
-		const onScroll = () => setScrolled(window.scrollY > 40);
-		onScroll();
-		window.addEventListener("scroll", onScroll, { passive: true });
-		return () => window.removeEventListener("scroll", onScroll);
-	}, []);
+	usePublicSite();
 
 	return (
 		<>
-			<div className="ap-progress" aria-hidden="true" />
-			<header
-				id="navigation"
-				className={`header_2${overlay ? " is-overlay" : ""}${scrolled ? " is-scrolled" : ""}`}
-			>
+			<header id="navigation" className="header_2">
 				<div className="main-header">
 					<div className="container">
 						<div className="header-inner">
 							<div className="site-logo">
-								<Link href="/">
-									<SiteLogo
-										height={44}
-										priority
-										inverted={overlay && !scrolled}
-									/>
+								<Link href="/" aria-label={t("pages.home")}>
+									<SiteLogo height={44} priority />
 								</Link>
 							</div>
 
-							<nav id="main-menu">
+							<nav id="main-menu" aria-label={t("nav.label")}>
 								<ul>
-									<li className={pathname === "/" ? "is-current" : undefined}>
-										<Link href="/" aria-current={pathname === "/" ? "page" : undefined}>
-											{t("nav.home")}
-										</Link>
-									</li>
-									<li className={pathname === "/about" ? "is-current" : undefined}>
-										<Link href="/about" aria-current={pathname === "/about" ? "page" : undefined}>
-											{t("nav.about")}
-										</Link>
-									</li>
-									<li className={pathname === "/catalogo" ? "is-current" : undefined}>
-										<Link href="/catalogo" aria-current={pathname === "/catalogo" ? "page" : undefined}>
-											{t("nav.courses")}
-										</Link>
-									</li>
-									{/* <li className="menu-item-has-children">
-										<a
-											href="#"
-											aria-haspopup="true"
-											onClick={(e) => e.preventDefault()}
-										>
-											{t("nav.training")}
-											<i className="ph ph-caret-down"></i>
-										</a>
-										<ul>
-											<li>
-												<Link href="/catalogo">{t("nav.courses")}</Link>
+									{mainNav.map((item) => {
+										const current = isCurrent(pathname, item.match);
+										return (
+											<li key={item.href} className={current ? "is-current" : undefined}>
+												<Link href={item.href} aria-current={current ? "page" : undefined}>
+													{t(item.key)}
+												</Link>
 											</li>
-											<li>
-												<Link href="/calendario">{t("nav.calendar")}</Link>
-											</li>
-											<li>
-												<Link href="/parceiros">{t("nav.forCompanies")}</Link>
-											</li>
-											<li>
-												<Link href="/instructors">{t("nav.instructors")}</Link>
-											</li>
-										</ul>
-									</li> */}
-									<li>
-										<Link href="/instructors">{t("nav.instructors")}</Link>
-									</li>
-									<li>
-										<Link href="/noticias">{t("nav.news")}</Link>
-									</li>
-									<li>
-										<Link href="/contact">{t("nav.contact")}</Link>
-									</li>
+										);
+									})}
 								</ul>
 							</nav>
 
 							<div className="header_right">
 								<div className="header-desktop-tools">
-									<Link
-										href="#"
+									<button
+										type="button"
 										className="search_btn align-self-center"
-										onClick={(e) => {
-											e.preventDefault();
-											setSearchOpen(true);
-										}}
+										aria-label={t("search.button")}
+										onClick={() => setSearchOpen(true)}
 									>
 										<i className="ph ph-magnifying-glass"></i>
-									</Link>
-
+									</button>
 									<ThemeSwitcher />
-
 									<LanguageSwitcher />
-
-									{/* <UserMenu /> */}
 								</div>
 
-								<Link href="/#contacto" className="header-cta d-none d-xl-inline-flex">
-									{t("header.requestQuote")}
-									<span>
-										<i className="ph ph-arrow-right"></i>
-									</span>
-								</Link>
+								<LeadButton kind="conversation" className="ap-btn ap-btn-sm d-none d-xl-inline-flex">
+									{t("lead.conversation.title")}
+								</LeadButton>
 
-								<Link
-									href="#"
+								<button
+									type="button"
 									className="menu_btn sidebar__toggle align-self-center"
-									aria-label="Menu"
-									onClick={(e) => {
-										e.preventDefault();
-										setOffcanvasOpen(true);
-									}}
+									aria-label={t("nav.menu")}
+									onClick={() => setOffcanvasOpen(true)}
 								>
 									<svg
 										width="24"
@@ -153,17 +100,15 @@ export default function Header() {
 										<rect x="1.5" y="13.75" width="8.7" height="8.7" rx="1.3" />
 										<circle cx="18.1" cy="18.1" r="4.35" />
 									</svg>
-								</Link>
+								</button>
 							</div>
 						</div>
 					</div>
 				</div>
+				<div className="ap-progress" aria-hidden="true" />
 			</header>
 
-			<PopupSearch
-				searchOpen={searchOpen}
-				setSearchOpen={setSearchOpen}
-			/>
+			<PopupSearch searchOpen={searchOpen} setSearchOpen={setSearchOpen} />
 
 			<Offcanvas
 				isOpen={offcanvasOpen}

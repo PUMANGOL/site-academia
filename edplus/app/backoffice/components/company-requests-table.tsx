@@ -13,11 +13,15 @@ import {
 	AdminFilterSelect,
 	matchesSearch,
 } from "@/app/backoffice/components/admin-filters";
-import type { CompanyRequestStatus } from "@/db/schema";
+import type { CompanyRequestStatus, LeadKind } from "@/db/schema";
+import { leadKindClass, leadKindLabels } from "@/lib/leads";
 import { companyRequestStatusLabels, trainingModalityLabels } from "@/lib/reports";
 
 export type CompanyRequestRow = {
 	id: string;
+	kind: LeadKind;
+	programme: string | null;
+	origin: string | null;
 	companyName: string;
 	contactName: string;
 	jobTitle: string | null;
@@ -41,6 +45,7 @@ const statusVariant: Record<CompanyRequestStatus, "default" | "warning" | "muted
 };
 
 const statusOptions = Object.entries(companyRequestStatusLabels).map(([value, label]) => ({ value, label }));
+const kindOptions = Object.entries(leadKindLabels).map(([value, label]) => ({ value, label }));
 const dateFormat = new Intl.DateTimeFormat("pt-PT", { dateStyle: "medium", timeStyle: "short" });
 
 export default function CompanyRequestsTable({ requests }: { requests: CompanyRequestRow[] }) {
@@ -48,6 +53,7 @@ export default function CompanyRequestsTable({ requests }: { requests: CompanyRe
 	const [pending, startTransition] = useTransition();
 	const [search, setSearch] = useState("");
 	const [status, setStatus] = useState("");
+	const [kind, setKind] = useState("");
 	const [open, setOpen] = useState<CompanyRequestRow | null>(null);
 	const [draftStatus, setDraftStatus] = useState<CompanyRequestStatus>("new");
 	const [notes, setNotes] = useState("");
@@ -56,8 +62,9 @@ export default function CompanyRequestsTable({ requests }: { requests: CompanyRe
 
 	const filtered = requests.filter(
 		(row) =>
-			matchesSearch(search, row.companyName, row.contactName, row.email, row.trainingAreas, row.sector) &&
-			(!status || row.status === status)
+			matchesSearch(search, row.companyName, row.contactName, row.email, row.trainingAreas, row.sector, row.programme) &&
+			(!status || row.status === status) &&
+			(!kind || row.kind === kind)
 	);
 
 	function openRequest(row: CompanyRequestRow) {
@@ -100,33 +107,35 @@ export default function CompanyRequestsTable({ requests }: { requests: CompanyRe
 
 			{requests.length === 0 ? (
 				<div className="admin-empty">
-					Ainda não há pedidos. Os pedidos enviados no formulário da página Parceiros aparecem aqui.
+					Ainda não há pedidos. Os pedidos enviados pelos formulários do site aparecem aqui.
 				</div>
 			) : (
 				<>
 					<AdminFilterBar
 						shown={filtered.length}
 						total={requests.length}
-						hasFilters={Boolean(search || status)}
+						hasFilters={Boolean(search || status || kind)}
 						onClear={() => {
 							setSearch("");
 							setStatus("");
+							setKind("");
 						}}
 					>
 						<AdminFilterSearch
 							value={search}
 							onChange={setSearch}
-							placeholder="Pesquisar por empresa, contacto, email ou área"
+							placeholder="Pesquisar por empresa, contacto, email ou programa"
 						/>
+						<AdminFilterSelect label="Tipo de pedido" value={kind} onChange={setKind} options={kindOptions} />
 						<AdminFilterSelect label="Estado" value={status} onChange={setStatus} options={statusOptions} />
 					</AdminFilterBar>
 					<div className="admin-table-wrap">
 						<table className="admin-table">
 							<thead>
 								<tr>
+									<th>Pedido</th>
 									<th>Empresa</th>
 									<th>Contacto</th>
-									<th>Participantes</th>
 									<th>Estado</th>
 									<th>Recebido</th>
 									<th className="text-end">Acções</th>
@@ -137,16 +146,19 @@ export default function CompanyRequestsTable({ requests }: { requests: CompanyRe
 								{filtered.map((row) => (
 									<tr key={row.id}>
 										<td>
+											<p className="mb-0 fw-medium">{leadKindLabels[row.kind]}</p>
+											<p className="mb-0 small text-muted">{leadKindClass[row.kind]}</p>
+										</td>
+										<td>
 											<p className="mb-0 fw-medium">{row.companyName}</p>
 											<p className="mb-0 small text-muted text-truncate" style={{ maxWidth: 320 }}>
-												{row.trainingAreas}
+												{row.programme ?? row.trainingAreas}
 											</p>
 										</td>
 										<td>
 											<p className="mb-0">{row.contactName}</p>
 											<p className="mb-0 small text-muted">{row.email}</p>
 										</td>
-										<td>{row.participants ?? "—"}</td>
 										<td>
 											<AdminBadge variant={statusVariant[row.status]}>
 												{companyRequestStatusLabels[row.status]}
@@ -189,6 +201,22 @@ export default function CompanyRequestsTable({ requests }: { requests: CompanyRe
 				{open ? (
 					<div className="admin-form-stack">
 						<dl className="request-details">
+							<dt>Pedido</dt>
+							<dd>
+								{leadKindLabels[open.kind]} · {leadKindClass[open.kind]}
+							</dd>
+							{open.programme ? (
+								<>
+									<dt>Programa ou tema</dt>
+									<dd>{open.programme}</dd>
+								</>
+							) : null}
+							{open.origin ? (
+								<>
+									<dt>Página de origem</dt>
+									<dd>{open.origin}</dd>
+								</>
+							) : null}
 							<dt>Contacto</dt>
 							<dd>
 								{open.contactName}
@@ -216,7 +244,7 @@ export default function CompanyRequestsTable({ requests }: { requests: CompanyRe
 							<dd>{open.participants ?? "Não indicado"}</dd>
 							<dt>Modalidade</dt>
 							<dd>{trainingModalityLabels[open.modality] ?? open.modality}</dd>
-							<dt>Áreas de formação</dt>
+							<dt>Necessidade ou tema</dt>
 							<dd className="cms-pre-line">{open.trainingAreas}</dd>
 							{open.message ? (
 								<>

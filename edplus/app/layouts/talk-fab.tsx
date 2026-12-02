@@ -1,28 +1,94 @@
 "use client";
 
-import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { Icon } from "@/app/components/ap-icons";
+import { useLead } from "@/app/components/lead/lead-provider";
+import { contacts, whatsappHref } from "@/app/data/contacts";
 import { useI18n } from "@/app/i18n/I18nProvider";
 import { isAuthPath } from "@/lib/auth-paths";
 
-// Botão fixo "Falar connosco": leva ao pedido de proposta, tratado pela equipa da Academia.
+// Botão fixo "Falar connosco": substitui o assistente automático por
+// aconselhamento humano. Abre o pedido de contacto ou o pedido de proposta.
 export default function TalkFab() {
 	const pathname = usePathname();
 	const { t } = useI18n();
+	const openLead = useLead();
+	// O menu fica associado à página em que foi aberto: ao navegar, fecha-se.
+	const [openAt, setOpenAt] = useState<string | null>(null);
+	const open = openAt !== null && openAt === pathname;
+	const setOpen = (value: boolean) => setOpenAt(value ? pathname : null);
+	const box = useRef<HTMLDivElement>(null);
+	const button = useRef<HTMLButtonElement>(null);
 
-	// Em /contact o formulário já está à vista.
-	if (pathname?.startsWith("/backoffice") || pathname === "/contact" || isAuthPath(pathname)) {
+	useEffect(() => {
+		if (!open) return;
+		const onKey = (event: KeyboardEvent) => {
+			if (event.key !== "Escape") return;
+			setOpenAt(null);
+			button.current?.focus();
+		};
+		const onClick = (event: MouseEvent) => {
+			if (box.current && !box.current.contains(event.target as Node)) setOpenAt(null);
+		};
+		window.addEventListener("keydown", onKey);
+		window.addEventListener("mousedown", onClick);
+		return () => {
+			window.removeEventListener("keydown", onKey);
+			window.removeEventListener("mousedown", onClick);
+		};
+	}, [open]);
+
+	if (pathname?.startsWith("/backoffice") || pathname?.startsWith("/aluno") || isAuthPath(pathname)) {
 		return null;
 	}
 
-	// Na ficha de um programa, o pedido já segue com esse programa escolhido.
-	const course = pathname?.match(/^\/courses\/([a-z0-9-]+)$/);
-	const href = pathname === "/" ? "/#contacto" : course ? `/contact?programa=${course[1]}` : "/contact";
+	const ask = (kind: "conversation" | "proposal") => {
+		setOpen(false);
+		openLead({ kind, programme: t("talk.context") });
+	};
 
 	return (
-		<Link href={href} className="ap-talk">
-			<i className="ph ph-chats-circle" aria-hidden />
-			<span>{t("talk.label")}</span>
-		</Link>
+		<div className="ap-fab" ref={box}>
+			{open ? (
+				<div className="ap-fab-menu" id="ap-fab-menu">
+					<button type="button" onClick={() => ask("conversation")}>
+						<Icon name="phone" />
+						<span>
+							{t("talk.consultant")}
+							<small>{t("talk.consultantHint")}</small>
+						</span>
+					</button>
+					<button type="button" onClick={() => ask("proposal")}>
+						<Icon name="doc" />
+						<span>
+							{t("talk.proposal")}
+							<small>{t("talk.proposalHint")}</small>
+						</span>
+					</button>
+					{whatsappHref ? (
+						<a href={whatsappHref} target="_blank" rel="noreferrer">
+							<Icon name="chat" />
+							<span>
+								WhatsApp
+								<small>{contacts.phone || t("talk.whatsappHint")}</small>
+							</span>
+						</a>
+					) : null}
+				</div>
+			) : null}
+			<button
+				ref={button}
+				type="button"
+				className="ap-fab-btn"
+				aria-expanded={open}
+				aria-controls="ap-fab-menu"
+				aria-label={t("talk.label")}
+				onClick={() => setOpen(!open)}
+			>
+				<Icon name="chat" />
+				<span>{t("talk.label")}</span>
+			</button>
+		</div>
 	);
 }

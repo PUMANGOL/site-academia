@@ -6,6 +6,26 @@ export function pickLocale(value: Localized | null | undefined, locale: Locale) 
 	return value[locale] || value.pt || value.en || "";
 }
 
+// Datas por extenso. Em português segue-se a grafia usada em Angola, com o mês
+// em maiúscula ("15 de Fevereiro de 2027"); o Intl devolve-o em minúscula.
+const longDate = (locale: string) =>
+	new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "pt-PT", { dateStyle: "long", timeZone: "UTC" });
+const monthCase = (text: string, locale: string) =>
+	locale === "en" ? text : text.replace(/ de (\p{Ll})/gu, (_, first: string) => ` de ${first.toUpperCase()}`);
+
+export function formatLongDate(value: string | Date, locale: string) {
+	return monthCase(longDate(locale).format(new Date(value)), locale);
+}
+
+// Intervalo de datas "YYYY-MM-DD" (sem hora): "15 – 16 de Fevereiro de 2027".
+export function formatDateRange(start: string, end: string | null | undefined, locale: string) {
+	// Interpretadas em UTC para não mudarem de dia com o fuso horário.
+	const day = (value: string) => new Date(`${value}T00:00:00Z`);
+	const format = longDate(locale);
+	const text = end && end !== start ? format.formatRange(day(start), day(end)) : format.format(day(start));
+	return monthCase(text, locale);
+}
+
 export function formatPrice(amount: string | number, currency = "AOA") {
 	const value = typeof amount === "string" ? Number(amount) : amount;
 	if (Number.isNaN(value)) return "0 Kz";

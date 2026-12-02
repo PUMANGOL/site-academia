@@ -1,94 +1,100 @@
 "use client";
 
-import LeadForm from "@/app/components/lead-form";
-import { contacts, mailtoHref, phoneHref } from "@/app/data/contacts";
+import { useEffect } from "react";
+import { Icon } from "@/app/components/ap-icons";
+import { LeadButton, useLead } from "@/app/components/lead/lead-provider";
+import { contacts, mailtoHref, phoneHref, whatsappHref } from "@/app/data/contacts";
 import { useI18n } from "@/app/i18n/I18nProvider";
-import type { Localized } from "@/db/schema";
+import type { Localized } from "@/db/schema/types";
 import { pickLocale } from "@/lib/i18n-content";
 
-// Pesquisa usada no mapa (Google Maps, sem chave de API).
-const MAP_QUERY = "Academia Pumangol, Talatona, Luanda, Angola";
-const MAP_EMBED_URL = `https://www.google.com/maps?q=${encodeURIComponent(MAP_QUERY)}&z=16&output=embed`;
+// Ligação para o mapa, em vez de um mapa interactivo carregado na página.
+const MAP_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+	"Academia Pumangol, Talatona, Luanda, Angola"
+)}`;
 
+// Contactos: uma conversa com um consultor ou um pedido de proposta, e um só
+// contacto (app/data/contacts.ts). /contact?programa=<slug> abre o pedido já
+// com o programa escolhido.
 export default function ContactSection({ programme }: { programme?: Localized | null }) {
 	const { t, locale } = useI18n();
-	const programmeTitle = programme ? pickLocale(programme, locale) : "";
+	const openLead = useLead();
+	const context = programme ? pickLocale(programme, locale) : t("contactPage.context");
+
+	useEffect(() => {
+		if (programme) openLead({ kind: "conversation", programme: pickLocale(programme, locale) });
+		// Só na chegada à página.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
 
 	return (
-		<section className="contact-us section-padding">
+		<section className="ap-sec ap-sec-first">
 			<div className="container">
-				<div className="row gy-5">
-					<div className="col-xl-5 wow fadeInUp">
-						<div className="section-title text-start">
-							<h2>
-								{t("contact.title")} <br />
-								{t("contact.title2")}
-							</h2>
-						</div>
-						<p className="contact-lead">{t("leadContact.text")}</p>
-
-						<div className="contact-info">
-							<div className="contact-item">
-								<div className="cont_icon">
-									<i className="ph ph-map-pin"></i>
-								</div>
-								<div className="cont_content">
-									<h4>{t("contact.address")}</h4>
-									<p>{t("contact.addressValue")}</p>
-								</div>
-							</div>
-
-							<div className="contact-item">
-								<div className="cont_icon">
-									<i className="ph ph-envelope-simple"></i>
-								</div>
-								<div className="cont_content">
-									<h4>{t("contact.email")}</h4>
-									<p>
-										<a href={mailtoHref}>{contacts.email}</a>
-									</p>
-								</div>
-							</div>
-
-							{phoneHref ? (
-								<div className="contact-item">
-									<div className="cont_icon">
-										<i className="ph ph-phone"></i>
-									</div>
-									<div className="cont_content">
-										<h4>{t("contact.phone")}</h4>
-										<p>
-											<a href={phoneHref}>{contacts.phone}</a>
-										</p>
-									</div>
-								</div>
-							) : null}
-
-							<div className="contact-item">
-								<div className="cont_icon">
-									<i className="ph ph-clock"></i>
-								</div>
-								<div className="cont_content">
-									<h4>{t("contact.hours")}</h4>
-									<p>{t("contact.hoursValue")}</p>
-								</div>
-							</div>
-						</div>
+				<header className="ap-cab">
+					<h1>{t("nav.contact")}</h1>
+					<p className="ap-lead">{t("contactPage.lead")}</p>
+					<div className="ap-acts">
+						<LeadButton kind="conversation" programme={context} className="ap-btn" arrow>
+							{t("lead.conversation.title")}
+						</LeadButton>
+						<LeadButton kind="proposal" programme={context} className="ap-btn ap-btn-alt">
+							{t("lead.proposal.title")}
+						</LeadButton>
 					</div>
+				</header>
 
-					<div className="col-xl-7 wow fadeInUp">
-						<LeadForm programme={programmeTitle || undefined} />
-					</div>
-				</div>
-
-				<div className="contact-map wow fadeInUp">
-					<iframe
-						src={MAP_EMBED_URL}
-						title={t("contact.mapTitle")}
-						loading="lazy"
-						referrerPolicy="no-referrer-when-downgrade"
-						allowFullScreen
-					/>
+				<div className="ap-block" data-r>
+					<h2>{t("contactPage.whereTitle")}</h2>
+					<dl className="ap-cond">
+						<div>
+							<dt>
+								<Icon name="pin" />
+								{t("contact.address")}
+							</dt>
+							<dd>
+								{t("contact.addressValue")}
+								<br />
+								<a href={MAP_URL} target="_blank" rel="noreferrer">
+									{t("contactPage.map")}
+								</a>
+							</dd>
+						</div>
+						<div>
+							<dt>
+								<Icon name="mail" />
+								{t("contact.email")}
+							</dt>
+							<dd>
+								<a href={mailtoHref}>{contacts.email}</a>
+							</dd>
+						</div>
+						{phoneHref ? (
+							<div>
+								<dt>
+									<Icon name="phone" />
+									{t("contact.phone")}
+								</dt>
+								<dd>
+									<a href={phoneHref}>{contacts.phone}</a>
+									{whatsappHref ? (
+										<>
+											{" · "}
+											<a href={whatsappHref} target="_blank" rel="noreferrer">
+												WhatsApp
+											</a>
+										</>
+									) : null}
+								</dd>
+							</div>
+						) : null}
+						<div>
+							<dt>
+								<Icon name="clock" />
+								{t("contact.hours")}
+							</dt>
+							<dd>{t("contact.hoursValue")}</dd>
+						</div>
+					</dl>
 				</div>
 			</div>
 		</section>

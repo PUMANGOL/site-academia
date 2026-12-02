@@ -1,147 +1,104 @@
 "use client";
 
 import Image from "next/image";
-import AboutTwo from "@/app/components/about2";
-import Video from "@/app/components/video";
-import { brandImages } from "@/app/data/brand-images";
+import Link from "next/link";
+import { Arrow } from "@/app/components/ap-icons";
+import { RouteMark } from "@/app/components/area-cover";
+import { LeadButton } from "@/app/components/lead/lead-provider";
 import { useI18n } from "@/app/i18n/I18nProvider";
 
-const timeline = [
-	{ year: "t1Year", title: "t1Title", text: "t1Text" },
-	{ year: "t2Year", title: "t2Title", text: "t2Text" },
-	{ year: "t3Year", title: "t3Title", text: "t3Text" },
-	{ year: "t4Year", title: "t4Title", text: "t4Text" },
+const timeline = ["t1", "t2", "t3", "t4"] as const;
+
+const photos = [
+	{ src: "/assets/img/about/edificio-talatona.jpg", key: "photoBuilding" },
+	{ src: "/assets/img/about/sala-formacao.jpg", key: "photoRoom" },
+	{ src: "/assets/img/about/recepcao.jpg", key: "photoReception" },
 ] as const;
 
-const venues = [
-	{ src: brandImages.eventPodium, key: "venue1", className: "is-wide", pos: "center 25%" },
-	{ src: brandImages.eventAudience, key: "venue2", className: "", pos: "center 40%" },
-	{ src: brandImages.eventMic, key: "venue3", className: "", pos: "center 20%" },
-	{ src: brandImages.eventTalk, key: "venue4", className: "is-wide", pos: "center 30%" },
-] as const;
-
+// A Academia: história em trajecto, missão, visão e valores, instalações e parceiros.
 export default function AcademiaAbout() {
 	const { t } = useI18n();
 
 	return (
 		<>
-			<Video flush />
-
-			<AboutTwo
-				showCta={false}
-				data={{
-					eyebrow: t("academia.facilityEyebrow"),
-					title: t("academia.facilityTitle"),
-					text: t("academia.facilityText"),
-					image1: "/assets/img/about/edificio-talatona.jpg",
-					image2: "/assets/img/about/sala-formacao.jpg",
-					image3: "/assets/img/about/recepcao.jpg",
-					imagePosition: "left",
-					showButton: false,
-					items: [
-						{
-							icon: "/assets/img/icons/about/2.svg",
-							title: t("academia.mission"),
-							text: t("academia.missionText"),
-						},
-						{
-							icon: "/assets/img/icons/about/1.svg",
-							title: t("academia.vision"),
-							text: t("academia.visionText"),
-						},
-						{
-							icon: "/assets/img/icons/about/3.svg",
-							title: t("academia.values"),
-							text: t("academia.valuesText"),
-						},
-					],
-				}}
-			/>
-
-			<section className="ap-story ap-stack">
+			<section className="ap-sec ap-sec-first">
 				<div className="container">
-					<div className="ap-story-grid">
-						<div>
-							<div className="section-title mb-0">
-								<span>{t("academia.storyEyebrow")}</span>
-								<h2>{t("academia.storyTitle")}</h2>
-							</div>
-							<p>{t("academia.storyP1")}</p>
-							<p>{t("academia.storyP2")}</p>
-						</div>
-						<ol className="ap-tl">
+					<header className="ap-cab">
+						<h1>{t("academia.facilityTitle")}</h1>
+						<p className="ap-lead">{t("academia.storyP1")}</p>
+					</header>
+
+					<div className="ap-block" data-r>
+						<h2>{t("academia.trajectTitle")}</h2>
+						<ol className="ap-traj">
 							{timeline.map((item) => (
-								<li key={item.year}>
-									<span className="disp">{t(`academia.${item.year}`)}</span>
-									<strong className="disp">{t(`academia.${item.title}`)}</strong>
-									<p>{t(`academia.${item.text}`)}</p>
+								<li key={item}>
+									<small>{t(`academia.${item}Year`)}</small>
+									<b>{t(`academia.${item}Title`)}</b>
+									<p>{t(`academia.${item}Text`)}</p>
 								</li>
 							))}
 						</ol>
 					</div>
-				</div>
-			</section>
 
-			<section id="parcerias" className="ap-partners-sec">
-				<div className="container">
-					<div className="section-title mb-0">
-						<span>{t("academia.partnersEyebrow")}</span>
-						<h2>{t("academia.partnersTitle")}</h2>
+					<div className="ap-block">
+						<h2 data-r>{t("academia.valuesTitle")}</h2>
+						<div className="ap-trio">
+							{(["mission", "vision", "values"] as const).map((item, index) => (
+								<div key={item} data-r style={{ ["--d" as string]: `${index * 0.08}s` }}>
+									<h3>{t(`academia.${item}`)}</h3>
+									<p>{t(`academia.${item}Text`)}</p>
+								</div>
+							))}
+						</div>
 					</div>
-					<div className="ap-partners-grid">
-						<article className="ap-partner-card lift">
-							<Image
-								src="/assets/img/about/nova-logo-exec-education.png"
-								alt={t("academia.nova")}
-								width={625}
-								height={110}
-								className="ap-partner-logo"
-							/>
-							<p>{t("academia.novaText")}</p>
-						</article>
-					</div>
-				</div>
-			</section>
 
-			<section className="ap-venue ap-stack">
-				<div className="container">
-					<div className="section-title mb-0">
-						<span>{t("academia.venueEyebrow")}</span>
-						<h2>{t("academia.venueTitle")}</h2>
-					</div>
-					<div className="ap-venue-grid">
-						{venues.map((item) => (
-							<figure key={item.key} className={`ap-venue-item zoom ${item.className}`.trim()}>
+					<div className="ap-block">
+						<h2 data-r>{t("academia.venueTitle")}</h2>
+						<p className="ap-sub">{t("academia.facilityText")}</p>
+						<div className="ap-photos" data-r>
+							{photos.map((photo) => (
 								<Image
-									src={item.src}
-									alt={t(`academia.${item.key}`)}
-									fill
-									sizes={item.className ? "(max-width: 900px) 100vw, 50vw" : "(max-width: 900px) 50vw, 25vw"}
-									style={{ objectFit: "cover", objectPosition: item.pos }}
+									key={photo.key}
+									src={photo.src}
+									alt={t(`academia.${photo.key}`)}
+									width={720}
+									height={720}
+									sizes="(max-width: 767px) 50vw, 352px"
 								/>
-								<figcaption>{t(`academia.${item.key}`)}</figcaption>
-							</figure>
-						))}
+							))}
+						</div>
 					</div>
-				</div>
-			</section>
 
-			<section className="ap-join">
-				<Image
-					src={brandImages.eventWomen}
-					alt=""
-					fill
-					sizes="100vw"
-					className="ap-join-bg"
-					style={{ objectFit: "cover", objectPosition: "center 30%" }}
-				/>
-				<div className="container">
-					<h2>{t("academia.joinTitle")}</h2>
-					<p>{t("academia.joinText")}</p>
-					{/* <Link href="/courses" className="blue_btn round_btn">
-						{t("academia.joinCta")}
-						<i className="ph ph-arrow-right" aria-hidden />
-					</Link> */}
+					<div id="parcerias" className="ap-block" data-r>
+						<h2>{t("academia.partnersTitle")}</h2>
+						<p className="ap-sub">{t("academia.novaText")}</p>
+						<Image
+							src="/assets/img/about/nova-logo-exec-education.png"
+							alt={t("academia.nova")}
+							width={625}
+							height={110}
+							className="ap-partner-logo"
+						/>
+					</div>
+
+					<div className="ap-closing ap-block" data-r>
+						<RouteMark />
+						<h2>
+							{t("futureCta.title")}
+							<br />
+							{t("futureCta.highlight")}
+						</h2>
+						<div className="ap-acts">
+							<Link href="/catalogo" className="ap-btn">
+								{t("hero.seePrograms")}
+								<Arrow />
+							</Link>
+							<LeadButton kind="proposal" className="ap-btn ap-btn-alt">
+								{t("lead.proposal.title")}
+							</LeadButton>
+						</div>
+					</div>
 				</div>
 			</section>
 		</>

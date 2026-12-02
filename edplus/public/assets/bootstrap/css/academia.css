@@ -820,37 +820,6 @@ html[data-theme="dark"] .site-public .header-cta:hover,
   font-weight: 400;
   text-shadow: 0 2px 14px rgba(var(--ap-ink-deep-rgb), 0.65);
 }
-.site-public .ap-chip {
-  position: absolute;
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  background: rgba(255, 255, 255, 0.94);
-  color: var(--ap-ink);
-  border-radius: 18px;
-  padding: 14px 18px;
-  box-shadow: 0 24px 50px rgba(var(--ap-ink-deep-rgb), 0.3);
-  max-width: 280px;
-  backdrop-filter: blur(8px);
-  z-index: 2;
-}
-.site-public .ap-chip-icon {
-  flex: 0 0 auto;
-  width: 42px;
-  height: 42px;
-  border-radius: 14px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.site-public .ap-chip strong {
-  display: block;
-  font-size: 14px;
-}
-.site-public .ap-chip small {
-  font-size: 12px;
-  color: #3C5A62;
-}
 .site-public .ap-hero-steps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2694,10 +2663,6 @@ html[data-theme="dark"] .site-public a.ap-talk:focus {
 }
 
 /* ---------- Lead / Pedir proposta ---------- */
-.site-public .ap-lead {
-  background: var(--ap-mist);
-  padding: 130px 0;
-}
 .site-public .ap-lead-grid {
   display: flex;
   flex-wrap: wrap;
@@ -2921,7 +2886,6 @@ html { scroll-behavior: smooth; }
 }
 
 @media (max-width: 1199.98px) {
-  .site-public .ap-chip { display: none; }
   .site-public .ap-hero {
     height: auto;
     min-height: 0;
@@ -3005,7 +2969,6 @@ html { scroll-behavior: smooth; }
   .site-public .ap-page-hero .container { padding-top: 120px; padding-bottom: 36px; }
   .site-public .ap-page-hero h1 { font-size: 34px; }
   .site-public .ap-page-hero p { font-size: 16px; }
-  .site-public .ap-lead { padding: 64px 0; }
   .site-public .ap-lead-card { padding: 22px; }
   .site-public .ap-lead-fields { grid-template-columns: 1fr; }
   .site-public .ap-intro,

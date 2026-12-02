@@ -10,6 +10,9 @@ export default async function CompanyRequestsPage() {
 	const rows = await db
 		.select({
 			id: companyRequests.id,
+			kind: companyRequests.kind,
+			programme: companyRequests.programme,
+			origin: companyRequests.origin,
 			companyName: companyRequests.companyName,
 			contactName: companyRequests.contactName,
 			jobTitle: companyRequests.jobTitle,
@@ -32,8 +35,8 @@ export default async function CompanyRequestsPage() {
 	return (
 		<div>
 			<PageHeader
-				title="Pedidos de empresas"
-				description="Pedidos de formação à medida enviados na página Parceiros."
+				title="Pedidos"
+				description="Propostas, conversas com consultor, brochuras, catálogo, avisos de edição e pedidos de inscrição enviados pelo site."
 			/>
 			<CompanyRequestsTable requests={rows} />
 		</div>

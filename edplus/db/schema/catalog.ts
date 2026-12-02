@@ -15,9 +15,11 @@ import {
 } from "drizzle-orm/pg-core";
 import { user } from "./auth";
 import type {
+	AudienceLevel,
 	CourseModality,
 	CourseStatus,
 	Localized,
+	OfferType,
 	SkillLevel,
 } from "./types";
 
@@ -37,6 +39,8 @@ export const courseModalityEnum = pgEnum("course_modality", [
 	"in_person",
 	"online",
 ]);
+
+export const offerTypeEnum = pgEnum("offer_type", ["executive", "technical"]);
 
 export const categories = pgTable("categories", {
 	id: uuid("id").defaultRandom().primaryKey(),
@@ -122,6 +126,10 @@ export const courses = pgTable("courses", {
 		.notNull()
 		.default("beginner"),
 	language: varchar("language", { length: 8 }).notNull().default("pt"),
+	// Programa executivo ou formação técnica: decide a ficha e a acção principal.
+	offerType: offerTypeEnum("offer_type").$type<OfferType>().notNull().default("technical"),
+	// Níveis de responsabilidade a que se dirige (decidir, gerir, executar).
+	audienceLevels: jsonb("audience_levels").$type<AudienceLevel[]>().notNull().default([]),
 	isFree: boolean("is_free").notNull().default(false),
 	isFeatured: boolean("is_featured").notNull().default(false),
 	status: courseStatusEnum("status")
