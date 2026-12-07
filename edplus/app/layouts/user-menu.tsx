@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useI18n } from "@/app/i18n/I18nProvider";
 import { authClient } from "@/lib/auth-client";
+import { hasBackofficeAccess } from "@/lib/permissions";
 
 export default function UserMenu() {
 	const { t } = useI18n();
@@ -13,12 +14,10 @@ export default function UserMenu() {
 	const user = session?.user;
 	const role = (user as { role?: string } | undefined)?.role;
 
-	const area =
-		role === "admin"
-			? { href: "/backoffice", label: t("nav.adminArea") }
-			: role === "instructor"
-				? { href: "/aluno", label: t("nav.instructorArea") }
-				: { href: "/aluno", label: t("nav.studentArea") };
+	// Quem tem um perfil com acesso ao backoffice segue para lá; os restantes, para a área do aluno.
+	const area = hasBackofficeAccess(role)
+		? { href: "/backoffice", label: t("nav.adminArea") }
+		: { href: "/aluno", label: t("nav.studentArea") };
 
 	useEffect(() => {
 		const onPointerDown = (event: MouseEvent) => {

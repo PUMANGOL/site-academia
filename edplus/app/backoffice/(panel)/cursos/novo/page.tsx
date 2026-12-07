@@ -1,31 +1,30 @@
-import CourseForm from "@/app/backoffice/components/course-form";
-import PageHeader from "@/app/backoffice/components/page-header";
-import {
-	getCategoryOptions,
-	getInstructorOptions,
-} from "@/db/queries/admin";
+import ProgrammeForm from "@/app/backoffice/components/programas/programme-form";
+import { PageHeader } from "@/app/backoffice/components/ui";
+import { getInstructorOptions } from "@/db/queries/admin";
+import { getCategoriesWithCounts } from "@/db/queries/backoffice/courses";
+import { requirePermission } from "@/lib/admin-auth";
 
 export const dynamic = "force-dynamic";
 
-export default async function NewCoursePage() {
-	const [instructors, categories] = await Promise.all([
-		getInstructorOptions(),
-		getCategoryOptions(),
-	]);
+export const metadata = { title: "Novo programa" };
+
+export default async function NewProgrammePage() {
+	await requirePermission("courses.manage");
+	const [instructors, categories] = await Promise.all([getInstructorOptions(), getCategoriesWithCounts()]);
 
 	return (
 		<div>
 			<PageHeader
-				title="Novo curso"
-				description="Adicionar formação ao catálogo"
+				title="Novo programa"
+				description="Fica em rascunho até o publicar: só então aparece no catálogo do site."
+				breadcrumbs={[{ label: "Programas", href: "/backoffice/cursos" }, { label: "Novo programa" }]}
 			/>
-			<CourseForm
+			<ProgrammeForm
 				mode="create"
-				instructors={instructors.map((i) => ({ id: i.id, label: i.name }))}
-				categories={categories.map((c) => ({
-					id: c.id,
-					label: c.name.pt,
-				}))}
+				instructors={instructors.map((instructor) => ({ id: instructor.id, label: instructor.name }))}
+				categories={categories
+					.filter((category) => category.isActive)
+					.map((category) => ({ id: category.id, label: category.name.pt }))}
 			/>
 		</div>
 	);

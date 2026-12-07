@@ -3,7 +3,8 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { desc } from "drizzle-orm";
 import { db } from "@/db";
 import { media } from "@/db/schema";
-import { getAdminSession } from "@/lib/admin-auth";
+import { NOT_AUTHORISED_MESSAGE, getPermittedSession } from "@/lib/admin-auth";
+import { logAudit } from "@/lib/audit";
 import {
 	MEDIA_MAX_BYTES,
 	MEDIA_TYPES,
@@ -14,10 +15,13 @@ import {
 } from "@/lib/media";
 
 // O upload usa um route handler e não uma server action: as actions têm limite de 1 MB no corpo.
+// Permissões: listar a biblioteca exige content.view; carregar ficheiros exige content.manage.
+
+const unauthorised = () => Response.json({ error: NOT_AUTHORISED_MESSAGE }, { status: 401 });
 
 export async function GET() {
-	const session = await getAdminSession();
-	if (!session) return Response.json({ error: "Não autorizado." }, { status: 401 });
+	const session = await getPermittedSession("content.view");
+	if (!session) return unauthorised();
 
 	const rows = await db
 		.select()
@@ -37,8 +41,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-	const session = await getAdminSession();
-	if (!session) return Response.json({ error: "Não autorizado." }, { status: 401 });
+	const session = await getPermittedSession("content.manage");
+	if (!session) return unauthorised();
 
 	let form: FormData;
 	try {
@@ -78,17 +82,28 @@ export async function POST(request: Request) {
 
 	const fileName = `${randomUUID()}.${ext}`;
 	const alt = String(form.get("alt") ?? "").trim().slice(0, 255);
+	const originalName = file.name.slice(0, 255) || fileName;
 
 	try {
 		await mkdir(UPLOAD_DIR, { recursive: true });
 		await writeFile(mediaPath(fileName), bytes);
-		await db.insert(media).values({
-			fileName,
-			originalName: file.name.slice(0, 255) || fileName,
-			mimeType: file.type,
-			size: file.size,
-			alt,
-			uploadedBy: session.user.id,
+		const [created] = await db
+			.insert(media)
+			.values({
+				fileName,
+				originalName,
+				mimeType: file.type,
+				size: file.size,
+				alt,
+				uploadedBy: session.user.id,
+			})
+			.returning({ id: media.id });
+		await logAudit(session, {
+			action: "media.upload",
+			entityType: "media",
+			entityId: created.id,
+			summary: `Carregou o ficheiro "${originalName}".`,
+			metadata: { fileName, mimeType: file.type, size: file.size },
 		});
 	} catch (error) {
 		console.error("media upload:", error);

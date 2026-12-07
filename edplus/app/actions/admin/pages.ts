@@ -5,35 +5,36 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { pageVersions, pages, user } from "@/db/schema";
 import type { PageBlock } from "@/db/schema";
-import { getAdminSession } from "@/lib/admin-auth";
-import { reportDbError } from "@/lib/content";
-import { editablePages, isEditablePage, sanitizeBlocks } from "@/lib/page-blocks";
+import { assertPermission } from "@/lib/admin-auth";
+import { logAudit } from "@/lib/audit";
+import { editablePages, isEditablePage, sanitizeBlocks, type EditablePageSlug } from "@/lib/page-blocks";
+import { ActionError, actionFailure, isUuid, quoted } from "./shared";
 
-async function assertAdmin() {
-	const session = await getAdminSession();
-	if (!session) throw new Error("Não autorizado.");
-	return session;
-}
+// Permissões: guardar, publicar e descartar exigem content.manage; consultar o histórico
+// de versões exige content.view. A verificação vem sempre antes da validação dos dados.
 
 const MAX_VERSIONS = 30;
 
-type Result ={ ok: true; publishedAt?: string } | { ok: false; error: string };
+type Result = { ok: true; publishedAt?: string } | { ok: false; error: string };
 
-function clean(blocks: unknown): PageBlock[] | string {
+function assertEditable(slug: unknown): asserts slug is EditablePageSlug {
+	if (typeof slug !== "string" || !isEditablePage(slug)) throw new ActionError("Página desconhecida.");
+}
+
+// Blocos validados; as mensagens do sanitizeBlocks são escritas para o utilizador.
+function clean(blocks: unknown): PageBlock[] {
 	try {
 		return sanitizeBlocks(blocks);
 	} catch (error) {
-		return error instanceof Error ? error.message : "Blocos inválidos.";
+		throw new ActionError(error instanceof Error ? error.message : "Blocos inválidos.");
 	}
 }
 
 export async function savePageDraft(slug: string, blocks: unknown): Promise<Result> {
-	if (!isEditablePage(slug)) return { ok: false, error: "Página desconhecida." };
-	const cleaned = clean(blocks);
-	if (typeof cleaned === "string") return { ok: false, error: cleaned };
-
 	try {
-		const session = await assertAdmin();
+		const session = await assertPermission("content.manage");
+		assertEditable(slug);
+		const cleaned = clean(blocks);
 		await db
 			.insert(pages)
 			.values({
@@ -49,20 +50,16 @@ export async function savePageDraft(slug: string, blocks: unknown): Promise<Resu
 		revalidatePath("/backoffice/paginas");
 		return { ok: true };
 	} catch (error) {
-		return {
-			ok: false,
-			error: reportDbError("savePageDraft", error, "Não foi possível guardar o rascunho."),
-		};
+		return actionFailure("savePageDraft", error, "Não foi possível guardar o rascunho.");
 	}
 }
 
 export async function publishPage(slug: string, blocks: unknown): Promise<Result> {
-	if (!isEditablePage(slug)) return { ok: false, error: "Página desconhecida." };
-	const cleaned = clean(blocks);
-	if (typeof cleaned === "string") return { ok: false, error: cleaned };
-
 	try {
-		const session = await assertAdmin();
+		const session = await assertPermission("content.manage");
+		assertEditable(slug);
+		const cleaned = clean(blocks);
+		const definition = editablePages[slug];
 		const publishedAt = new Date();
 		const values = {
 			draftBlocks: cleaned,
@@ -73,7 +70,7 @@ export async function publishPage(slug: string, blocks: unknown): Promise<Result
 		await db.transaction(async (tx) => {
 			const [page] = await tx
 				.insert(pages)
-				.values({ slug, title: editablePages[slug].title, ...values })
+				.values({ slug, title: definition.title, ...values })
 				.onConflictDoUpdate({ target: pages.slug, set: values })
 				.returning({ id: pages.id });
 
@@ -91,15 +88,24 @@ export async function publishPage(slug: string, blocks: unknown): Promise<Result
 			if (old.length) {
 				await tx.delete(pageVersions).where(inArray(pageVersions.id, old.map((row) => row.id)));
 			}
+
+			await logAudit(
+				session,
+				{
+					action: "page.publish",
+					entityType: "page",
+					entityId: slug,
+					summary: `Publicou a página ${quoted(definition.title)}.`,
+					metadata: { path: definition.path, blocks: cleaned.length },
+				},
+				tx
+			);
 		});
 		revalidatePath("/backoffice/paginas");
-		revalidatePath(editablePages[slug].path);
+		revalidatePath(definition.path);
 		return { ok: true, publishedAt: publishedAt.toISOString() };
 	} catch (error) {
-		return {
-			ok: false,
-			error: reportDbError("publishPage", error, "Não foi possível publicar a página."),
-		};
+		return actionFailure("publishPage", error, "Não foi possível publicar a página.");
 	}
 }
 
@@ -113,10 +119,9 @@ export type PageVersionSummary = {
 export async function listPageVersions(
 	slug: string
 ): Promise<{ ok: true; versions: PageVersionSummary[] } | { ok: false; error: string }> {
-	if (!isEditablePage(slug)) return { ok: false, error: "Página desconhecida." };
-
 	try {
-		await assertAdmin();
+		await assertPermission("content.view");
+		assertEditable(slug);
 		const rows = await db
 			.select({
 				id: pageVersions.id,
@@ -139,32 +144,25 @@ export async function listPageVersions(
 			})),
 		};
 	} catch (error) {
-		return {
-			ok: false,
-			error: reportDbError("listPageVersions", error, "Não foi possível carregar o histórico."),
-		};
+		return actionFailure("listPageVersions", error, "Não foi possível carregar o histórico.");
 	}
 }
 
 export async function getPageVersionBlocks(
 	versionId: string
 ): Promise<{ ok: true; blocks: PageBlock[] } | { ok: false; error: string }> {
-	if (!/^[0-9a-f-]{36}$/i.test(versionId)) return { ok: false, error: "Versão inválida." };
-
 	try {
-		await assertAdmin();
+		await assertPermission("content.view");
+		if (!isUuid(versionId)) throw new ActionError("Versão inválida.");
 		const [row] = await db
 			.select({ blocks: pageVersions.blocks })
 			.from(pageVersions)
 			.where(eq(pageVersions.id, versionId))
 			.limit(1);
-		if (!row) return { ok: false, error: "Versão não encontrada." };
+		if (!row) throw new ActionError("Versão não encontrada.");
 		return { ok: true, blocks: row.blocks };
 	} catch (error) {
-		return {
-			ok: false,
-			error: reportDbError("getPageVersionBlocks", error, "Não foi possível carregar a versão."),
-		};
+		return actionFailure("getPageVersionBlocks", error, "Não foi possível carregar a versão.");
 	}
 }
 
@@ -172,25 +170,31 @@ export async function getPageVersionBlocks(
 export async function discardPageDraft(
 	slug: string
 ): Promise<{ ok: true; blocks: PageBlock[] } | { ok: false; error: string }> {
-	if (!isEditablePage(slug)) return { ok: false, error: "Página desconhecida." };
-
 	try {
-		await assertAdmin();
+		const session = await assertPermission("content.manage");
+		assertEditable(slug);
+		const definition = editablePages[slug];
 		const [page] = await db
 			.select({ publishedBlocks: pages.publishedBlocks })
 			.from(pages)
 			.where(eq(pages.slug, slug))
 			.limit(1);
-		const blocks = page?.publishedBlocks ?? editablePages[slug].defaultBlocks;
+		const blocks = page?.publishedBlocks ?? definition.defaultBlocks;
 		if (page) {
-			await db.update(pages).set({ draftBlocks: blocks }).where(eq(pages.slug, slug));
+			await db
+				.update(pages)
+				.set({ draftBlocks: blocks, updatedBy: session.user.id })
+				.where(eq(pages.slug, slug));
+			await logAudit(session, {
+				action: "page.discard",
+				entityType: "page",
+				entityId: slug,
+				summary: `Descartou o rascunho da página ${quoted(definition.title)}.`,
+			});
 		}
 		revalidatePath("/backoffice/paginas");
 		return { ok: true, blocks };
 	} catch (error) {
-		return {
-			ok: false,
-			error: reportDbError("discardPageDraft", error, "Não foi possível descartar as alterações."),
-		};
+		return actionFailure("discardPageDraft", error, "Não foi possível descartar as alterações.");
 	}
 }

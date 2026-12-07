@@ -12,7 +12,12 @@ export type OfferType = "executive" | "technical";
 export type AudienceLevel = "decide" | "manage" | "execute";
 // Acção de captação que deu origem ao pedido.
 export type LeadKind = "proposal" | "conversation" | "brochure" | "catalogue" | "interest" | "enrolment";
-export type UserRole = "student" | "instructor" | "admin";
+// Resultado comercial de um pedido, registado pelo backoffice.
+export type LeadOutcome = "won" | "lost" | "unqualified";
+// Tipo de registo na cronologia de um pedido (request_events.type).
+export type RequestEventType = "status" | "assigned" | "note" | "outcome";
+// Os perfis de acesso estão definidos em lib/roles.ts (fonte única).
+export type { UserRole } from "../../lib/roles";
 export type ContentStatus = "draft" | "published" | "archived";
 
 // Documento do editor Tiptap (formato JSON do ProseMirror).

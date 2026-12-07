@@ -1,9 +1,14 @@
-import Link from "next/link";
+import type { ReactNode } from "react";
+import { KpiCard, type KpiDelta, type KpiTone } from "./ui/kpi";
+import type { ValueFormat } from "./ui/format";
 
-export type StatTone = "blue" | "orange" | "green" | "yellow" | "teal";
+// Tons antigos (os nomes não correspondem às cores: "orange" é o verde da marca,
+// "yellow" o cinzento). Mantidos para os ecrãs existentes.
+export type StatTone = KpiTone;
 
-const numberFormat = new Intl.NumberFormat("pt-PT");
-
+// Indicador dos ecrãs existentes. Os ecrãs novos usam KpiCard/KpiGrid do kit, que
+// acrescentam a variação com direcção e a linha miniatura; aqui `trend` continua a
+// ser texto livre, mostrado como nota positiva.
 export default function StatCard({
 	label,
 	value,
@@ -12,41 +17,40 @@ export default function StatCard({
 	hint,
 	trend,
 	href,
+	format,
+	delta,
+	sparkline,
 }: {
 	label: string;
-	value: number;
+	value: number | string;
 	icon: string;
 	tone?: StatTone;
-	hint?: React.ReactNode;
+	hint?: ReactNode;
 	trend?: string;
 	href?: string;
+	format?: ValueFormat;
+	delta?: KpiDelta | null;
+	sparkline?: readonly number[];
 }) {
-	const className = `admin-stat-card admin-stat-tone-${tone}`;
-	const content = (
-		<>
-			<div className="admin-stat-head">
-				<p className="admin-stat-label">{label}</p>
-				<span className="admin-stat-icon" aria-hidden>
-					<i className={`ph ${icon}`} />
-				</span>
-			</div>
-			<p className="admin-stat-value">{numberFormat.format(value)}</p>
-			{hint || trend ? (
-				<div className="admin-stat-meta">
-					{trend ? <span className="admin-stat-trend">{trend}</span> : null}
-					{hint ? <span className="admin-stat-hint">{hint}</span> : null}
-				</div>
-			) : null}
-		</>
+	return (
+		<KpiCard
+			label={label}
+			value={value}
+			format={format}
+			icon={icon}
+			tone={tone}
+			href={href}
+			delta={delta}
+			sparkline={sparkline}
+			hint={
+				trend || hint ? (
+					<>
+						{trend ? <span className="admin-stat-trend">{trend}</span> : null}
+						{trend && hint ? " " : null}
+						{hint}
+					</>
+				) : undefined
+			}
+		/>
 	);
-
-	if (href) {
-		return (
-			<Link href={href} className={className}>
-				{content}
-			</Link>
-		);
-	}
-
-	return <div className={className}>{content}</div>;
 }

@@ -1,18 +1,26 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { courseCategories, courseInstructors, courses } from "@/db/schema";
+import { courseCategories, courseInstructors, courses, enrollments, orderItems } from "@/db/schema";
 import type { AudienceLevel, CourseModality, CourseStatus, OfferType, SkillLevel } from "@/db/schema";
+import { assertPermission } from "@/lib/admin-auth";
+import { logAudit } from "@/lib/audit";
+import { SLUG_PATTERN } from "@/lib/content";
 import { isAudienceLevel, isOfferType, sortLevels } from "@/lib/programme-meta";
-import { getAdminSession } from "@/lib/admin-auth";
-
-async function assertAdmin() {
-	const session = await getAdminSession();
-	if (!session) throw new Error("Não autorizado.");
-	return session;
-}
+import {
+	ActionError,
+	actionFailure,
+	fail,
+	isForeignKeyViolation,
+	isRecord,
+	isUniqueViolation,
+	isUuid,
+	quoted,
+	type ActionResult,
+	type Tx,
+} from "./shared";
 
 export type CourseFormInput = {
 	slug: string;
@@ -25,6 +33,7 @@ export type CourseFormInput = {
 	objectivesPt: string;
 	objectivesEn: string;
 	imageUrl: string;
+	// Preço em kwanzas, com ponto ou vírgula decimal e no máximo 2 casas ("" = 0).
 	price: string;
 	skillLevel: SkillLevel;
 	offerType: OfferType;
@@ -32,6 +41,7 @@ export type CourseFormInput = {
 	status: CourseStatus;
 	instructorIds: string[];
 	modality: CourseModality;
+	// Duração em horas: maior que zero, ou null (por definir).
 	durationHours: number | null;
 	startDate: string | null;
 	endDate: string | null;
@@ -41,92 +51,129 @@ export type CourseFormInput = {
 	seats: number | null;
 };
 
-function invalidSeatsMessage(seats: number | null) {
-	if (seats === null) return null;
-	if (!Number.isInteger(seats) || seats < 0) {
-		return "Indique um número inteiro de vagas, ou deixe o campo em branco.";
-	}
-	return null;
-}
-
+const STATUSES: CourseStatus[] = ["draft", "published", "archived"];
+const SKILL_LEVELS: SkillLevel[] = ["beginner", "intermediate", "advanced"];
+const MODALITIES: CourseModality[] = ["in_person", "online"];
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+// numeric(12,2): até 10 algarismos inteiros e 2 decimais.
+const PRICE_PATTERN = /^\d{1,10}(\.\d{1,2})?$/;
 
-function validateInput(input: CourseFormInput) {
-	const seatsError = invalidSeatsMessage(input.seats);
-	if (seatsError) return seatsError;
-	if (
-		input.durationHours !== null &&
-		(!Number.isFinite(input.durationHours) || input.durationHours <= 0)
-	) {
-		return "Indique uma duração válida em horas, ou deixe o campo em branco.";
-	}
-	for (const value of [input.startDate, input.endDate]) {
-		if (value !== null && !DATE_PATTERN.test(value)) {
-			return "Indique datas válidas.";
-		}
-	}
-	if (input.startDate && input.endDate && input.endDate < input.startDate) {
-		return "A data de fim não pode ser anterior à data de início.";
-	}
-	if (input.modality !== "in_person" && input.modality !== "online") {
-		return "Modalidade inválida.";
-	}
-	if (!isOfferType(input.offerType)) return "Tipo de oferta inválido.";
-	if (!Array.isArray(input.audienceLevels) || !input.audienceLevels.every(isAudienceLevel)) {
-		return "Nível de responsabilidade inválido.";
-	}
-	return null;
+const DUPLICATE_SLUG = "Já existe um programa com este slug.";
+
+const statusLabels: Record<CourseStatus, string> = {
+	draft: "Rascunho",
+	published: "Publicado",
+	archived: "Arquivado",
+};
+
+const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+
+function uuidList(value: unknown, message: string, field: string): string[] {
+	if (value === undefined || value === null) return [];
+	if (!Array.isArray(value) || !value.every(isUuid)) throw new ActionError(message, field);
+	return [...new Set(value)];
 }
 
-function toCourseValues(input: CourseFormInput, existingPublishedAt?: Date | null) {
+// Valida os dados do formulário e devolve os valores prontos a gravar.
+// Lança ActionError com o campo em causa.
+function parseInput(input: unknown) {
+	if (!isRecord(input)) throw new ActionError("Dados inválidos.");
+
+	const slug = text(input.slug);
+	if (!SLUG_PATTERN.test(slug) || slug.length > 180) {
+		throw new ActionError("O slug só pode ter letras minúsculas, números e hífens.", "slug");
+	}
+	const titlePt = text(input.titlePt);
+	if (!titlePt) throw new ActionError("Indique o título em português.", "titlePt");
+
+	const priceRaw = text(input.price).replace(/\s/g, "").replace(",", ".");
+	if (priceRaw && !PRICE_PATTERN.test(priceRaw)) {
+		throw new ActionError(
+			"Indique um preço válido: zero ou mais, com duas casas decimais no máximo (ex.: 150000 ou 150000,50).",
+			"price"
+		);
+	}
+
+	const seats = input.seats ?? null;
+	if (seats !== null && (typeof seats !== "number" || !Number.isInteger(seats) || seats < 0)) {
+		throw new ActionError("Indique um número inteiro de vagas, ou deixe o campo em branco.", "seats");
+	}
+
+	const durationHours = input.durationHours ?? null;
+	if (
+		durationHours !== null &&
+		(typeof durationHours !== "number" || !Number.isFinite(durationHours) || durationHours <= 0 || durationHours > 10000)
+	) {
+		throw new ActionError(
+			"Indique uma duração em horas maior que zero, ou deixe o campo em branco.",
+			"durationHours"
+		);
+	}
+
+	const startDate = text(input.startDate) || null;
+	const endDate = text(input.endDate) || null;
+	if (startDate !== null && !DATE_PATTERN.test(startDate)) throw new ActionError("Indique datas válidas.", "startDate");
+	if (endDate !== null && !DATE_PATTERN.test(endDate)) throw new ActionError("Indique datas válidas.", "endDate");
+	if (startDate && endDate && endDate < startDate) {
+		throw new ActionError("A data de fim não pode ser anterior à data de início.", "endDate");
+	}
+
+	const modality = input.modality as CourseModality;
+	if (!MODALITIES.includes(modality)) throw new ActionError("Modalidade inválida.", "modality");
+	const offerType = input.offerType;
+	if (!isOfferType(offerType)) throw new ActionError("Tipo de oferta inválido.", "offerType");
+	const audienceLevels = input.audienceLevels ?? [];
+	if (!Array.isArray(audienceLevels) || !audienceLevels.every(isAudienceLevel)) {
+		throw new ActionError("Nível de responsabilidade inválido.", "audienceLevels");
+	}
+	const status = input.status as CourseStatus;
+	if (!STATUSES.includes(status)) throw new ActionError("Estado inválido.", "status");
+	const skillLevel = input.skillLevel as SkillLevel;
+	if (!SKILL_LEVELS.includes(skillLevel)) throw new ActionError("Nível inválido.", "skillLevel");
+
+	const instructorIds = uuidList(input.instructorIds, "Formador inválido.", "instructorIds");
+	const categoryIds = uuidList(input.categoryIds, "Categoria inválida.", "categoryIds");
+
 	return {
-		slug: input.slug.trim(),
-		title: { pt: input.titlePt.trim(), en: input.titleEn.trim() },
-		excerpt: { pt: input.excerptPt.trim(), en: input.excerptEn.trim() },
-		description: {
-			pt: input.descriptionPt.trim(),
-			en: input.descriptionEn.trim(),
+		status,
+		instructorIds,
+		categoryIds,
+		values: {
+			slug,
+			title: { pt: titlePt, en: text(input.titleEn) },
+			excerpt: { pt: text(input.excerptPt), en: text(input.excerptEn) },
+			description: { pt: text(input.descriptionPt), en: text(input.descriptionEn) },
+			objectives: { pt: text(input.objectivesPt), en: text(input.objectivesEn) },
+			imageUrl: text(input.imageUrl),
+			price: priceRaw || "0",
+			skillLevel,
+			offerType,
+			// Guardados sempre por ordem decidir, gerir, executar (e sem repetidos).
+			audienceLevels: sortLevels(audienceLevels),
+			status,
+			instructorId: instructorIds[0] ?? null,
+			modality,
+			durationMinutes: durationHours === null ? null : Math.round(durationHours * 60),
+			startDate,
+			endDate,
+			isFeatured: input.isFeatured === true,
+			isFree: input.isFree === true,
+			seats,
 		},
-		objectives: {
-			pt: input.objectivesPt.trim(),
-			en: input.objectivesEn.trim(),
-		},
-		imageUrl: input.imageUrl.trim(),
-		price: input.price || "0",
-		skillLevel: input.skillLevel,
-		offerType: input.offerType,
-		// Guardados sempre por ordem decidir, gerir, executar (e sem repetidos).
-		audienceLevels: sortLevels(input.audienceLevels),
-		status: input.status,
-		instructorId: input.instructorIds[0] ?? null,
-		modality: input.modality,
-		durationMinutes:
-			input.durationHours === null ? null : Math.round(input.durationHours * 60),
-		startDate: input.startDate,
-		endDate: input.endDate,
-		isFeatured: input.isFeatured ?? false,
-		isFree: input.isFree ?? false,
-		seats: input.seats,
-		publishedAt:
-			input.status === "published"
-				? (existingPublishedAt ?? new Date())
-				: null,
 	};
 }
 
-async function syncCategories(courseId: string, categoryIds: string[]) {
-	await db.delete(courseCategories).where(eq(courseCategories.courseId, courseId));
+async function syncCategories(tx: Tx, courseId: string, categoryIds: string[]) {
+	await tx.delete(courseCategories).where(eq(courseCategories.courseId, courseId));
 	if (categoryIds.length) {
-		await db.insert(courseCategories).values(
-			categoryIds.map((categoryId) => ({ courseId, categoryId }))
-		);
+		await tx.insert(courseCategories).values(categoryIds.map((categoryId) => ({ courseId, categoryId })));
 	}
 }
 
-async function syncInstructors(courseId: string, instructorIds: string[]) {
-	await db.delete(courseInstructors).where(eq(courseInstructors.courseId, courseId));
+async function syncInstructors(tx: Tx, courseId: string, instructorIds: string[]) {
+	await tx.delete(courseInstructors).where(eq(courseInstructors.courseId, courseId));
 	if (instructorIds.length) {
-		await db.insert(courseInstructors).values(
+		await tx.insert(courseInstructors).values(
 			instructorIds.map((instructorId, sortOrder) => ({
 				courseId,
 				instructorId,
@@ -136,91 +183,202 @@ async function syncInstructors(courseId: string, instructorIds: string[]) {
 	}
 }
 
-function revalidateCatalog() {
+function revalidateCatalog(id?: string) {
 	revalidatePath("/");
 	revalidatePath("/courses", "layout");
+	revalidatePath("/catalogo");
 	revalidatePath("/calendario");
 	revalidatePath("/backoffice/cursos");
+	revalidatePath("/backoffice/edicoes");
+	if (id) revalidatePath(`/backoffice/cursos/${id}`, "layout");
 }
 
-export async function createCourse(input: CourseFormInput) {
+// Erros de gravação com causa conhecida: slug repetido, ou uma categoria / um formador
+// que entretanto foi eliminado.
+function knownWriteFailure(error: unknown) {
+	if (isUniqueViolation(error)) return fail(DUPLICATE_SLUG, "slug");
+	if (isForeignKeyViolation(error)) {
+		return fail("Uma das categorias ou um dos formadores escolhidos já não existe. Actualize a página e tente de novo.");
+	}
+	return null;
+}
+
+export async function createCourse(input: CourseFormInput): Promise<ActionResult<{ id: string }>> {
 	try {
-		await assertAdmin();
-		const validationError = validateInput(input);
-		if (validationError) {
-			return { ok: false as const, error: validationError };
-		}
+		const session = await assertPermission("courses.manage");
+		const { values, status, categoryIds, instructorIds } = parseInput(input);
 
-		const [created] = await db
-			.insert(courses)
-			.values(toCourseValues(input))
-			.returning();
-
-		await syncCategories(created.id, input.categoryIds);
-		await syncInstructors(created.id, input.instructorIds);
+		// Programa, categorias e formadores gravam-se juntos ou não se grava nada.
+		const created = await db.transaction(async (tx) => {
+			const [row] = await tx
+				.insert(courses)
+				.values({ ...values, publishedAt: status === "published" ? new Date() : null })
+				.returning({ id: courses.id });
+			await syncCategories(tx, row.id, categoryIds);
+			await syncInstructors(tx, row.id, instructorIds);
+			await logAudit(
+				session,
+				{
+					action: "course.create",
+					entityType: "course",
+					entityId: row.id,
+					summary: `Criou o programa ${quoted(values.title.pt)} (${statusLabels[status].toLowerCase()}).`,
+					metadata: { slug: values.slug, status },
+				},
+				tx
+			);
+			return row;
+		});
 		revalidateCatalog();
-		return { ok: true as const, id: created.id };
+		return { ok: true, id: created.id };
 	} catch (error) {
-		console.error("createCourse:", error);
-		return { ok: false as const, error: "Não foi possível criar o curso." };
+		return knownWriteFailure(error) ?? actionFailure("createCourse", error, "Não foi possível criar o programa.");
 	}
 }
 
-export async function updateCourse(id: string, input: CourseFormInput) {
+export async function updateCourse(id: string, input: CourseFormInput): Promise<ActionResult> {
 	try {
-		await assertAdmin();
-		const validationError = validateInput(input);
-		if (validationError) {
-			return { ok: false as const, error: validationError };
+		const session = await assertPermission("courses.manage");
+		if (!isUuid(id)) throw new ActionError("Programa inválido.");
+		const { values, status, categoryIds, instructorIds } = parseInput(input);
+
+		await db.transaction(async (tx) => {
+			const [existing] = await tx
+				.select({ status: courses.status, publishedAt: courses.publishedAt })
+				.from(courses)
+				.where(eq(courses.id, id))
+				.for("update")
+				.limit(1);
+			if (!existing) throw new ActionError("Programa não encontrado.");
+
+			await tx
+				.update(courses)
+				.set({
+					...values,
+					// A data de publicação é a da primeira vez e não muda nas edições.
+					publishedAt: existing.publishedAt ?? (status === "published" ? new Date() : null),
+				})
+				.where(eq(courses.id, id));
+			await syncCategories(tx, id, categoryIds);
+			await syncInstructors(tx, id, instructorIds);
+			await logAudit(
+				session,
+				{
+					action: "course.update",
+					entityType: "course",
+					entityId: id,
+					summary:
+						existing.status === status
+							? `Editou o programa ${quoted(values.title.pt)}.`
+							: `Editou o programa ${quoted(values.title.pt)} e passou-o de ${quoted(statusLabels[existing.status])} para ${quoted(statusLabels[status])}.`,
+					metadata: { slug: values.slug, statusFrom: existing.status, statusTo: status },
+				},
+				tx
+			);
+		});
+		revalidateCatalog(id);
+		return { ok: true };
+	} catch (error) {
+		return knownWriteFailure(error) ?? actionFailure("updateCourse", error, "Não foi possível actualizar o programa.");
+	}
+}
+
+// Elimina um programa. Recusa quando há encomendas (a base de dados não deixa) ou
+// inscrições (apagá-las em silêncio seria perder o histórico dos formandos).
+export async function deleteCourse(id: string): Promise<ActionResult> {
+	try {
+		const session = await assertPermission("courses.manage");
+		if (!isUuid(id)) throw new ActionError("Programa inválido.");
+
+		await db.transaction(async (tx) => {
+			const [course] = await tx
+				.select({ title: courses.title, slug: courses.slug })
+				.from(courses)
+				.where(eq(courses.id, id))
+				.for("update")
+				.limit(1);
+			if (!course) throw new ActionError("Programa não encontrado.");
+
+			const [orders] = await tx.select({ total: count() }).from(orderItems).where(eq(orderItems.courseId, id));
+			if (orders.total > 0) {
+				throw new ActionError(
+					`Não é possível eliminar ${quoted(course.title.pt)}: tem encomendas associadas. Arquive o programa em vez de o eliminar.`
+				);
+			}
+			const [enrolled] = await tx.select({ total: count() }).from(enrollments).where(eq(enrollments.courseId, id));
+			if (enrolled.total > 0) {
+				throw new ActionError(
+					enrolled.total === 1
+						? `Não é possível eliminar ${quoted(course.title.pt)}: tem 1 inscrição. Arquive o programa em vez de o eliminar.`
+						: `Não é possível eliminar ${quoted(course.title.pt)}: tem ${enrolled.total} inscrições. Arquive o programa em vez de o eliminar.`
+				);
+			}
+
+			await tx.delete(courses).where(eq(courses.id, id));
+			await logAudit(
+				session,
+				{
+					action: "course.delete",
+					entityType: "course",
+					entityId: id,
+					summary: `Eliminou o programa ${quoted(course.title.pt)}.`,
+					metadata: { slug: course.slug },
+				},
+				tx
+			);
+		});
+		revalidateCatalog(id);
+		return { ok: true };
+	} catch (error) {
+		if (isForeignKeyViolation(error)) {
+			return fail(
+				"Não é possível eliminar este programa porque há registos associados (encomendas). Arquive-o em vez de o eliminar."
+			);
 		}
-
-		const [existing] = await db
-			.select({ publishedAt: courses.publishedAt })
-			.from(courses)
-			.where(eq(courses.id, id))
-			.limit(1);
-		await db
-			.update(courses)
-			.set(toCourseValues(input, existing?.publishedAt))
-			.where(eq(courses.id, id));
-		await syncCategories(id, input.categoryIds);
-		await syncInstructors(id, input.instructorIds);
-		revalidateCatalog();
-		revalidatePath(`/backoffice/cursos/${id}`);
-		revalidatePath(`/backoffice/cursos/${id}/inscritos`);
-		return { ok: true as const };
-	} catch (error) {
-		console.error("updateCourse:", error);
-		return { ok: false as const, error: "Não foi possível actualizar o curso." };
+		return actionFailure("deleteCourse", error, "Não foi possível eliminar o programa.");
 	}
 }
 
-export async function deleteCourse(id: string) {
+// Publica, arquiva ou devolve a rascunho. A data de publicação fica com a da primeira
+// publicação: voltar a publicar não faz o programa subir na ordenação do site.
+export async function updateCourseStatus(id: string, status: CourseStatus): Promise<ActionResult> {
 	try {
-		await assertAdmin();
-		await db.delete(courses).where(eq(courses.id, id));
-		revalidatePath("/backoffice/cursos");
-		return { ok: true as const };
-	} catch (error) {
-		console.error("deleteCourse:", error);
-		return { ok: false as const, error: "Não foi possível eliminar o curso." };
-	}
-}
+		const session = await assertPermission("courses.manage");
+		if (!isUuid(id)) throw new ActionError("Programa inválido.");
+		if (!STATUSES.includes(status)) throw new ActionError("Estado inválido.", "status");
 
-export async function updateCourseStatus(id: string, status: CourseStatus) {
-	try {
-		await assertAdmin();
-		await db
-			.update(courses)
-			.set({
-				status,
-				publishedAt: status === "published" ? new Date() : null,
-			})
-			.where(eq(courses.id, id));
-		revalidatePath("/backoffice/cursos");
-		return { ok: true as const };
+		await db.transaction(async (tx) => {
+			const [existing] = await tx
+				.select({ title: courses.title, status: courses.status, publishedAt: courses.publishedAt })
+				.from(courses)
+				.where(eq(courses.id, id))
+				.for("update")
+				.limit(1);
+			if (!existing) throw new ActionError("Programa não encontrado.");
+			if (existing.status === status) return;
+
+			await tx
+				.update(courses)
+				.set({
+					status,
+					publishedAt: existing.publishedAt ?? (status === "published" ? new Date() : null),
+				})
+				.where(eq(courses.id, id));
+			await logAudit(
+				session,
+				{
+					action: "course.status",
+					entityType: "course",
+					entityId: id,
+					summary: `Passou o programa ${quoted(existing.title.pt)} de ${quoted(statusLabels[existing.status])} para ${quoted(statusLabels[status])}.`,
+					metadata: { from: existing.status, to: status },
+				},
+				tx
+			);
+		});
+		revalidateCatalog(id);
+		return { ok: true };
 	} catch (error) {
-		console.error("updateCourseStatus:", error);
-		return { ok: false as const, error: "Não foi possível alterar o estado." };
+		return actionFailure("updateCourseStatus", error, "Não foi possível alterar o estado do programa.");
 	}
 }

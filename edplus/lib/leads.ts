@@ -1,4 +1,4 @@
-import type { LeadKind } from "@/db/schema/types";
+import type { LeadKind, LeadOutcome } from "@/db/schema/types";
 
 // As seis acções de captação do site. Cada pedido guarda a acção que lhe deu
 // origem, o programa ou tema e a página de onde partiu.
@@ -33,6 +33,19 @@ export const leadKindClass: Record<LeadKind, string> = {
 	catalogue: "Interesse geral",
 	interest: "Lista de espera",
 	enrolment: "Inscrição por confirmar",
+};
+
+// Resultado comercial de um pedido, registado pelo backoffice ao tratá-lo.
+export const LEAD_OUTCOMES: LeadOutcome[] = ["won", "lost", "unqualified"];
+
+export function isLeadOutcome(value: unknown): value is LeadOutcome {
+	return LEAD_OUTCOMES.includes(value as LeadOutcome);
+}
+
+export const leadOutcomeLabels: Record<LeadOutcome, string> = {
+	won: "Ganho",
+	lost: "Perdido",
+	unqualified: "Não qualificado",
 };
 
 // Número de formandos pedido na proposta (valor guardado -> intervalo).

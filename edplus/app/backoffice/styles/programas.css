@@ -1,0 +1,499 @@
+/* Backoffice — estilos próprios do módulo "programas" (programas, edições e categorias).
+   Só tokens --bo-* (definidos em ../backoffice.css) e classes com o prefixo .bo-programas-. */
+
+/* ---- Lista de programas ---- */
+
+/* Vagas e ocupação numa célula: texto por cima, barra por baixo. */
+.admin-shell .admin-table .bo-programas-seats {
+	min-width: 10.5rem;
+	max-width: 16rem;
+}
+
+/* A tabela tem muitas colunas: células um pouco mais juntas e um título que pode encolher
+   mais do que o habitual, para caber num ecrã de 1440 px sem deslocamento horizontal. */
+.admin-shell .bo-programas-list .admin-table th,
+.admin-shell .bo-programas-list .admin-table td {
+	padding-right: var(--bo-space-3);
+	padding-left: var(--bo-space-3);
+}
+
+.admin-shell .bo-programas-list .admin-table th:first-child,
+.admin-shell .bo-programas-list .admin-table td:first-child {
+	padding-left: var(--bo-space-4);
+}
+
+.admin-shell .bo-programas-list .admin-table th:last-child,
+.admin-shell .bo-programas-list .admin-table td:last-child {
+	padding-right: var(--bo-space-4);
+}
+
+.admin-shell .admin-table .bo-programas-col-title {
+	min-width: 12.5rem;
+}
+
+.admin-shell .bo-programas-seats .bo-progress-head > span {
+	white-space: nowrap;
+}
+
+.admin-shell .bo-programas-seats-text {
+	display: block;
+}
+
+/* Resumo da linha (estado, edição, vagas) que só aparece no telemóvel, por baixo do título. */
+.admin-shell .bo-cell-sub.bo-programas-narrow {
+	display: none;
+}
+
+@media (max-width: 767.98px) {
+	.admin-shell .bo-cell-sub.bo-programas-narrow {
+		display: block;
+		margin-top: var(--bo-space-1);
+		color: var(--bo-text);
+	}
+}
+
+.admin-shell .admin-table .bo-programas-col-area {
+	min-width: 9rem;
+	max-width: 15rem;
+}
+
+.admin-shell .admin-table .bo-programas-col-progress {
+	min-width: 9rem;
+}
+
+.admin-shell .bo-programas-progress {
+	max-width: 12rem;
+}
+
+/* Acções de uma linha (menu, botões) e a resposta da acção por baixo.
+   position: relative prende aqui as mensagens só para leitores de ecrã (.sr-only, que são
+   absolutas): sem isto, numa tabela que se desloca para o lado elas escapavam ao recorte
+   e faziam a página inteira deslocar-se na horizontal no telemóvel. */
+.admin-shell .bo-programas-actions {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: var(--bo-space-1);
+}
+
+.admin-shell .bo-programas-actions-buttons {
+	display: flex;
+	flex-wrap: nowrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: var(--bo-space-2);
+}
+
+.admin-shell .bo-programas-actions-feedback {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--bo-space-1);
+	margin: 0;
+	max-width: 16rem;
+	font-size: var(--bo-fs-12);
+	line-height: 1.4;
+	text-align: left;
+	white-space: normal;
+	color: var(--bo-success-text);
+}
+
+.admin-shell .bo-programas-actions-feedback:empty {
+	display: none;
+}
+
+.admin-shell .bo-programas-actions-feedback.is-danger {
+	color: var(--bo-danger-text);
+}
+
+.admin-shell .bo-programas-actions-feedback > i {
+	flex: none;
+	margin-top: 0.1em;
+	font-size: var(--bo-fs-14);
+}
+
+/* A roda de "a tratar" no botão das acções de uma linha. */
+.admin-shell .bo-programas-spin {
+	animation: bo-programas-spin 0.9s linear infinite;
+}
+
+@keyframes bo-programas-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.admin-shell .bo-programas-spin {
+		animation: none;
+	}
+}
+
+/* No telemóvel os alvos de toque das linhas têm pelo menos 40 px. */
+@media (max-width: 767.98px) {
+	.admin-shell .bo-programas-actions.is-row .admin-btn,
+	.admin-shell .admin-btn.bo-programas-touch {
+		min-height: var(--bo-control-h);
+	}
+
+	.admin-shell .bo-programas-actions.is-row .admin-btn-icon {
+		width: var(--bo-control-h);
+	}
+}
+
+/* ---- Página de um programa ---- */
+
+/* Aviso discreto por cima do resumo (programa em rascunho). */
+.admin-shell .bo-programas-note {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--bo-space-2);
+	margin: 0 0 var(--bo-space-5);
+	border: 1px solid var(--bo-warning-line);
+	border-radius: var(--bo-r-md);
+	background: var(--bo-warning-bg);
+	padding: var(--bo-space-3) var(--bo-space-4);
+	font-size: var(--bo-fs-13);
+	color: var(--bo-warning-text);
+}
+
+.admin-shell .bo-programas-note > i {
+	flex: none;
+	margin-top: 0.1em;
+	font-size: var(--bo-fs-16);
+}
+
+.admin-shell .bo-programas-note a {
+	font-weight: 600;
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+
+/* Painel da edição: datas em destaque e a situação ao lado. */
+.admin-shell .bo-programas-edition-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--bo-space-2);
+}
+
+.admin-shell .bo-programas-edition-dates {
+	margin: 0;
+	font-size: var(--bo-fs-20);
+	font-weight: 700;
+	line-height: 1.25;
+	color: var(--bo-heading);
+	font-variant-numeric: tabular-nums;
+}
+
+/* Contagens por estado no rodapé de um painel. */
+.admin-shell .bo-programas-breakdown {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--bo-space-1) var(--bo-space-4);
+}
+
+.admin-shell .bo-programas-breakdown strong {
+	font-weight: 600;
+	color: var(--bo-text);
+	font-variant-numeric: tabular-nums;
+}
+
+/* Enquanto a grelha tem uma só coluna (abaixo de 1100 px, como em .bo-grid-aside), as duas
+   pilhas desfazem-se para a edição poder subir para logo a seguir aos indicadores: é o que
+   mais interessa num ecrã estreito, e de outro modo ficava depois das listas. */
+@media (max-width: 1099.98px) {
+	.admin-shell .bo-programas-overview {
+		gap: var(--bo-space-6);
+	}
+
+	.admin-shell .bo-programas-overview > .bo-stack {
+		display: contents;
+	}
+
+	.admin-shell .bo-programas-overview-edition {
+		order: -1;
+	}
+}
+
+.admin-shell .bo-programas-ext {
+	margin-left: 0.25em;
+	font-size: 0.9em;
+	vertical-align: -0.08em;
+}
+
+/* ---- Formulário de um programa ---- */
+
+.admin-shell .bo-programas-form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--bo-space-5);
+}
+
+/* Grupo de caixas com legenda (níveis, áreas, formadores). */
+.admin-shell .bo-programas-group {
+	min-width: 0;
+	margin: 0;
+	border: 0;
+	padding: 0;
+}
+
+.admin-shell .bo-programas-group:focus {
+	outline: none;
+}
+
+.admin-shell .bo-programas-group:focus-visible {
+	border-radius: var(--bo-r-md);
+	outline: 3px solid var(--bo-focus);
+	outline-offset: 4px;
+}
+
+.admin-shell .bo-programas-group > .admin-help,
+.admin-shell .bo-programas-group > .bo-field-error {
+	margin-top: var(--bo-space-2);
+}
+
+/* Opções com explicação (níveis de responsabilidade): cartões lado a lado. */
+.admin-shell .bo-programas-options {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+	gap: var(--bo-space-3);
+}
+
+.admin-shell .bo-programas-option {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--bo-space-3);
+	margin: 0;
+	border: 1px solid var(--bo-line);
+	border-radius: var(--bo-r-md);
+	background: var(--bo-surface);
+	padding: var(--bo-space-3) var(--bo-space-4);
+	cursor: pointer;
+	transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.admin-shell .bo-programas-option:hover {
+	border-color: var(--bo-field-border);
+	background: var(--bo-surface-2);
+}
+
+.admin-shell .bo-programas-option:has(input:checked) {
+	border-color: var(--bo-info-line);
+	background: var(--bo-info-bg);
+}
+
+.admin-shell .bo-programas-option:has(input:focus-visible) {
+	outline: 3px solid var(--bo-focus);
+	outline-offset: 2px;
+}
+
+.admin-shell .bo-programas-option > input {
+	flex: none;
+	margin-top: 0.15em;
+}
+
+.admin-shell .bo-programas-option > span {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	gap: 0.125rem;
+}
+
+.admin-shell .bo-programas-option strong {
+	font-size: var(--bo-fs-14);
+	font-weight: 600;
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-programas-option span span {
+	font-size: var(--bo-fs-12);
+	line-height: 1.4;
+	color: var(--bo-text-soft);
+}
+
+/* Barra de gravação: fica colada ao fundo da área de conteúdo enquanto se percorre o formulário. */
+.admin-shell .bo-programas-savebar {
+	position: sticky;
+	bottom: var(--bo-space-3);
+	z-index: var(--bo-z-sticky);
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--bo-space-3) var(--bo-space-5);
+	border: 1px solid var(--bo-line);
+	border-radius: var(--bo-r-lg);
+	background: var(--bo-surface);
+	box-shadow: var(--bo-shadow-2);
+	padding: var(--bo-space-3) var(--bo-space-5);
+}
+
+.admin-shell .bo-programas-savebar-state {
+	min-width: 0;
+	flex: 1 1 14rem;
+	font-size: var(--bo-fs-13);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-programas-savebar-state > span {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--bo-space-2);
+}
+
+.admin-shell .bo-programas-savebar-state > span > i {
+	flex: none;
+	font-size: var(--bo-fs-16);
+}
+
+.admin-shell .bo-programas-savebar-state .is-danger {
+	font-weight: 600;
+	color: var(--bo-danger-text);
+}
+
+.admin-shell .bo-programas-savebar-state .is-success {
+	font-weight: 600;
+	color: var(--bo-success-text);
+}
+
+.admin-shell .bo-programas-savebar-error {
+	order: -1;
+	flex: 1 1 100%;
+}
+
+@media (max-width: 575.98px) {
+	.admin-shell .bo-programas-savebar {
+		padding: var(--bo-space-3) var(--bo-space-4);
+	}
+
+	.admin-shell .bo-programas-savebar > .bo-cluster {
+		flex: 1 1 100%;
+		justify-content: flex-end;
+	}
+}
+
+/* ---- Agenda de edições ---- */
+
+.admin-shell .bo-programas-agenda {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.admin-shell .bo-programas-edition {
+	display: grid;
+	grid-template-columns: 3.5rem minmax(0, 1fr);
+	align-items: center;
+	gap: var(--bo-space-3) var(--bo-space-4);
+	border-bottom: 1px solid var(--bo-line-soft);
+	padding: var(--bo-space-4) var(--bo-space-5);
+}
+
+.admin-shell .bo-programas-edition:last-child {
+	border-bottom: 0;
+}
+
+/* Dia de início em destaque, como numa folha de calendário. */
+.admin-shell .bo-programas-edition-day {
+	display: flex;
+	width: 3.5rem;
+	height: 3.5rem;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	align-self: start;
+	border: 1px solid var(--bo-line);
+	border-radius: var(--bo-r-md);
+	background: var(--bo-surface-2);
+	line-height: 1.1;
+	color: var(--bo-heading);
+}
+
+.admin-shell .bo-programas-edition-day strong {
+	font-size: var(--bo-fs-20);
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+.admin-shell .bo-programas-edition-day span {
+	font-size: var(--bo-fs-12);
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-programas-edition.is-running .bo-programas-edition-day {
+	border-color: var(--bo-success-line);
+	background: var(--bo-success-bg);
+	color: var(--bo-success-text);
+}
+
+.admin-shell .bo-programas-edition.is-running .bo-programas-edition-day span {
+	color: inherit;
+}
+
+.admin-shell .bo-programas-edition-main {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	gap: var(--bo-space-1);
+}
+
+.admin-shell .bo-programas-edition-title {
+	font-size: var(--bo-fs-16);
+	font-weight: 600;
+	line-height: 1.3;
+	color: var(--bo-text);
+}
+
+.admin-shell a.bo-programas-edition-title:hover {
+	color: var(--bo-link-hover);
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+
+.admin-shell .bo-programas-edition-meta {
+	margin: 0;
+	font-size: var(--bo-fs-13);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-programas-edition-main > .bo-cluster {
+	margin-top: var(--bo-space-1);
+}
+
+.admin-shell .bo-programas-edition-seats,
+.admin-shell .bo-programas-edition-links {
+	grid-column: 1 / -1;
+}
+
+.admin-shell .bo-programas-edition-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--bo-space-2);
+}
+
+.admin-shell .bo-programas-edition-links:empty {
+	display: none;
+}
+
+@media (min-width: 900px) {
+	.admin-shell .bo-programas-edition {
+		grid-template-columns: 3.5rem minmax(0, 1fr) minmax(13rem, 17rem) auto;
+		gap: var(--bo-space-5);
+	}
+
+	.admin-shell .bo-programas-edition-seats,
+	.admin-shell .bo-programas-edition-links {
+		grid-column: auto;
+	}
+
+	.admin-shell .bo-programas-edition-links {
+		flex-wrap: nowrap;
+		justify-content: flex-end;
+	}
+}

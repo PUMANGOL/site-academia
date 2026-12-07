@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import SiteLogo from "@/app/components/site-logo";
 
 export default function Preloader() {
+	const pathname = usePathname();
 	const [visible, setVisible] = useState(true);
 	const [leaving, setLeaving] = useState(false);
 
@@ -18,7 +20,8 @@ export default function Preloader() {
 		return () => clearTimeout(gone);
 	}, [leaving]);
 
-	if (!visible) return null;
+	// O ecrã de entrada é do site público: no backoffice não se mostra.
+	if (!visible || pathname?.startsWith("/backoffice")) return null;
 
 	return (
 		<div

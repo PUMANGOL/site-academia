@@ -2,11 +2,20 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { nextCookies } from "better-auth/next-js";
 import { admin, username } from "better-auth/plugins";
+import { adminAc, userAc } from "better-auth/plugins/admin/access";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { EMAIL_PRIORITY } from "@/lib/mail/jobs";
 import { enqueueEmail } from "@/lib/mail/queue";
-import { DEFAULT_USER_ROLE } from "@/lib/roles";
+import { DEFAULT_USER_ROLE, USER_ROLES } from "@/lib/roles";
+
+// Papéis do plugin de administração do better-auth (banir, desbloquear, endpoints
+// /api/auth/admin/*): só o perfil "admin" os pode usar. Os outros perfis ficam
+// declarados sem permissões, para o plugin recusar valores de perfil desconhecidos.
+// O que cada perfil faz no backoffice decide-se em lib/permissions.ts, não aqui.
+const adminPluginRoles = Object.fromEntries(
+	USER_ROLES.map((role) => [role, role === "admin" ? adminAc : userAc])
+);
 
 export const auth = betterAuth({
 	appName: "Academia Pumangol",
@@ -50,6 +59,7 @@ export const auth = betterAuth({
 		admin({
 			defaultRole: DEFAULT_USER_ROLE,
 			adminRoles: ["admin"],
+			roles: adminPluginRoles,
 			bannedUserMessage:
 				"A sua conta foi suspensa. Contacte a Academia Pumangol para mais informações.",
 		}),

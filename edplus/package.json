@@ -11,6 +11,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx db/seed.ts",
     "db:seed-admin": "tsx db/seed-admin.ts",
+    "db:seed-demo": "tsx db/seed-demo.ts",
     "db:studio": "drizzle-kit studio",
     "worker": "bun run worker/index.ts",
     "worker:dev": "bun --watch run worker/index.ts",

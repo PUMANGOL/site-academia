@@ -3,26 +3,37 @@
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { courses, emailJobs } from "@/db/schema";
-import { getAdminSession } from "@/lib/admin-auth";
-import { reportDbError } from "@/lib/content";
+import { assertPermission } from "@/lib/admin-auth";
+import { logAudit } from "@/lib/audit";
 import { EMAIL_PRIORITY } from "@/lib/mail/jobs";
 import { enqueueEmail } from "@/lib/mail/queue";
 import {
+	REPORT_EXPORT_PERMISSION,
+	canRequestReport,
 	cleanReportFilters,
 	companyRequestStatusLabels,
 	describeKindFilter,
 	describePeriod,
 	enrollmentStatusLabels,
+	isReportType,
 	reportDefinitionMap,
 	roleLabels,
 	type ReportFilters,
 	type ReportType,
 } from "@/lib/reports";
+import { ActionError, actionFailure, isRecord, quoted, type ActionResult } from "./shared";
 
-async function assertAdmin() {
-	const session = await getAdminSession();
-	if (!session) throw new Error("Não autorizado.");
-	return session;
+const FILTER_KEYS = ["from", "to", "courseId", "status", "role", "kind", "outcome", "assignee"] as const;
+
+// Os filtros vêm do browser: só seguem para a validação os campos conhecidos e em texto.
+function stringFilters(input: unknown): ReportFilters {
+	const filters: ReportFilters = {};
+	if (!isRecord(input)) return filters;
+	for (const key of FILTER_KEYS) {
+		const value = input[key];
+		if (typeof value === "string") filters[key] = value.slice(0, 100);
+	}
+	return filters;
 }
 
 async function describeFilters(type: ReportType, filters: ReportFilters) {
@@ -33,7 +44,7 @@ async function describeFilters(type: ReportType, filters: ReportFilters) {
 			.from(courses)
 			.where(eq(courses.id, filters.courseId))
 			.limit(1);
-		if (!course) throw new Error("Curso não encontrado.");
+		if (!course) throw new ActionError("Curso não encontrado.", "courseId");
 		summary.push(`Curso: ${course.title.pt}`);
 	}
 	if (filters.status) {
@@ -46,22 +57,32 @@ async function describeFilters(type: ReportType, filters: ReportFilters) {
 	return summary;
 }
 
-// Coloca o relatório na fila de emails: o worker gera o Excel e envia-o para o email do administrador.
-export async function requestReport(type: ReportType, input: ReportFilters) {
-	if (!reportDefinitionMap.has(type)) return { ok: false as const, error: "Tipo de relatório desconhecido." };
-
-	let filters: ReportFilters;
+// Coloca o relatório na fila de e-mails: o worker gera o Excel e envia-o para o e-mail de
+// quem o pediu. Exige reports.export e a permissão de consulta dos dados do relatório
+// (lib/reports.ts, reportPermissions): pedidos -> leads.view, inscrições -> enrolments.view,
+// cursos -> courses.view, utilizadores -> users.view.
+export async function requestReport(
+	type: ReportType,
+	input: ReportFilters
+): Promise<ActionResult<{ email: string; duplicate: boolean }>> {
 	try {
-		filters = cleanReportFilters(type, input);
-	} catch (error) {
-		return { ok: false as const, error: error instanceof Error ? error.message : "Filtros inválidos." };
-	}
+		const session = await assertPermission(REPORT_EXPORT_PERMISSION);
+		if (!isReportType(type)) throw new ActionError("Tipo de relatório desconhecido.");
+		if (!canRequestReport(session.user.role, type)) {
+			throw new ActionError("O seu perfil não tem acesso aos dados deste relatório.");
+		}
 
-	try {
-		const session = await assertAdmin();
+		let filters: ReportFilters;
+		try {
+			filters = cleanReportFilters(type, stringFilters(input));
+		} catch (error) {
+			// As mensagens de cleanReportFilters são escritas para o utilizador.
+			throw new ActionError(error instanceof Error ? error.message : "Filtros inválidos.");
+		}
+
 		const filterSummary = await describeFilters(type, filters);
 		const requestedAt = new Date();
-		// O mesmo pedido, pela mesma pessoa, no mesmo minuto só gera um email (duplo clique).
+		// O mesmo pedido, pela mesma pessoa, no mesmo minuto só gera um e-mail (duplo clique).
 		const minute = requestedAt.toISOString().slice(0, 16);
 		const queued = await enqueueEmail({
 			template: "admin_report",
@@ -76,15 +97,22 @@ export async function requestReport(type: ReportType, input: ReportFilters) {
 			priority: EMAIL_PRIORITY.normal,
 			dedupeKey: `admin_report:${session.user.id}:${type}:${JSON.stringify(filters)}:${minute}`,
 		});
-		return { ok: true as const, email: session.user.email, duplicate: queued.length === 0 };
-	} catch (error) {
-		if (error instanceof Error && error.message === "Curso não encontrado.") {
-			return { ok: false as const, error: error.message };
+		const duplicate = queued.length === 0;
+
+		if (!duplicate) {
+			const label = reportDefinitionMap.get(type)?.label ?? type;
+			const details = [describePeriod(filters), ...filterSummary].join("; ");
+			await logAudit(session, {
+				action: "report.request",
+				entityType: "report",
+				entityId: type,
+				summary: `Pediu o relatório ${quoted(label)} em Excel (${details}).`,
+				metadata: { report: type, filters, emailJobId: queued[0].id },
+			});
 		}
-		return {
-			ok: false as const,
-			error: reportDbError("requestReport", error, "Não foi possível pedir o relatório."),
-		};
+		return { ok: true, email: session.user.email, duplicate };
+	} catch (error) {
+		return actionFailure("requestReport", error, "Não foi possível pedir o relatório.");
 	}
 }
 
@@ -97,9 +125,10 @@ export type ReportRequestRow = {
 	sentAt: string | null;
 };
 
-// Últimos pedidos do próprio administrador (estado do envio, sem detalhes técnicos).
+// Últimos pedidos de relatório de quem está a ver (estado do envio, sem detalhes técnicos).
+// Lança "Não autorizado." sem a permissão reports.view.
 export async function listMyReportRequests(): Promise<ReportRequestRow[]> {
-	const session = await assertAdmin();
+	const session = await assertPermission("reports.view");
 	const rows = await db
 		.select({
 			id: emailJobs.id,

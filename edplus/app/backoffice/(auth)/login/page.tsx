@@ -1,19 +1,25 @@
-import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import AdminLoginForm from "@/app/backoffice/components/admin-login-form";
-import { getAdminSession } from "@/lib/admin-auth";
+import { getBackofficeSession, getCurrentSession } from "@/lib/admin-auth";
+import { safeBackofficeRedirect } from "./redirect";
 
 export const metadata = {
-	title: "Login — Backoffice Academia Pumangol",
+	title: "Entrar — Backoffice Academia Pumangol",
 };
 
-export default async function BackofficeLoginPage() {
-	const session = await getAdminSession();
-	if (session) redirect("/backoffice");
+export default async function BackofficeLoginPage({
+	searchParams,
+}: {
+	searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+	const params = await searchParams;
+	const redirectTo = safeBackofficeRedirect(params.redirect);
 
-	return (
-		<Suspense fallback={<div className="p-5 text-center">A carregar...</div>}>
-			<AdminLoginForm />
-		</Suspense>
-	);
+	// Qualquer perfil com acesso ao backoffice segue para o destino.
+	if (await getBackofficeSession()) redirect(redirectTo);
+
+	// Sessão iniciada no site com uma conta sem acesso (estudante): explica-se porquê.
+	const current = await getCurrentSession();
+
+	return <AdminLoginForm redirectTo={redirectTo} signedInWithoutAccess={current?.user.email ?? null} />;
 }

@@ -2,6 +2,8 @@
 // "admin_report") e o worker gera o ficheiro e envia-o por email ao administrador.
 
 import { isLeadKind, leadKindLabels } from "./leads";
+import { ROLE_LABELS, can, type Permission } from "./permissions";
+import type { UserRole } from "./roles";
 
 export type ReportType = "enrollments" | "courses" | "users" | "companyRequests";
 
@@ -14,10 +16,15 @@ export type ReportFilters = {
 	role?: string;
 	// Tipo de pedido do site (acção de captação).
 	kind?: string;
+	// Pedidos: resultado (won | lost | unqualified | none) e responsável (id do utilizador | none).
+	outcome?: string;
+	assignee?: string;
 };
 
 export type ReportDefinition = {
 	type: ReportType;
+	// Permissão de consulta exigida para pedir este relatório, além de reports.export.
+	permission: Permission;
 	label: string;
 	description: string;
 	icon: string;
@@ -46,11 +53,28 @@ export const trainingModalityLabels: Record<string, string> = {
 	undecided: "A definir",
 };
 
-export const roleLabels: Record<string, string> = {
-	student: "Aluno",
-	instructor: "Formador",
-	admin: "Administrador",
+// Os sete perfis de acesso (lib/permissions.ts).
+export const roleLabels: Record<string, string> = ROLE_LABELS;
+
+// Exportar um relatório exige reports.export e, além disso, poder consultar os dados
+// que ele contém. Quem não vê utilizadores não os recebe em Excel.
+export const REPORT_EXPORT_PERMISSION: Permission = "reports.export";
+
+export const reportPermissions: Record<ReportType, Permission> = {
+	enrollments: "enrolments.view",
+	courses: "courses.view",
+	users: "users.view",
+	companyRequests: "leads.view",
 };
+
+export function isReportType(value: unknown): value is ReportType {
+	return typeof value === "string" && Object.hasOwn(reportPermissions, value);
+}
+
+// O perfil pode pedir este relatório?
+export function canRequestReport(role: UserRole | string | null | undefined, type: ReportType): boolean {
+	return can(role, REPORT_EXPORT_PERMISSION) && can(role, reportPermissions[type]);
+}
 
 const toOptions = (labels: Record<string, string>) =>
 	Object.entries(labels).map(([value, label]) => ({ value, label }));
@@ -58,6 +82,7 @@ const toOptions = (labels: Record<string, string>) =>
 export const reportDefinitions: ReportDefinition[] = [
 	{
 		type: "enrollments",
+		permission: reportPermissions.enrollments,
 		label: "Inscrições",
 		description: "Todas as inscrições com formando, curso, estado, valor e pagamento.",
 		icon: "ph-clipboard-text",
@@ -67,6 +92,7 @@ export const reportDefinitions: ReportDefinition[] = [
 	},
 	{
 		type: "courses",
+		permission: reportPermissions.courses,
 		label: "Cursos e ocupação",
 		description: "Por curso: vagas, inscritos, taxa de ocupação, conclusões e receita.",
 		icon: "ph-chart-bar",
@@ -75,6 +101,7 @@ export const reportDefinitions: ReportDefinition[] = [
 	},
 	{
 		type: "users",
+		permission: reportPermissions.users,
 		label: "Utilizadores",
 		description: "Contas registadas com perfil, estado, número de inscrições e último acesso.",
 		icon: "ph-users",
@@ -83,6 +110,7 @@ export const reportDefinitions: ReportDefinition[] = [
 	},
 	{
 		type: "companyRequests",
+		permission: reportPermissions.companyRequests,
 		label: "Pedidos do site",
 		description: "Propostas, conversas, brochuras, catálogo, avisos de edição e pedidos de inscrição recebidos pelo site.",
 		icon: "ph-buildings",
@@ -93,6 +121,11 @@ export const reportDefinitions: ReportDefinition[] = [
 ];
 
 export const reportDefinitionMap = new Map(reportDefinitions.map((def) => [def.type, def]));
+
+// Relatórios que o perfil pode pedir (lista vazia quando não pode exportar).
+export function reportDefinitionsFor(role: UserRole | string | null | undefined): ReportDefinition[] {
+	return reportDefinitions.filter((def) => canRequestReport(role, def.type));
+}
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -125,7 +158,7 @@ export function cleanReportFilters(type: ReportType, input: ReportFilters): Repo
 		filters.status = input.status;
 	}
 	if (def.filters.includes("role") && input.role) {
-		if (!roleLabels[input.role]) throw new Error("Perfil inválido.");
+		if (!Object.hasOwn(roleLabels, input.role)) throw new Error("Perfil inválido.");
 		filters.role = input.role;
 	}
 	if (def.filters.includes("kind") && input.kind) {

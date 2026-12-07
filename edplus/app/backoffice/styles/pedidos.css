@@ -1,0 +1,750 @@
+/* Backoffice — estilos próprios do módulo "pedidos".
+   Só tokens --bo-* (definidos em ../backoffice.css) e classes com o prefixo .bo-pedidos-. */
+
+/* --------------------------------------------------------------------------
+   1. Lista e quadro: barra de vista, filtros activos, avisos
+   -------------------------------------------------------------------------- */
+
+.admin-shell .bo-pedidos-work {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	gap: var(--bo-space-3);
+}
+
+.admin-shell .bo-pedidos-viewbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--bo-space-2) var(--bo-space-4);
+}
+
+.admin-shell .bo-pedidos-total {
+	margin: 0;
+	font-size: var(--bo-fs-13);
+	font-variant-numeric: tabular-nums;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-pedidos-total strong {
+	font-weight: 700;
+	color: var(--bo-text);
+}
+
+/* Contador dentro de um botão ("Os meus pedidos 12"). */
+.admin-shell .bo-pedidos-count {
+	display: inline-flex;
+	min-width: 1.5rem;
+	height: 1.25rem;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--bo-r-pill);
+	background: var(--bo-neutral-bg);
+	padding: 0 0.375rem;
+	font-size: var(--bo-fs-12);
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--bo-neutral-text);
+}
+
+/* O tempo até à primeira resposta ("8 h 48 min úteis") é o único valor comprido da faixa
+   de indicadores: pode quebrar a linha em vez de sair do cartão no telemóvel. */
+.admin-shell .bo-pedidos .bo-kpi-value:has(> .bo-pedidos-duration) {
+	min-width: 0;
+	flex-shrink: 1;
+	white-space: normal;
+}
+
+.admin-shell .bo-pedidos-chips {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--bo-space-2);
+	border-bottom: 1px solid var(--bo-line-soft);
+	padding: var(--bo-space-3) var(--bo-space-4);
+}
+
+.admin-shell .bo-pedidos-chips > ul {
+	display: flex;
+	min-width: 0;
+	flex-wrap: wrap;
+	gap: var(--bo-space-2);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.admin-shell .bo-pedidos-chips > ul > li {
+	min-width: 0;
+	max-width: 100%;
+}
+
+.admin-shell .bo-pedidos-chips .bo-chip {
+	max-width: 100%;
+	min-height: 2rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.admin-shell .bo-pedidos-chips-label {
+	font-size: var(--bo-fs-12);
+	font-weight: 600;
+	color: var(--bo-text-soft);
+}
+
+/* No quadro a barra de filtros é um cartão próprio: os filtros activos ficam colados a ela. */
+.admin-shell .bo-pedidos-board-filters {
+	border: 1px solid var(--bo-line);
+	border-radius: var(--bo-r-lg);
+	background: var(--bo-surface);
+	box-shadow: var(--bo-shadow-1);
+}
+
+.admin-shell .bo-pedidos-board-filters > .bo-toolbar {
+	border: 0;
+	border-radius: var(--bo-r-lg);
+	box-shadow: none;
+}
+
+.admin-shell .bo-pedidos-board-filters > .bo-pedidos-chips {
+	border-top: 1px solid var(--bo-line-soft);
+	border-bottom: 0;
+}
+
+.admin-shell .bo-pedidos-outside a {
+	font-weight: 600;
+}
+
+/* Aviso do resultado das acções rápidas: a região existe sempre, mas só ocupa espaço com conteúdo. */
+.admin-shell .bo-pedidos-feedback:empty {
+	display: none;
+}
+
+.admin-shell .bo-pedidos-notice {
+	align-items: center;
+}
+
+.admin-shell .bo-pedidos-notice > .admin-btn {
+	margin: -0.25rem -0.25rem -0.25rem auto;
+	flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+   2. Tabela
+   -------------------------------------------------------------------------- */
+
+.admin-shell .bo-pedidos-badges {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.375rem;
+}
+
+.admin-shell .bo-pedidos-badges.is-stacked {
+	flex-direction: column;
+	align-items: flex-start;
+}
+
+/* Sete colunas com selecção: margens laterais mais curtas para a tabela caber no cartão a 1440 px. */
+.admin-shell .bo-pedidos-table .admin-table th:not(:first-child),
+.admin-shell .bo-pedidos-table .admin-table td:not(:first-child) {
+	padding-left: var(--bo-space-3);
+}
+
+.admin-shell .bo-pedidos-table .admin-table th:not(:last-child):not(.bo-cell-check),
+.admin-shell .bo-pedidos-table .admin-table td:not(:last-child):not(.bo-cell-check) {
+	padding-right: var(--bo-space-3);
+}
+
+/* Nome, empresa e programa cortam com reticências (o texto completo está no title e na página do pedido). */
+.admin-shell .bo-pedidos-table td.bo-pedidos-cell-contact > *,
+.admin-shell .bo-pedidos-table td.bo-pedidos-cell-kind > * {
+	display: block;
+	max-width: 11.25rem;
+}
+
+.admin-shell .bo-pedidos-table td.bo-pedidos-cell-contact > * {
+	max-width: 10.5rem;
+}
+
+.admin-shell .bo-pedidos-table .bo-pedidos-cell-contact {
+	min-width: 9rem;
+}
+
+/* Aviso de prazo na tabela: ícone e texto (a cor não vai sozinha). */
+.admin-shell .bo-pedidos-flag {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+	font-weight: 600;
+}
+
+.admin-shell .bo-pedidos-flag.is-danger { color: var(--bo-danger-text); }
+.admin-shell .bo-pedidos-flag.is-warning { color: var(--bo-warning-text); }
+
+.admin-shell .bo-pedidos-row-actions {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--bo-space-1);
+}
+
+.admin-shell .bo-pedidos-quick {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--bo-space-1);
+}
+
+.admin-shell .bo-pedidos-quick.is-card {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	border-top: 1px solid var(--bo-line-soft);
+	padding-top: var(--bo-space-2);
+}
+
+.admin-shell .bo-pedidos-quick-error {
+	display: flex;
+	width: 100%;
+	align-items: flex-start;
+	gap: 0.3rem;
+	margin: 0;
+	font-size: var(--bo-fs-12);
+	font-weight: 500;
+	white-space: normal;
+	color: var(--bo-danger-text);
+}
+
+/* Na linha da tabela o erro abre por baixo dos botões, sem alargar a coluna. */
+.admin-shell .bo-pedidos-quick:not(.is-card) > .bo-pedidos-quick-error {
+	position: absolute;
+	top: calc(100% + 4px);
+	right: 0;
+	z-index: 2;
+	width: 16rem;
+	border: 1px solid var(--bo-danger-line);
+	border-radius: var(--bo-r-sm);
+	background: var(--bo-danger-bg);
+	padding: var(--bo-space-2);
+	text-align: left;
+	box-shadow: var(--bo-shadow-2);
+}
+
+/* Acções em lote. */
+.admin-shell .bo-pedidos-bulk {
+	align-items: flex-end;
+}
+
+.admin-shell .bo-pedidos-bulk-count {
+	align-self: center;
+	font-variant-numeric: tabular-nums;
+}
+
+.admin-shell .bo-pedidos-bulk-field {
+	display: flex;
+	min-width: 11rem;
+	flex: 0 1 14rem;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.admin-shell .bo-pedidos-bulk-field > label {
+	margin: 0;
+	font-size: var(--bo-fs-12);
+	font-weight: 600;
+}
+
+.admin-shell .bo-pedidos-bulk-hint {
+	align-self: center;
+	font-size: var(--bo-fs-12);
+}
+
+.admin-shell .bo-pedidos-bulk-summary {
+	display: flex;
+	flex-direction: column;
+	gap: var(--bo-space-1);
+	margin: 0;
+	padding-left: 1.125rem;
+}
+
+/* A tabela de dados do gráfico (alternativa em texto, .sr-only) tem o tamanho do conteúdo:
+   uma tabela não respeita width/height: 1px nem overflow: hidden e alargava a área de
+   conteúdo (deslocamento lateral em 1024 px, espaço vazio no fim da página em 1440 px).
+   O gráfico passa a conter e a cortar essa tabela; a margem deixa à vista o último
+   rótulo do eixo, que pode sair um pouco do desenho. */
+.admin-shell .bo-pedidos .bo-chart {
+	position: relative;
+	overflow: clip;
+	overflow-clip-margin: var(--bo-space-4);
+}
+
+.admin-shell .bo-pedidos-workload-name {
+	font-weight: 400;
+	text-align: left;
+}
+
+/* --------------------------------------------------------------------------
+   3. Quadro
+   -------------------------------------------------------------------------- */
+
+/* position: relative no quadro e nas listas de cartões: os textos .sr-only dos cartões
+   (absolutos) ficam contidos e cortados por estas caixas. Sem isto contavam para a área
+   de conteúdo e a página ganhava deslocamento lateral (colunas fora do ecrã) e espaço vazio. */
+.admin-shell .bo-pedidos-board {
+	position: relative;
+	grid-auto-columns: minmax(18rem, 1fr);
+	scroll-snap-type: x proximity;
+}
+
+.admin-shell .bo-pedidos-board > .bo-board-column {
+	scroll-snap-align: start;
+}
+
+.admin-shell .bo-pedidos-column-title {
+	margin: 0;
+	font-size: var(--bo-fs-14);
+	font-weight: 700;
+	color: var(--bo-heading);
+}
+
+.admin-shell .bo-pedidos-column-hint {
+	margin: 0;
+	padding: 0 var(--bo-space-1);
+	font-size: var(--bo-fs-12);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-pedidos-column-empty {
+	margin: 0;
+	border: 1px dashed var(--bo-line);
+	border-radius: var(--bo-r-md);
+	padding: var(--bo-space-5) var(--bo-space-3);
+	font-size: var(--bo-fs-13);
+	text-align: center;
+	color: var(--bo-text-soft);
+}
+
+/* Colunas compridas deslocam-se por dentro, para o quadro caber no ecrã. */
+.admin-shell .bo-pedidos-cards {
+	position: relative;
+	display: flex;
+	max-height: max(26rem, calc(100dvh - 15rem));
+	flex-direction: column;
+	gap: var(--bo-space-2);
+	margin: 0;
+	overflow-y: auto;
+	overscroll-behavior-y: contain;
+	padding: 2px;
+	list-style: none;
+}
+
+.admin-shell .bo-pedidos-card {
+	min-width: 0;
+}
+
+.admin-shell .bo-pedidos-card-title {
+	margin: 0;
+	font-size: var(--bo-fs-14);
+	font-weight: 600;
+	line-height: 1.35;
+	overflow-wrap: anywhere;
+}
+
+.admin-shell .bo-pedidos-card-title > a {
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-pedidos-card-title > a:hover {
+	color: var(--bo-link-hover);
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+
+.admin-shell .bo-pedidos-card-line {
+	display: flex;
+	min-width: 0;
+	align-items: center;
+	gap: 0.375rem;
+	margin: 0;
+	overflow: hidden;
+	font-size: var(--bo-fs-12);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-pedidos-card-line > i {
+	flex-shrink: 0;
+	font-size: var(--bo-fs-14);
+}
+
+.admin-shell .bo-pedidos-card-foot {
+	display: flex;
+	min-width: 0;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--bo-space-2);
+	font-size: var(--bo-fs-12);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-pedidos-card-owner {
+	display: inline-flex;
+	min-width: 0;
+	align-items: center;
+	gap: 0.375rem;
+	font-weight: 500;
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-pedidos-card-owner > i {
+	font-size: var(--bo-fs-16);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-pedidos-card-owner > i + span {
+	font-weight: 400;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-pedidos-card-age {
+	flex-shrink: 0;
+	font-variant-numeric: tabular-nums;
+}
+
+.admin-shell .bo-pedidos-column-more {
+	align-self: flex-start;
+}
+
+/* --------------------------------------------------------------------------
+   4. Janelas: resultado e exportação
+   -------------------------------------------------------------------------- */
+
+.admin-shell .bo-pedidos-choices {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	gap: var(--bo-space-2);
+	margin: 0;
+	border: 0;
+	padding: 0;
+}
+
+.admin-shell .bo-pedidos-choices > legend {
+	float: none;
+	width: auto;
+}
+
+.admin-shell .bo-pedidos-choice {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--bo-space-3);
+	margin: 0;
+	border: 1px solid var(--bo-line);
+	border-radius: var(--bo-r-md);
+	background: var(--bo-surface);
+	padding: var(--bo-space-3);
+	font-size: var(--bo-fs-14);
+	color: var(--bo-text);
+	cursor: pointer;
+}
+
+.admin-shell .bo-pedidos-choice:hover {
+	border-color: var(--bo-field-border);
+	background: var(--bo-surface-2);
+}
+
+.admin-shell .bo-pedidos-choice:has(input:checked) {
+	border-color: var(--bo-info-line);
+	background: var(--bo-info-bg);
+}
+
+.admin-shell .bo-pedidos-choice:has(input:focus-visible) {
+	outline: 3px solid var(--bo-focus);
+	outline-offset: 2px;
+}
+
+.admin-shell .bo-pedidos-choice > input {
+	flex-shrink: 0;
+	margin-top: 0.2rem;
+}
+
+.admin-shell .bo-pedidos-choice-hint {
+	display: block;
+	margin-top: 1px;
+	font-size: var(--bo-fs-12);
+	line-height: 1.45;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-pedidos-choice:has(input:checked) .bo-pedidos-choice-hint {
+	color: var(--bo-info-text);
+}
+
+.admin-shell .bo-pedidos-export-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--bo-space-1);
+	margin: var(--bo-space-2) 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.admin-shell .bo-pedidos-export-list > li {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--bo-space-2);
+	font-size: var(--bo-fs-14);
+	overflow-wrap: anywhere;
+}
+
+.admin-shell .bo-pedidos-export-list > li > i {
+	margin-top: 0.2rem;
+	color: var(--bo-success-text);
+}
+
+/* --------------------------------------------------------------------------
+   5. Página do pedido
+   -------------------------------------------------------------------------- */
+
+.admin-shell .bo-pedidos-detail {
+	margin-top: var(--bo-space-4);
+}
+
+/* O contacto e o tratamento vêm primeiro no documento (numa só coluna ficam no topo, antes
+   da cronologia); a partir de 1100 px, quando a grelha tem duas colunas, passam para a direita. */
+.admin-shell .bo-pedidos-detail {
+	row-gap: var(--bo-space-6);
+}
+
+/* Tablet (uma só coluna larga): contacto e primeira resposta à esquerda, tratamento à direita. */
+@media (min-width: 768px) and (max-width: 1099.98px) {
+	.admin-shell .bo-pedidos-aside {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		align-items: start;
+	}
+
+	.admin-shell .bo-pedidos-aside > .bo-pedidos-treatment {
+		grid-row: 1 / span 2;
+		grid-column: 2;
+	}
+}
+
+@media (min-width: 1100px) {
+	.admin-shell .bo-pedidos-detail > .bo-pedidos-main {
+		grid-row: 1;
+		grid-column: 1;
+	}
+
+	.admin-shell .bo-pedidos-detail > .bo-pedidos-aside {
+		grid-row: 1;
+		grid-column: 2;
+	}
+}
+
+.admin-shell .bo-pedidos-pager {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--bo-space-2);
+}
+
+.admin-shell .bo-pedidos-pager-position {
+	font-size: var(--bo-fs-13);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-pedidos-pager .is-disabled {
+	opacity: 0.4;
+	pointer-events: none;
+}
+
+.admin-shell .bo-pedidos-prewrap {
+	margin: 0;
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+}
+
+.admin-shell .bo-pedidos-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--bo-space-1) var(--bo-space-4);
+	margin-top: var(--bo-space-1);
+	font-size: var(--bo-fs-13);
+}
+
+.admin-shell .bo-pedidos-links > a {
+	display: inline-flex;
+	min-height: 1.5rem;
+	align-items: center;
+	gap: 0.3rem;
+}
+
+.admin-shell .bo-pedidos-contact {
+	display: flex;
+	flex-direction: column;
+	gap: var(--bo-space-4);
+}
+
+.admin-shell .bo-pedidos-contact-head {
+	display: flex;
+	min-width: 0;
+	align-items: center;
+	gap: var(--bo-space-3);
+}
+
+.admin-shell .bo-pedidos-contact-head > div {
+	min-width: 0;
+}
+
+.admin-shell .bo-pedidos-contact-head p {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+.admin-shell .bo-pedidos-contact-name {
+	font-size: var(--bo-fs-16);
+	font-weight: 700;
+	color: var(--bo-heading);
+}
+
+.admin-shell .bo-pedidos-contact-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--bo-space-2);
+}
+
+.admin-shell .bo-pedidos-contact-actions > .admin-btn-primary {
+	flex: 1 1 100%;
+}
+
+.admin-shell .bo-pedidos-contact-actions > .admin-btn-outline {
+	flex: 1 1 8rem;
+}
+
+.admin-shell .bo-pedidos-contact-note {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--bo-space-2);
+	margin: 0;
+	border-top: 1px solid var(--bo-line-soft);
+	padding-top: var(--bo-space-3);
+	font-size: var(--bo-fs-13);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-pedidos-contact-note > i {
+	margin-top: 0.15rem;
+	font-size: var(--bo-fs-16);
+}
+
+.admin-shell .bo-pedidos-actions {
+	display: flex;
+	flex-direction: column;
+	gap: var(--bo-space-4);
+}
+
+.admin-shell .bo-pedidos-actions > [aria-live]:empty {
+	display: none;
+}
+
+.admin-shell .bo-pedidos-action {
+	display: flex;
+	flex-direction: column;
+	gap: var(--bo-space-3);
+	border-top: 1px solid var(--bo-line-soft);
+	padding-top: var(--bo-space-4);
+}
+
+.admin-shell .bo-pedidos-action > .admin-help,
+.admin-shell .bo-pedidos-action > .bo-field-error {
+	margin: 0;
+}
+
+.admin-shell .bo-pedidos-action-title {
+	margin: 0;
+	font-size: var(--bo-fs-14);
+	font-weight: 700;
+	color: var(--bo-heading);
+}
+
+.admin-shell .bo-pedidos-action-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--bo-space-2);
+}
+
+.admin-shell .bo-pedidos-note {
+	display: flex;
+	flex-direction: column;
+	gap: var(--bo-space-3);
+	border-bottom: 1px solid var(--bo-line-soft);
+	padding-bottom: var(--bo-space-5);
+	margin-bottom: var(--bo-space-2);
+}
+
+.admin-shell .bo-pedidos-saved {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	font-size: var(--bo-fs-13);
+	font-weight: 500;
+	color: var(--bo-success-text);
+}
+
+.admin-shell .bo-pedidos-sla {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--bo-space-2);
+	margin: 0;
+	font-size: var(--bo-fs-13);
+	color: var(--bo-text-soft);
+}
+
+/* --------------------------------------------------------------------------
+   6. Telemóvel: alvos de toque com 40 px e acções a toda a largura
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 767.98px) {
+	.admin-shell .bo-pedidos .admin-btn-sm,
+	.admin-shell .bo-pedidos-chips .bo-chip {
+		min-height: 2.5rem;
+	}
+
+	.admin-shell .bo-pedidos .admin-btn-sm.admin-btn-icon {
+		min-width: 2.5rem;
+	}
+
+	.admin-shell .bo-pedidos-viewbar > .bo-segmented {
+		width: 100%;
+	}
+
+	.admin-shell .bo-pedidos-viewbar > .bo-segmented > a {
+		flex: 1;
+		justify-content: center;
+	}
+
+	.admin-shell .bo-pedidos-bulk-field {
+		flex: 1 1 100%;
+	}
+
+	/* Cada coluna ocupa quase o ecrã (a seguinte espreita à direita): com menos largura o
+	   menu "…" do cartão caía para uma linha própria, debaixo do botão principal. */
+	.admin-shell .bo-pedidos-board {
+		grid-auto-columns: min(84vw, 22rem);
+	}
+
+	.admin-shell .bo-pedidos-cards {
+		max-height: none;
+		overflow-y: visible;
+	}
+
+	.admin-shell .bo-pedidos-pager {
+		flex: 1 1 100%;
+		justify-content: space-between;
+	}
+}

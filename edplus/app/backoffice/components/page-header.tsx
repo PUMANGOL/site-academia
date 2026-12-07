@@ -1,23 +1,5 @@
-export default function PageHeader({
-	title,
-	description,
-	children,
-	className,
-}: {
-	title: string;
-	description?: string;
-	children?: React.ReactNode;
-	className?: string;
-}) {
-	return (
-		<div className={className ? `admin-page-header ${className}` : "admin-page-header"}>
-			<div>
-				<h2 className="admin-page-title">{title}</h2>
-				{description ? (
-					<p className="admin-page-description">{description}</p>
-				) : null}
-			</div>
-			{children ? <div className="admin-page-actions">{children}</div> : null}
-		</div>
-	);
-}
+// Mantido para os ecrãs existentes: o cabeçalho de página vive no kit (ui/page-header).
+// <PageHeader title description>…acções…</PageHeader> continua a funcionar; os ecrãs novos
+// podem passar também `breadcrumbs`, `badge` e `actions`.
+export { PageHeader as default } from "./ui/page-header";
+export type { Breadcrumb } from "./ui/page-header";

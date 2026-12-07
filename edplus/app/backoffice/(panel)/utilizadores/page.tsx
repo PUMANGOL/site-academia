@@ -1,6 +1,7 @@
 import PageHeader from "@/app/backoffice/components/page-header";
 import UsersTable from "@/app/backoffice/components/users-table";
 import { getAdminUsers } from "@/db/queries/admin";
+import { requirePermission } from "@/lib/admin-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +10,7 @@ export default async function AdminUsersPage({
 }: {
 	searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
+	await requirePermission("users.view");
 	const [{ funcao }, users] = await Promise.all([
 		searchParams,
 		getAdminUsers(),

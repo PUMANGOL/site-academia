@@ -1,0 +1,419 @@
+/* Backoffice — estilos próprios do módulo "painel".
+   Só tokens --bo-* (definidos em ../backoffice.css) e classes com o prefixo .bo-painel-. */
+
+/* As secções do painel são alvos das ligações "Ir para": ficam abaixo da barra de topo fixa. */
+.admin-shell .bo-painel-section {
+	scroll-margin-top: calc(var(--bo-topbar-h) + var(--bo-space-4));
+}
+
+/* O bloco "A precisar de atenção" vem logo depois do cabeçalho, que já traz a sua margem. */
+.admin-shell .bo-painel-first {
+	margin-top: 0;
+}
+
+/* A tabela alternativa dos gráficos (só para leitores de ecrã) é mais larga do que um
+   telemóvel e, sendo uma tabela, não obedece ao overflow do .sr-only: alargava a área de
+   conteúdo e a página ganhava deslocamento horizontal. Fica presa à moldura do gráfico. */
+.admin-shell .bo-painel .bo-chart {
+	position: relative;
+	overflow: hidden;
+	overflow: clip;
+}
+
+/* Num indicador com variação e nota, a nota passa para a linha de baixo: lado a lado,
+   "vs. 30 dias anteriores" e "27 de 40 pedidos" liam-se como uma só frase. */
+.admin-shell .bo-painel .bo-kpi-foot > .bo-delta + .bo-kpi-hint + .bo-kpi-hint {
+	flex-basis: 100%;
+}
+
+/* ---- Filtro de período e ligações às secções ---- */
+
+.admin-shell .bo-painel-controls {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--bo-space-3) var(--bo-space-6);
+	margin-top: var(--bo-space-6);
+	border-top: 1px solid var(--bo-line);
+	padding-top: var(--bo-space-5);
+}
+
+/* Sem o bloco de atenção por cima (direcção, formador) o filtro encosta ao cabeçalho. */
+.admin-shell .admin-page-header + .bo-painel-controls {
+	margin-top: 0;
+	border-top: 0;
+	padding-top: 0;
+}
+
+.admin-shell .bo-painel-controls > * {
+	min-width: 0;
+	max-width: 100%;
+}
+
+.admin-shell .bo-painel-jump {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--bo-space-2);
+}
+
+.admin-shell .bo-painel-jump-label {
+	font-size: var(--bo-fs-12);
+	font-weight: 600;
+	color: var(--bo-text-soft);
+}
+
+/* No telemóvel os seis atalhos de período não cabem numa linha: deslizavam para o lado sem
+   nada que o indicasse ("Tudo" ficava escondido). Aqui ficam numa grelha de 3 × 2, todos à
+   vista e com 40 px de altura. Só no painel: o filtro do kit não muda nos outros ecrãs. */
+@media (max-width: 575.98px) {
+	.admin-shell .bo-painel-controls .bo-segmented {
+		display: grid;
+		width: 100%;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 2px;
+		overflow: visible;
+	}
+
+	.admin-shell .bo-painel-controls .bo-segmented > a {
+		min-height: 2.5rem;
+		justify-content: center;
+		padding: 0 var(--bo-space-2);
+		text-align: center;
+	}
+}
+
+/* Alvos de toque confortáveis no telemóvel (40 px): as ligações "Ir para" e os botões
+   pequenos dos cabeçalhos de secção e de painel. */
+@media (max-width: 767.98px) {
+	.admin-shell .bo-painel-jump .bo-chip {
+		min-height: 2.5rem;
+		padding: 0 var(--bo-space-4);
+		font-size: var(--bo-fs-13);
+	}
+
+	.admin-shell .bo-painel .bo-section-head .admin-btn-sm,
+	.admin-shell .bo-painel .bo-panel-actions .admin-btn-sm {
+		min-height: 2.5rem;
+	}
+}
+
+/* ---- A precisar de atenção ---- */
+
+.admin-shell .bo-painel-attention {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--bo-space-3);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+@media (min-width: 992px) {
+	.admin-shell .bo-painel-attention {
+		grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+		gap: var(--bo-space-4);
+	}
+}
+
+.admin-shell .bo-painel-attention > li {
+	display: flex;
+	min-width: 0;
+}
+
+.admin-shell .bo-painel-attention-item {
+	--bo-painel-tone-bg: var(--bo-warning-bg);
+	--bo-painel-tone-text: var(--bo-warning-text);
+	--bo-painel-tone-line: var(--bo-warning-line);
+	position: relative;
+	display: flex;
+	min-width: 0;
+	flex: 1;
+	align-items: flex-start;
+	gap: var(--bo-space-3);
+	overflow: hidden;
+	border: 1px solid var(--bo-line);
+	border-radius: var(--bo-r-lg);
+	background: var(--bo-surface);
+	padding: var(--bo-space-4);
+	padding-left: calc(var(--bo-space-4) + 4px);
+	color: var(--bo-text);
+	text-decoration: none;
+	box-shadow: var(--bo-shadow-1);
+	transition: box-shadow 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.admin-shell .bo-painel-attention-item.is-danger {
+	--bo-painel-tone-bg: var(--bo-danger-bg);
+	--bo-painel-tone-text: var(--bo-danger-text);
+	--bo-painel-tone-line: var(--bo-danger);
+}
+
+/* Marcador do tom na margem esquerda (o texto "Urgente" / "A acompanhar" diz o mesmo). */
+.admin-shell .bo-painel-attention-item::before {
+	content: "";
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: 4px;
+	background: var(--bo-painel-tone-line);
+}
+
+.admin-shell .bo-painel-attention-item:hover {
+	border-color: var(--bo-field-border);
+	color: var(--bo-text);
+	box-shadow: var(--bo-shadow-2);
+	transform: translateY(-1px);
+}
+
+.admin-shell .bo-painel-attention-icon {
+	display: inline-flex;
+	width: 2.25rem;
+	height: 2.25rem;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--bo-r-md);
+	background: var(--bo-painel-tone-bg);
+	font-size: var(--bo-fs-20);
+	color: var(--bo-painel-tone-text);
+}
+
+.admin-shell .bo-painel-attention-body {
+	display: flex;
+	min-width: 0;
+	flex: 1;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.admin-shell .bo-painel-attention-kind {
+	font-size: var(--bo-fs-12);
+	font-weight: 700;
+	color: var(--bo-painel-tone-text);
+}
+
+.admin-shell .bo-painel-attention-title {
+	font-size: var(--bo-fs-14);
+	font-weight: 700;
+	line-height: 1.35;
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-painel-attention-detail {
+	font-size: var(--bo-fs-13);
+	line-height: 1.45;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-painel-attention-arrow {
+	flex-shrink: 0;
+	align-self: center;
+	font-size: var(--bo-fs-20);
+	color: var(--bo-text-faint);
+	transition: transform 0.15s ease;
+}
+
+.admin-shell .bo-painel-attention-item:hover .bo-painel-attention-arrow {
+	color: var(--bo-link-hover);
+	transform: translateX(2px);
+}
+
+/* Nada a tratar: uma linha simples, sem moldura de alerta. */
+.admin-shell .bo-painel-clear {
+	display: flex;
+	align-items: center;
+	gap: var(--bo-space-2);
+	margin: 0;
+	border: 1px solid var(--bo-line);
+	border-radius: var(--bo-r-lg);
+	background: var(--bo-surface);
+	padding: var(--bo-space-3) var(--bo-space-4);
+	font-size: var(--bo-fs-14);
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-painel-clear > i {
+	flex-shrink: 0;
+	font-size: var(--bo-fs-20);
+	color: var(--bo-success-text);
+}
+
+/* ---- Listas do painel (por tratar, notícias, páginas, inscrições) ---- */
+
+/* Os títulos são a informação principal: partem em duas linhas em vez de serem cortados. */
+.admin-shell .bo-painel-list .bo-list-title {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+/* A linha inteira leva à ficha: alvo de toque largo, sem ligações umas dentro das outras
+   (cada linha só tem esta ligação). */
+.admin-shell .bo-painel-list > li,
+.admin-shell .bo-painel-edition,
+.admin-shell .bo-painel .bo-barlist > li {
+	position: relative;
+}
+
+.admin-shell .bo-painel-rowlink::after,
+.admin-shell .bo-painel .bo-barlist a.bo-funnel-label::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+}
+
+.admin-shell .bo-painel-list > li:has(.bo-painel-rowlink):hover,
+.admin-shell .bo-painel-edition:hover {
+	background: var(--bo-hover);
+}
+
+/* ---- Edições com ocupação (formação e "Os meus programas") ---- */
+
+.admin-shell .bo-painel-editions {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.admin-shell .bo-painel-edition {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-items: center;
+	gap: var(--bo-space-2) var(--bo-space-5);
+	border-bottom: 1px solid var(--bo-line-soft);
+	padding: var(--bo-space-3) var(--bo-space-5);
+}
+
+.admin-shell .bo-painel-edition:last-child {
+	border-bottom: 0;
+}
+
+@media (min-width: 576px) {
+	.admin-shell .bo-painel-edition {
+		grid-template-columns: minmax(0, 1fr) minmax(11rem, 14rem);
+	}
+}
+
+.admin-shell .bo-painel-edition-main {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	gap: 2px;
+}
+
+/* Títulos de programas são compridos: partem linha em vez de serem cortados. */
+.admin-shell .bo-painel-edition-main .bo-list-title {
+	overflow: visible;
+	text-overflow: clip;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.admin-shell .bo-painel-edition-main .bo-list-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--bo-space-1) var(--bo-space-2);
+	overflow: visible;
+	white-space: normal;
+}
+
+.admin-shell .bo-painel-edition-seats {
+	min-width: 0;
+}
+
+.admin-shell .bo-painel-edition-open {
+	margin: 0;
+	font-size: var(--bo-fs-13);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-painel-edition-open > strong {
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	color: var(--bo-text);
+}
+
+/* Painéis de alturas muito diferentes lado a lado: cada um fica com a sua, sem espaço vazio. */
+.admin-shell .bo-painel-grid-top {
+	align-items: start;
+}
+
+/* ---- Indicador com valor em texto (durações) ---- */
+
+/* "8 h 48 min úteis" não cabe numa linha num cartão de telemóvel: aqui o valor pode
+   partir linha, em vez de ser cortado pela margem do cartão. */
+.admin-shell .bo-painel-kpi-text > .bo-kpi .bo-kpi-body > .bo-kpi-value {
+	min-width: 0;
+	flex-shrink: 1;
+	white-space: normal;
+}
+
+/* O valor já termina num espaço (o ponto onde a unidade pode partir linha): sem margem a mais. */
+.admin-shell .bo-painel-kpi-text > .bo-kpi .bo-kpi-unit {
+	margin-left: 0;
+}
+
+/* No telemóvel (duas colunas de cartões) o valor desce um degrau da escala, para
+   "8 h 48 min" caber inteiro numa linha e só a unidade passar para baixo. */
+@media (max-width: 575.98px) {
+	.admin-shell .bo-painel-kpi-text > .bo-kpi .bo-kpi-value {
+		font-size: var(--bo-fs-20);
+	}
+}
+
+/* ---- Indicador em alerta (e-mails falhados) ---- */
+
+/* O invólucro não entra na grelha: o cartão continua a ser o item. */
+.admin-shell .bo-painel-kpi-text,
+.admin-shell .bo-painel-kpi-alert,
+.admin-shell .bo-painel-kpi-plain {
+	display: contents;
+}
+
+.admin-shell .bo-painel-kpi-alert > .bo-kpi {
+	--bo-kpi-tone: var(--bo-danger-text);
+	border-color: var(--bo-danger-line);
+	background: color-mix(in srgb, var(--bo-danger-bg) 45%, var(--bo-surface));
+}
+
+.admin-shell .bo-painel-kpi-alert > .bo-kpi .bo-kpi-value {
+	color: var(--bo-danger-text);
+}
+
+.admin-shell .bo-painel-kpi-alert-note {
+	display: inline-flex;
+	align-items: flex-start;
+	gap: var(--bo-space-1);
+	font-weight: 600;
+	color: var(--bo-danger-text);
+}
+
+.admin-shell .bo-painel-kpi-alert-note > i {
+	flex-shrink: 0;
+	margin-top: 0.125rem;
+	font-size: var(--bo-fs-14);
+}
+
+.admin-shell .bo-painel-kpi-alert > a.bo-kpi:hover {
+	border-color: var(--bo-danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.admin-shell .bo-painel-attention-item,
+	.admin-shell .bo-painel-attention-arrow {
+		transition: none;
+	}
+
+	.admin-shell .bo-painel-attention-item:hover,
+	.admin-shell .bo-painel-attention-item:hover .bo-painel-attention-arrow {
+		transform: none;
+	}
+}

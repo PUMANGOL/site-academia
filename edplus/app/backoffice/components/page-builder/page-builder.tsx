@@ -27,9 +27,15 @@ import {
 	savePageDraft,
 	type PageVersionSummary,
 } from "@/app/actions/admin/pages";
+import {
+	AdminDropdown,
+	AdminDropdownItem,
+	AdminDropdownSeparator,
+} from "@/app/backoffice/components/admin-dropdown";
 import AdminModal from "@/app/backoffice/components/admin-modal";
 import type { PreviewMessage } from "@/app/components/page-blocks/live-preview";
 import type { BlockValue, Localized, PageBlock, PageBlockSettings } from "@/db/schema";
+import { formatDateTime } from "@/lib/backoffice-period";
 import {
 	ANCHOR_PATTERN,
 	blockDefinitionMap,
@@ -78,7 +84,8 @@ function isEditableTarget(target: EventTarget | null) {
 	);
 }
 
-const dateFormat = new Intl.DateTimeFormat("pt-PT", { dateStyle: "medium", timeStyle: "short" });
+// Datas como no resto do backoffice ("7 Dez 2026, 13:20"), sempre na hora de Luanda.
+const dateFormat = { format: (date: Date) => formatDateTime(date) };
 
 export default function PageBuilder({
 	slug,
@@ -336,14 +343,14 @@ export default function PageBuilder({
 		: unpublished
 			? { label: "Rascunho por publicar", variant: "default" }
 			: publishedAt
-				? { label: "Publicado", variant: "success" }
+				? { label: "Publicada", variant: "success" }
 				: { label: "Layout padrão", variant: "muted" };
 
 	return (
 		<div className="pb-layout">
-			<div className="pb-editor">
+			<div className="bo-conteudos-pb-bar">
 				<div className="pb-toolbar">
-					<div>
+					<div className="bo-conteudos-pb-state">
 						<span className={`admin-badge admin-badge-${status.variant}`}>{status.label}</span>
 						<p className="admin-help mb-0 mt-1">
 							{publishedAt
@@ -351,18 +358,41 @@ export default function PageBuilder({
 								: "Ainda não publicada: o site mostra o layout padrão."}
 						</p>
 					</div>
-					<div className="d-flex flex-wrap align-items-center gap-2">
+					<div className="bo-conteudos-pb-actions">
 						<div className="pb-icon-actions">
-							<button type="button" title="Desfazer (Ctrl+Z)" onClick={history.undo} disabled={!history.canUndo}>
+							<button
+								type="button"
+								title="Desfazer (Ctrl+Z)"
+								aria-label="Desfazer"
+								onClick={history.undo}
+								disabled={!history.canUndo}
+							>
 								<i className="ph ph-arrow-counter-clockwise" aria-hidden />
 							</button>
-							<button type="button" title="Refazer (Ctrl+Y)" onClick={history.redo} disabled={!history.canRedo}>
+							<button
+								type="button"
+								title="Refazer (Ctrl+Y)"
+								aria-label="Refazer"
+								onClick={history.redo}
+								disabled={!history.canRedo}
+							>
 								<i className="ph ph-arrow-clockwise" aria-hidden />
 							</button>
-							<button type="button" title="Histórico de publicações" onClick={openVersions}>
-								<i className="ph ph-clock-counter-clockwise" aria-hidden />
-							</button>
 						</div>
+						<Link
+							href={`/pre-visualizar/${slug}`}
+							target="_blank"
+							rel="noopener noreferrer"
+							className="admin-btn admin-btn-ghost"
+							title={
+								dirty
+									? "Abre o último rascunho guardado num novo separador. Guarde primeiro para ver as alterações mais recentes."
+									: "Abre o rascunho guardado num novo separador"
+							}
+						>
+							<i className="ph ph-monitor-play" aria-hidden />
+							Pré-visualizar
+						</Link>
 						<button
 							type="button"
 							className="admin-btn admin-btn-outline"
@@ -380,15 +410,41 @@ export default function PageBuilder({
 						>
 							{pending ? "A processar..." : "Publicar"}
 						</button>
+						<AdminDropdown
+							label="Mais acções da página"
+							trigger={
+								<button type="button" className="admin-btn admin-btn-outline">
+									Mais
+									<i className="ph ph-caret-down" aria-hidden />
+								</button>
+							}
+						>
+							<AdminDropdownItem onSelect={openVersions}>
+								<i className="ph ph-clock-counter-clockwise" aria-hidden />
+								Histórico de publicações
+							</AdminDropdownItem>
+							<AdminDropdownSeparator />
+							<AdminDropdownItem onSelect={() => setConfirm("discard")} disabled={pending || !(unpublished || dirty)}>
+								<i className="ph ph-arrow-u-up-left" aria-hidden />
+								Descartar alterações
+							</AdminDropdownItem>
+							<AdminDropdownItem danger onSelect={() => setConfirm("reset")} disabled={pending}>
+								<i className="ph ph-arrows-counter-clockwise" aria-hidden />
+								Repor layout padrão
+							</AdminDropdownItem>
+						</AdminDropdown>
 					</div>
 				</div>
 
-				{message ? (
-					<p className={message.kind === "error" ? "admin-alert-error" : "pb-alert-ok"}>
-						{message.text}
-					</p>
-				) : null}
+				{/* Resultado das acções: anunciado aos leitores de ecrã. */}
+				<div className="bo-conteudos-pb-message" role={message?.kind === "error" ? "alert" : "status"}>
+					{message ? (
+						<p className={message.kind === "error" ? "admin-alert-error" : "pb-alert-ok"}>{message.text}</p>
+					) : null}
+				</div>
+			</div>
 
+			<div className="pb-editor">
 				<DndContext
 					id="page-builder"
 					sensors={sensors}
@@ -421,47 +477,25 @@ export default function PageBuilder({
 					<div className="admin-empty">A página não tem blocos. Adicione o primeiro.</div>
 				) : null}
 
-				<div className="d-flex flex-wrap gap-2 justify-content-between mt-3">
-					<div className="d-flex flex-wrap gap-2">
+				<div className="d-flex flex-wrap gap-2 mt-3">
+					<button
+						type="button"
+						className="admin-btn admin-btn-secondary"
+						onClick={() => setPaletteAt(blocks.length)}
+					>
+						<i className="ph ph-plus" aria-hidden /> Adicionar bloco
+					</button>
+					{clipboard ? (
 						<button
 							type="button"
-							className="admin-btn admin-btn-secondary"
-							onClick={() => setPaletteAt(blocks.length)}
+							className="admin-btn admin-btn-outline"
+							onClick={pasteBlock}
+							title={`Copiado de: ${clipboard.from}`}
 						>
-							<i className="ph ph-plus" aria-hidden /> Adicionar bloco
+							<i className="ph ph-clipboard-text" aria-hidden /> Colar &quot;
+							{blockDefinitionMap.get(clipboard.block.type)?.label}&quot;
 						</button>
-						{clipboard ? (
-							<button
-								type="button"
-								className="admin-btn admin-btn-outline"
-								onClick={pasteBlock}
-								title={`Copiado de: ${clipboard.from}`}
-							>
-								<i className="ph ph-clipboard-text" aria-hidden /> Colar &quot;
-								{blockDefinitionMap.get(clipboard.block.type)?.label}&quot;
-							</button>
-						) : null}
-					</div>
-					<div className="d-flex flex-wrap gap-2">
-						{unpublished || dirty ? (
-							<button
-								type="button"
-								className="admin-btn admin-btn-ghost"
-								onClick={() => setConfirm("discard")}
-								disabled={pending}
-							>
-								Descartar alterações
-							</button>
-						) : null}
-						<button
-							type="button"
-							className="admin-btn admin-btn-ghost"
-							onClick={() => setConfirm("reset")}
-							disabled={pending}
-						>
-							Repor layout padrão
-						</button>
-					</div>
+					) : null}
 				</div>
 				<p className="admin-help mt-3 mb-0">
 					Atalhos: Ctrl+S guarda o rascunho · Ctrl+Z / Ctrl+Y desfaz e refaz (fora dos campos de texto) ·
@@ -587,7 +621,9 @@ export default function PageBuilder({
 				<p className="mb-0">
 					{confirm === "reset"
 						? "Os blocos voltam à configuração original do site, com os textos padrão. O site só muda quando publicar."
-						: "O editor volta à versão publicada. As alterações não publicadas perdem-se."}
+						: publishedAt
+							? "O editor volta à versão publicada. As alterações não publicadas perdem-se."
+							: "O editor volta ao layout padrão, que é o que o site mostra. As alterações não publicadas perdem-se."}
 				</p>
 			</AdminModal>
 		</div>
@@ -650,6 +686,7 @@ function SortableBlock({
 					ref={setActivatorNodeRef}
 					className="pb-drag"
 					title="Arrastar para reordenar"
+					aria-label={`Arrastar o bloco ${def.label} para reordenar`}
 					{...attributes}
 					{...listeners}
 				>
@@ -672,22 +709,48 @@ function SortableBlock({
 					{anchor ? <span className="pb-anchor-tag">#{anchor}</span> : null}
 				</button>
 				<div className="pb-icon-actions">
-					<button type="button" title={block.hidden ? "Mostrar" : "Ocultar"} onClick={onHide}>
+					<button
+						type="button"
+						title={block.hidden ? "Mostrar" : "Ocultar"}
+						aria-label={`${block.hidden ? "Mostrar" : "Ocultar"} o bloco ${def.label}`}
+						onClick={onHide}
+					>
 						<i className={`ph ${block.hidden ? "ph-eye-slash" : "ph-eye"}`} aria-hidden />
 					</button>
-					<button type="button" title="Duplicar" onClick={onDuplicate}>
+					<button type="button" title="Duplicar" aria-label={`Duplicar o bloco ${def.label}`} onClick={onDuplicate}>
 						<i className="ph ph-copy-simple" aria-hidden />
 					</button>
-					<button type="button" title="Copiar para outra página" onClick={onCopy}>
+					<button
+						type="button"
+						title="Copiar para outra página"
+						aria-label={`Copiar o bloco ${def.label} para outra página`}
+						onClick={onCopy}
+					>
 						<i className="ph ph-clipboard" aria-hidden />
 					</button>
-					<button type="button" title="Inserir bloco abaixo" onClick={onInsertBelow}>
+					<button
+						type="button"
+						title="Inserir bloco abaixo"
+						aria-label={`Inserir um bloco abaixo de ${def.label}`}
+						onClick={onInsertBelow}
+					>
 						<i className="ph ph-plus" aria-hidden />
 					</button>
-					<button type="button" title="Remover" className="is-danger" onClick={onDelete}>
+					<button
+						type="button"
+						title="Remover"
+						aria-label={`Remover o bloco ${def.label}`}
+						className="is-danger"
+						onClick={onDelete}
+					>
 						<i className="ph ph-trash" aria-hidden />
 					</button>
-					<button type="button" title={expanded ? "Fechar" : "Editar"} onClick={onToggle}>
+					<button
+						type="button"
+						title={expanded ? "Fechar" : "Editar"}
+						aria-label={`${expanded ? "Fechar" : "Editar"} o bloco ${def.label}`}
+						onClick={onToggle}
+					>
 						<i className={`ph ${expanded ? "ph-caret-up" : "ph-caret-down"}`} aria-hidden />
 					</button>
 				</div>
@@ -801,12 +864,14 @@ function Preview({
 					<span className="pb-live-dot" aria-hidden /> Pré-visualização ao vivo
 				</strong>
 				<div className="d-flex align-items-center gap-2">
-					<div className="pb-locale-switch" role="tablist" aria-label="Dispositivo">
+					<div className="pb-locale-switch" role="group" aria-label="Dispositivo">
 						<button
 							type="button"
 							className={desktop ? "is-active" : undefined}
 							onClick={() => onDevice("desktop")}
 							title="Computador"
+							aria-label="Pré-visualizar como no computador"
+							aria-pressed={desktop}
 						>
 							<i className="ph ph-desktop" aria-hidden />
 						</button>
@@ -815,6 +880,8 @@ function Preview({
 							className={!desktop ? "is-active" : undefined}
 							onClick={() => onDevice("mobile")}
 							title="Telemóvel"
+							aria-label="Pré-visualizar como no telemóvel"
+							aria-pressed={!desktop}
 						>
 							<i className="ph ph-device-mobile" aria-hidden />
 						</button>
@@ -823,6 +890,7 @@ function Preview({
 						type="button"
 						className="admin-btn admin-btn-ghost admin-btn-sm"
 						title="Recarregar pré-visualização"
+						aria-label="Recarregar a pré-visualização"
 						onClick={() => setReloadKey((value) => value + 1)}
 					>
 						<i className="ph ph-arrows-clockwise" aria-hidden />

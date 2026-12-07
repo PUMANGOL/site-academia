@@ -4,11 +4,12 @@ import LivePreview from "@/app/components/page-blocks/live-preview";
 import { loadPage } from "@/app/components/page-blocks/load-page";
 import Footer from "@/app/layouts/foooter2";
 import Header from "@/app/layouts/header2";
-import { getAdminSession } from "@/lib/admin-auth";
+import { getPermittedSession } from "@/lib/admin-auth";
 import { isEditablePage } from "@/lib/page-blocks";
 
 // Mostra o rascunho de uma página. Usado pelo iframe do editor de páginas no backoffice,
 // que depois envia as alterações por postMessage à medida que o administrador edita.
+// Ver um rascunho exige content.view (Administrador, Editor de conteúdos, Direcção).
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export default async function PagePreview({
 	params: Promise<{ slug: string }>;
 }) {
 	const { slug } = await params;
-	const session = await getAdminSession();
+	const session = await getPermittedSession("content.view");
 	if (!session || !isEditablePage(slug)) notFound();
 
 	const { blocks, ...data } = await loadPage(slug, { draft: true });

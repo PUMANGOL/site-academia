@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import AdminModal from "@/app/backoffice/components/admin-modal";
 
 type MediaItem = { id: string; url: string; originalName: string };
@@ -38,11 +38,14 @@ export default function MediaField({
 	// Imagem usada no site quando o campo fica vazio.
 	placeholder?: string;
 }) {
+	// O rótulo fica ligado ao campo do endereço; a ajuda e o erro também, para os leitores de ecrã.
+	const id = useId();
 	const inputRef = useRef<HTMLInputElement>(null);
 	const [uploading, setUploading] = useState(false);
 	const [error, setError] = useState("");
 	const [libraryOpen, setLibraryOpen] = useState(false);
 	const [library, setLibrary] = useState<MediaItem[] | null>(null);
+	const [libraryError, setLibraryError] = useState("");
 
 	async function onFile(file: File | undefined) {
 		if (!file) return;
@@ -62,16 +65,29 @@ export default function MediaField({
 	async function openLibrary() {
 		setLibraryOpen(true);
 		if (library) return;
-		const response = await fetch("/api/admin/media");
-		const result = (await response.json().catch(() => ({}))) as {
-			items?: MediaItem[];
-		};
-		setLibrary(result.items ?? []);
+		setLibraryError("");
+		// Uma falha (sessão terminada, rede) não pode passar por "biblioteca vazia".
+		try {
+			const response = await fetch("/api/admin/media");
+			const result = (await response.json().catch(() => ({}))) as {
+				items?: MediaItem[];
+				error?: string;
+			};
+			if (!response.ok) {
+				setLibraryError(result.error ?? "Não foi possível abrir a biblioteca.");
+				return;
+			}
+			setLibrary(result.items ?? []);
+		} catch {
+			setLibraryError("Sem ligação ao servidor. Verifique a rede e tente de novo.");
+		}
 	}
 
 	return (
 		<div>
-			<label className="admin-label">{label}</label>
+			<label className="admin-label" htmlFor={`${id}-url`}>
+				{label}
+			</label>
 			<div className="admin-media-field">
 				<div className="admin-media-preview">
 					{value || placeholder ? (
@@ -83,12 +99,15 @@ export default function MediaField({
 				</div>
 				<div className="admin-media-controls">
 					<input
+						id={`${id}-url`}
 						name={name}
 						value={value}
 						onChange={(event) => onChange(event.target.value)}
 						required={required}
 						placeholder={placeholder || "/media/... ou https://..."}
-						className="admin-input form-control"
+						className={`admin-input form-control${error ? " admin-input-error" : ""}`}
+						aria-invalid={error ? true : undefined}
+						aria-describedby={error ? `${id}-erro` : hint ? `${id}-ajuda` : undefined}
 					/>
 					<div className="d-flex flex-wrap gap-2">
 						<button
@@ -127,8 +146,16 @@ export default function MediaField({
 					/>
 				</div>
 			</div>
-			{error ? <p className="admin-help text-danger">{error}</p> : null}
-			{hint ? <p className="admin-help">{hint}</p> : null}
+			{error ? (
+				<p id={`${id}-erro`} className="bo-field-error" role="alert">
+					{error}
+				</p>
+			) : null}
+			{hint ? (
+				<p id={`${id}-ajuda`} className="admin-help">
+					{hint}
+				</p>
+			) : null}
 
 			<AdminModal
 				open={libraryOpen}
@@ -136,8 +163,14 @@ export default function MediaField({
 				title="Biblioteca de imagens"
 				size="lg"
 			>
-				{library === null ? (
-					<p className="mb-0">A carregar...</p>
+				{libraryError ? (
+					<p className="bo-field-error mt-0" role="alert">
+						{libraryError}
+					</p>
+				) : library === null ? (
+					<p className="mb-0" role="status">
+						A carregar...
+					</p>
 				) : library.length === 0 ? (
 					<p className="mb-0">Ainda não há imagens. Use &quot;Enviar imagem&quot;.</p>
 				) : (

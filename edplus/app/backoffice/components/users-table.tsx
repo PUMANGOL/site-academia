@@ -26,6 +26,7 @@ import {
 	AdminDropdownLabel,
 	AdminDropdownSeparator,
 } from "@/app/backoffice/components/admin-dropdown";
+import { ROLE_LABELS } from "@/lib/permissions";
 import type { UserRole } from "@/lib/roles";
 import { USER_ROLES } from "@/lib/roles";
 
@@ -51,16 +52,16 @@ type UserRow = {
 	banReason: string | null;
 };
 
-const roleLabel: Record<UserRole, string> = {
-	student: "Estudante",
-	instructor: "Instrutor",
-	admin: "Administrador",
-};
+const roleLabel: Record<UserRole, string> = ROLE_LABELS;
 
 const roleVariant: Record<UserRole, "default" | "success" | "warning"> = {
-	student: "default",
-	instructor: "warning",
 	admin: "success",
+	commercial: "warning",
+	training: "warning",
+	editor: "warning",
+	viewer: "default",
+	instructor: "warning",
+	student: "default",
 };
 
 const roleOptions = USER_ROLES.map((value) => ({

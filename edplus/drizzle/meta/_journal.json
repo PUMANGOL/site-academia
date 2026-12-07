@@ -78,6 +78,13 @@
       "when": 1796207859301,
       "tag": "0010_lead_funnel",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796263820058,
+      "tag": "0011_backoffice_roles",
+      "breakpoints": true
     }
   ]
 }

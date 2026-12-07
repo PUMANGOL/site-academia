@@ -1,0 +1,5829 @@
+/* ==========================================================================
+   Backoffice Academia Pumangol — sistema visual
+   --------------------------------------------------------------------------
+   Fonte única dos estilos do backoffice (e da área do aluno, que usa a mesma
+   casca .admin-shell). Tudo vive debaixo de .admin-shell para não tocar no
+   site público: o Next não retira folhas de estilo ao navegar entre rotas.
+
+   Índice
+    1. Tokens (claro e escuro)
+    2. Base e neutralização do template público
+    3. Foco, selecção e utilitários de acessibilidade
+    4. Casca: layout, barra lateral, barra de topo
+    5. Cabeçalho de página, secções e grelhas
+    6. Cartões e painéis
+    7. Indicadores (KPI)
+    8. Botões
+    9. Formulários
+   10. Filtros e barras de ferramentas
+   11. Etiquetas, alertas e estados vazios
+   12. Tabelas e paginação
+   13. Separadores
+   14. Menus e janelas
+   15. Peças do kit: avatar, progresso, cronologia, listas de definição
+   16. Gráficos
+   17. Entrada (login) e "sem acesso"
+   18. Editor de texto e imagens
+   19. Construtor de páginas
+   20. Relatórios e pedidos
+   21. Área do aluno
+   22. Guia visual
+   23. Movimento reduzido e impressão
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Tokens
+   -------------------------------------------------------------------------- */
+
+.admin-shell {
+	color-scheme: light;
+
+	/* Tipografia: uma escala (12/13/14/16/20/24/32). */
+	--bo-font: var(--ap-font, "Montserrat", "Helvetica Neue", Helvetica, Arial, sans-serif);
+	--bo-fs-12: 0.75rem;
+	--bo-fs-13: 0.8125rem;
+	--bo-fs-14: 0.875rem;
+	--bo-fs-16: 1rem;
+	--bo-fs-20: 1.25rem;
+	--bo-fs-24: 1.5rem;
+	--bo-fs-32: 2rem;
+
+	/* Espaçamento: base de 4 px. */
+	--bo-space-1: 0.25rem;
+	--bo-space-2: 0.5rem;
+	--bo-space-3: 0.75rem;
+	--bo-space-4: 1rem;
+	--bo-space-5: 1.25rem;
+	--bo-space-6: 1.5rem;
+	--bo-space-8: 2rem;
+	--bo-space-10: 2.5rem;
+	--bo-space-12: 3rem;
+
+	/* Raios: cartões 16, campos e botões 10, etiquetas em pílula. */
+	--bo-r-sm: 6px;
+	--bo-r-md: 10px;
+	--bo-r-lg: 16px;
+	--bo-r-pill: 999px;
+
+	/* Medidas da casca e dos controlos. */
+	--bo-control-h: 2.5rem;
+	--bo-control-h-sm: 2rem;
+	--bo-row-h: 2.75rem;
+	--bo-sidebar-w: 16.5rem;
+	--bo-sidebar-w-rail: 4.5rem;
+	--bo-topbar-h: 3.75rem;
+	--bo-content-max: 100rem;
+
+	/* Marca (manual de normas gráficas). */
+	--bo-ink: #07525d;
+	--bo-ink-deep: #053e46;
+	--bo-green: #75a63d;
+	--bo-pumangol: #00764a;
+	--bo-lime: #ccd341;
+	--bo-wine: #891625;
+	--bo-red: #be1622;
+	--bo-on-green: #043138;
+	/* A linha do trajecto: só como filete (marcador activo, topo de destaques, progresso). */
+	--bo-trajecto: linear-gradient(90deg, #ccd341, #75a63d 18%, #2c8a55 36%, #00764a 52%, #5f5438 66%, #891625 84%, #d20523);
+	--bo-trajecto-y: linear-gradient(180deg, #ccd341, #75a63d 18%, #2c8a55 36%, #00764a 52%, #5f5438 66%, #891625 84%, #d20523);
+
+	/* Superfícies e texto. */
+	--bo-bg: #f1f5f3;
+	--bo-surface: #ffffff;
+	--bo-surface-2: #f5f8f6;
+	--bo-surface-3: #e8eeeb;
+	--bo-line: #d6e0dc;
+	--bo-line-soft: #e6ece9;
+	--bo-field-border: #7f9896;
+	--bo-field-bg: #ffffff;
+	--bo-text: #17363b;
+	--bo-text-soft: #506569;
+	--bo-text-faint: #5e7479;
+	--bo-heading: #07525d;
+	--bo-link: #07525d;
+	--bo-link-hover: #053e46;
+
+	/* Acções: Midnight no claro, verde no escuro. */
+	--bo-primary: #07525d;
+	--bo-primary-hover: #053e46;
+	--bo-on-primary: #ffffff;
+	--bo-accent: #75a63d;
+	--bo-accent-hover: #83af50;
+	--bo-on-accent: #043138;
+	--bo-hover: rgba(7, 82, 93, 0.06);
+	--bo-pressed: rgba(7, 82, 93, 0.1);
+	--bo-selected: rgba(7, 82, 93, 0.08);
+	--bo-focus: #2a8493;
+	--bo-overlay: rgba(5, 30, 34, 0.56);
+
+	/* Tons de estado: fundo suave, texto e traço. */
+	--bo-neutral-bg: #e8eeeb;
+	--bo-neutral-text: #3f575c;
+	--bo-neutral-line: #c9d5d1;
+	--bo-info-bg: #e1eeef;
+	--bo-info-text: #07525d;
+	--bo-info-line: #b4d0d3;
+	--bo-success-bg: #e3f0d6;
+	--bo-success-text: #00623d;
+	--bo-success-line: #bcd9a1;
+	--bo-warning-bg: #f3f2c2;
+	--bo-warning-text: #55570a;
+	--bo-warning-line: #d9dc7c;
+	--bo-danger-bg: #fbe5e6;
+	--bo-danger-text: #a3121d;
+	--bo-danger-line: #f0b9bd;
+	--bo-danger: #be1622;
+	--bo-danger-hover: #a3121d;
+
+	/* Elevação: três sombras. */
+	--bo-shadow-1: 0 1px 2px rgba(12, 48, 54, 0.06), 0 1px 1px rgba(12, 48, 54, 0.04);
+	--bo-shadow-2: 0 8px 20px -6px rgba(12, 48, 54, 0.16), 0 2px 6px rgba(12, 48, 54, 0.06);
+	--bo-shadow-3: 0 28px 56px -16px rgba(5, 30, 34, 0.32), 0 8px 18px -8px rgba(5, 30, 34, 0.18);
+
+	/* Barra lateral (Midnight Green com o logótipo negativo). */
+	--bo-side-bg: #07525d;
+	--bo-side-text: rgba(255, 255, 255, 0.88);
+	--bo-side-text-soft: #b9d0d2;
+	--bo-side-kicker: #c8e0a8;
+	--bo-side-hover: rgba(255, 255, 255, 0.08);
+	--bo-side-active: rgba(255, 255, 255, 0.14);
+	--bo-side-line: rgba(255, 255, 255, 0.14);
+
+	/* Gráficos, pela ordem do sistema; o vermelho só para "perdido/falhado". */
+	--bo-chart-1: #07525d;
+	--bo-chart-2: #75a63d;
+	--bo-chart-3: #00764a;
+	--bo-chart-4: #ccd341;
+	--bo-chart-5: #891625;
+	--bo-chart-6: #6f8a91;
+	--bo-chart-lost: #be1622;
+	--bo-chart-grid: #e1e8e5;
+	--bo-chart-axis: #506569;
+	--bo-chart-track: #e8eeeb;
+	--bo-chart-heat: #07525d;
+
+	/* Camadas. */
+	--bo-z-sticky: 5;
+	--bo-z-backdrop: 1010;
+	--bo-z-drawer: 1020;
+	--bo-z-modal: 1050;
+	--bo-z-menu: 1060;
+
+	/* Pontes para o template e o Bootstrap: os componentes antigos e os utilitários
+	   (.text-muted, estilos em linha com var(--body)) passam a ler os neutros do backoffice. */
+	--title: var(--bo-text);
+	--body: var(--bo-text-soft);
+	--gray: var(--bo-surface-2);
+	--paper: var(--bo-surface);
+	--page: var(--bo-bg);
+	--line: var(--bo-line);
+	--blue: var(--bo-link);
+	--secondary: var(--bo-green);
+	--rating: var(--bo-green);
+	--green-text: var(--bo-success-text);
+	--warning: var(--bo-lime);
+	--chart-1: var(--bo-chart-1);
+	--chart-2: var(--bo-chart-2);
+	--chart-3: var(--bo-chart-6);
+	--chart-4: var(--bo-chart-3);
+	--bs-body-color: var(--bo-text);
+	--bs-body-bg: var(--bo-bg);
+	--bs-secondary-color: var(--bo-text-soft);
+	--bs-border-color: var(--bo-line);
+	--bs-link-color: var(--bo-link);
+	--bs-link-hover-color: var(--bo-link-hover);
+
+	color: var(--bo-text);
+	font-family: var(--bo-font);
+	font-size: var(--bo-fs-14);
+	line-height: 1.5;
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	text-rendering: optimizeLegibility;
+}
+
+[data-theme="dark"] .admin-shell {
+	color-scheme: dark;
+
+	--bo-bg: #07262b;
+	--bo-surface: #0d353b;
+	--bo-surface-2: #113e45;
+	--bo-surface-3: #174a52;
+	--bo-line: #215058;
+	--bo-line-soft: #1a444b;
+	--bo-field-border: #5f858c;
+	--bo-field-bg: #0a2d33;
+	--bo-text: #e9f2f0;
+	--bo-text-soft: #a9c0bf;
+	--bo-text-faint: #8fa9a9;
+	--bo-heading: #f3f8f6;
+	--bo-link: #a6d46b;
+	--bo-link-hover: #c3e596;
+
+	--bo-primary: #75a63d;
+	--bo-primary-hover: #86b74e;
+	--bo-on-primary: #043138;
+	--bo-accent: #75a63d;
+	--bo-accent-hover: #86b74e;
+	--bo-on-accent: #043138;
+	--bo-hover: rgba(255, 255, 255, 0.06);
+	--bo-pressed: rgba(255, 255, 255, 0.1);
+	--bo-selected: rgba(117, 166, 61, 0.16);
+	--bo-focus: #a6d46b;
+	--bo-overlay: rgba(2, 14, 16, 0.7);
+
+	--bo-neutral-bg: rgba(255, 255, 255, 0.09);
+	--bo-neutral-text: #c8d8d6;
+	--bo-neutral-line: rgba(255, 255, 255, 0.16);
+	--bo-info-bg: rgba(95, 179, 192, 0.18);
+	--bo-info-text: #a5dbe3;
+	--bo-info-line: rgba(95, 179, 192, 0.4);
+	--bo-success-bg: rgba(117, 166, 61, 0.22);
+	--bo-success-text: #b9df8e;
+	--bo-success-line: rgba(117, 166, 61, 0.5);
+	--bo-warning-bg: rgba(204, 211, 65, 0.18);
+	--bo-warning-text: #e3e87e;
+	--bo-warning-line: rgba(204, 211, 65, 0.42);
+	--bo-danger-bg: rgba(229, 149, 154, 0.18);
+	--bo-danger-text: #f2abb0;
+	--bo-danger-line: rgba(229, 149, 154, 0.42);
+	--bo-danger: #c9303b;
+	--bo-danger-hover: #d8454f;
+
+	--bo-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.28);
+	--bo-shadow-2: 0 10px 24px -6px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+	--bo-shadow-3: 0 28px 56px -12px rgba(0, 0, 0, 0.65), 0 8px 18px -8px rgba(0, 0, 0, 0.45);
+
+	--bo-side-bg: #06434c;
+	--bo-side-line: rgba(255, 255, 255, 0.12);
+
+	/* Variantes escuras: todas com pelo menos 3:1 sobre a superfície #0D353B. */
+	--bo-chart-1: #4fa9b8;
+	--bo-chart-2: #9ccb5e;
+	--bo-chart-3: #1e9e78;
+	--bo-chart-4: #d6dc5a;
+	--bo-chart-5: #d9707f;
+	--bo-chart-6: #9fb4ba;
+	--bo-chart-lost: #f0878d;
+	--bo-chart-grid: #1c4a52;
+	--bo-chart-axis: #a9c0bf;
+	--bo-chart-track: #174a52;
+	--bo-chart-heat: #9ccb5e;
+}
+
+/* --------------------------------------------------------------------------
+   2. Base e neutralização do template público
+   -------------------------------------------------------------------------- */
+
+/* O template reserva espaço para o cabeçalho fixo do site e pinta o fundo de branco. */
+body:has(.admin-shell) {
+	padding-top: 0;
+	background-color: #f1f5f3;
+}
+
+[data-theme="dark"] body:has(.admin-shell) {
+	background-color: #07262b;
+}
+
+/* O ecrã de entrada do site não se mostra no backoffice (segunda barreira ao componente). */
+body:has(.admin-shell) .preloader_wrap {
+	display: none;
+}
+
+.admin-shell *,
+.admin-shell *::before,
+.admin-shell *::after {
+	box-sizing: border-box;
+}
+
+/* Barras de deslocamento discretas, em vez das do site (Midnight, 10 px). */
+html:has(.admin-shell),
+.admin-shell,
+.admin-shell * {
+	scrollbar-width: thin;
+	scrollbar-color: rgba(80, 101, 105, 0.45) transparent;
+}
+
+[data-theme="dark"]:has(.admin-shell),
+[data-theme="dark"] .admin-shell,
+[data-theme="dark"] .admin-shell * {
+	scrollbar-color: rgba(169, 192, 191, 0.4) transparent;
+}
+
+.admin-shell :where(h1, h2, h3, h4, h5, h6) {
+	margin: 0;
+	font-family: inherit;
+	font-weight: 700;
+	line-height: 1.25;
+	letter-spacing: -0.01em;
+	color: var(--bo-heading);
+}
+
+.admin-shell :where(h1) { font-size: var(--bo-fs-24); }
+.admin-shell :where(h2) { font-size: var(--bo-fs-20); }
+.admin-shell :where(h3) { font-size: var(--bo-fs-16); }
+.admin-shell :where(h4, h5, h6) { font-size: var(--bo-fs-14); }
+
+/* O template dá 15 px de margem a todos os parágrafos. */
+.admin-shell :where(p) {
+	margin: 0 0 var(--bo-space-3);
+}
+
+.admin-shell :where(p:last-child) {
+	margin-bottom: 0;
+}
+
+/* Ligações: o template anima meio segundo e muda a cor ao passar o rato. */
+.admin-shell :where(a) {
+	color: var(--bo-link);
+	text-decoration: none;
+	transition: color 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.admin-shell :where(a):hover,
+.admin-shell :where(a):focus {
+	color: var(--bo-link-hover);
+}
+
+.admin-shell :where(td, dd, p, li) > :where(a:not([class])):hover {
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+
+.admin-shell :where(button, input, select, textarea) {
+	font-family: inherit;
+	letter-spacing: inherit;
+}
+
+.admin-shell :where(strong, b) {
+	font-weight: 600;
+}
+
+.admin-shell :where(small),
+.admin-shell .small {
+	font-size: var(--bo-fs-12);
+}
+
+.admin-shell :where(hr) {
+	margin: var(--bo-space-4) 0;
+	border: 0;
+	border-top: 1px solid var(--bo-line);
+	opacity: 1;
+}
+
+.admin-shell :where(ul, ol) {
+	margin: 0;
+	padding: 0;
+}
+
+.admin-shell :where(img, svg) {
+	max-width: 100%;
+}
+
+.admin-shell :where(fieldset) {
+	min-width: 0;
+	margin: 0;
+	border: 0;
+	padding: 0;
+}
+
+.admin-shell :where(legend) {
+	float: none;
+	width: auto;
+	padding: 0;
+	font-size: inherit;
+}
+
+.admin-shell .text-muted {
+	color: var(--bo-text-soft) !important;
+}
+
+.admin-shell .text-danger {
+	color: var(--bo-danger-text) !important;
+}
+
+.admin-shell .fw-medium {
+	font-weight: 600 !important;
+}
+
+.admin-shell ::placeholder {
+	color: var(--bo-text-faint);
+	opacity: 1;
+}
+
+.admin-shell ::selection {
+	background: rgba(117, 166, 61, 0.35);
+	color: inherit;
+}
+
+/* As classes de layout (flex/grid) sobrepõem-se ao [hidden] do browser. */
+.admin-shell [hidden],
+.admin-shell [role="tabpanel"][hidden] {
+	display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   3. Foco e utilitários de acessibilidade
+   -------------------------------------------------------------------------- */
+
+/* Anel de foco único: 3 px, pelo menos 3:1 sobre a superfície onde assenta. */
+.admin-shell :where(a, button, input, select, textarea, summary, [tabindex], [role="button"], [role="menuitem"], [role="tab"], [role="radio"]):focus-visible {
+	outline: 3px solid var(--bo-focus);
+	outline-offset: 2px;
+}
+
+.admin-shell :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus-visible {
+	outline-offset: 0;
+}
+
+/* Contentores focados por código (conteúdo, janela, menu) não mostram anel. Os itens de um
+   menu ou de um grupo percorrido com as setas também têm tabindex="-1", mas são controlos:
+   ficam de fora, para o anel de cima lhes chegar. */
+.admin-shell :where([tabindex="-1"]:not(a, button, input, select, textarea, [role="menuitem"], [role="tab"], [role="radio"], [role="option"])):focus {
+	outline: none;
+}
+
+.admin-shell .sr-only {
+	position: absolute !important;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+.admin-shell .bo-skip-link {
+	position: fixed;
+	top: var(--bo-space-2);
+	left: var(--bo-space-2);
+	z-index: 1100;
+	transform: translateY(-200%);
+	border-radius: var(--bo-r-md);
+	background: var(--bo-surface);
+	padding: var(--bo-space-2) var(--bo-space-4);
+	font-weight: 600;
+	color: var(--bo-text);
+	box-shadow: var(--bo-shadow-2);
+}
+
+.admin-shell .bo-skip-link:focus {
+	transform: none;
+}
+
+/* --------------------------------------------------------------------------
+   4. Casca: layout, barra lateral, barra de topo
+   -------------------------------------------------------------------------- */
+
+.admin-shell.admin-layout {
+	position: relative;
+	display: flex;
+	height: 100vh;
+	height: 100dvh;
+	overflow: hidden;
+	background: var(--bo-bg);
+}
+
+.admin-shell .admin-main {
+	display: flex;
+	min-width: 0;
+	min-height: 0;
+	flex: 1;
+	flex-direction: column;
+}
+
+/* position: relative faz desta área o bloco de referência do que é absoluto lá dentro
+   (textos só para leitores de ecrã, por exemplo): sem isso esse conteúdo escapava ao
+   deslocamento, alongava o documento e a casca inteira podia deslizar ao saltar para uma âncora. */
+.admin-shell .admin-content {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	padding: var(--bo-space-6) var(--bo-space-8) var(--bo-space-12);
+	scroll-padding-top: var(--bo-space-6);
+}
+
+.admin-shell .admin-content:focus {
+	outline: none;
+}
+
+.admin-shell .admin-content-inner {
+	width: 100%;
+	max-width: var(--bo-content-max);
+	margin: 0 auto;
+}
+
+/* ---- Barra lateral ---- */
+
+.admin-shell .admin-sidebar {
+	--bo-focus: #ffffff;
+	position: relative;
+	z-index: 2;
+	display: flex;
+	width: var(--bo-sidebar-w);
+	height: 100%;
+	flex-shrink: 0;
+	flex-direction: column;
+	background: var(--bo-side-bg);
+	color: var(--bo-side-text);
+	transition: width 0.18s ease;
+}
+
+.admin-shell .admin-sidebar,
+.admin-shell .admin-sidebar * {
+	scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+}
+
+.admin-shell .admin-sidebar-brand {
+	position: relative;
+	display: flex;
+	flex-shrink: 0;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--bo-space-2);
+	padding: var(--bo-space-5) var(--bo-space-5) var(--bo-space-4);
+}
+
+.admin-shell .admin-logo {
+	display: inline-flex;
+	align-items: center;
+	border-radius: var(--bo-r-sm);
+}
+
+.admin-shell .admin-logo img {
+	display: block;
+	width: auto;
+	max-width: none;
+}
+
+.admin-shell .admin-logo .admin-logo-mark {
+	display: none;
+}
+
+.admin-shell .admin-sidebar-label {
+	margin: 0;
+	font-size: 0.6875rem;
+	font-weight: 700;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: var(--bo-side-kicker);
+}
+
+.admin-shell .admin-sidebar-close {
+	position: absolute;
+	top: var(--bo-space-4);
+	right: var(--bo-space-3);
+	display: none;
+	width: 2.25rem;
+	height: 2.25rem;
+	align-items: center;
+	justify-content: center;
+	border: 0;
+	border-radius: var(--bo-r-md);
+	background: transparent;
+	font-size: 1.25rem;
+	color: var(--bo-side-text);
+	cursor: pointer;
+}
+
+.admin-shell .admin-sidebar-close:hover {
+	background: var(--bo-side-hover);
+}
+
+.admin-shell .admin-nav {
+	display: flex;
+	min-height: 0;
+	flex: 1;
+	flex-direction: column;
+	gap: var(--bo-space-4);
+	overflow-x: hidden;
+	overflow-y: auto;
+	padding: var(--bo-space-2) var(--bo-space-3) var(--bo-space-4);
+}
+
+.admin-shell .admin-nav-group {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.admin-shell .admin-nav-group > ul {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	list-style: none;
+}
+
+.admin-shell .admin-nav-heading {
+	margin: 0;
+	padding: var(--bo-space-2) var(--bo-space-3) var(--bo-space-1);
+	font-size: 0.6875rem;
+	font-weight: 600;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	white-space: nowrap;
+	color: var(--bo-side-text-soft);
+}
+
+.admin-shell .admin-nav-link {
+	position: relative;
+	display: flex;
+	width: 100%;
+	min-height: 2.5rem;
+	align-items: center;
+	gap: var(--bo-space-3);
+	border: 0;
+	border-radius: var(--bo-r-md);
+	background: transparent;
+	padding: var(--bo-space-2) var(--bo-space-3);
+	font-size: var(--bo-fs-14);
+	font-weight: 500;
+	line-height: 1.3;
+	text-align: left;
+	text-decoration: none;
+	white-space: nowrap;
+	color: var(--bo-side-text);
+	cursor: pointer;
+	transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+/* A área do aluno lista as ligações directamente dentro de .admin-nav. */
+.admin-shell .admin-nav > .admin-nav-link + .admin-nav-link {
+	margin-top: calc(2px - var(--bo-space-4));
+}
+
+.admin-shell .admin-nav-link > i {
+	flex-shrink: 0;
+	width: 1.25rem;
+	font-size: 1.25rem;
+	line-height: 1;
+	text-align: center;
+	opacity: 0.9;
+}
+
+.admin-shell .admin-nav-text {
+	min-width: 0;
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.admin-shell .admin-nav-link:hover,
+.admin-shell .admin-nav-link:focus {
+	background: var(--bo-side-hover);
+	color: #ffffff;
+}
+
+.admin-shell .admin-nav-link.is-active {
+	background: var(--bo-side-active);
+	font-weight: 600;
+	color: #ffffff;
+}
+
+/* Marcador do item activo: um filete com a linha do trajecto. */
+.admin-shell .admin-nav-link.is-active::before {
+	content: "";
+	position: absolute;
+	top: 0.5rem;
+	bottom: 0.5rem;
+	left: 0;
+	width: 3px;
+	border-radius: 0 3px 3px 0;
+	background: var(--bo-trajecto-y);
+}
+
+.admin-shell .admin-nav-badge {
+	display: inline-flex;
+	min-width: 1.375rem;
+	height: 1.375rem;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--bo-r-pill);
+	background: var(--bo-green);
+	padding: 0 0.4rem;
+	font-size: 0.6875rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+	color: var(--bo-on-green);
+}
+
+.admin-shell .admin-sidebar-footer {
+	display: flex;
+	flex-shrink: 0;
+	flex-direction: column;
+	gap: 2px;
+	border-top: 1px solid var(--bo-side-line);
+	padding: var(--bo-space-3);
+}
+
+.admin-shell .admin-sidebar-user {
+	display: flex;
+	min-width: 0;
+	align-items: center;
+	gap: var(--bo-space-3);
+	margin-bottom: var(--bo-space-1);
+	border-radius: var(--bo-r-md);
+	padding: var(--bo-space-2);
+	color: #ffffff;
+	text-decoration: none;
+	transition: background-color 0.12s ease;
+}
+
+.admin-shell .admin-sidebar-user:hover,
+.admin-shell .admin-sidebar-user:focus {
+	background: var(--bo-side-hover);
+	color: #ffffff;
+}
+
+.admin-shell .admin-sidebar-user.is-active {
+	background: var(--bo-side-active);
+}
+
+.admin-shell .admin-sidebar-user-text {
+	display: flex;
+	min-width: 0;
+	flex: 1;
+	flex-direction: column;
+	line-height: 1.3;
+}
+
+.admin-shell .admin-sidebar-user-text strong {
+	overflow: hidden;
+	font-size: var(--bo-fs-14);
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.admin-shell .admin-sidebar-user-text small {
+	overflow: hidden;
+	font-size: var(--bo-fs-12);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--bo-side-text-soft);
+}
+
+.admin-shell .admin-sidebar-user > i {
+	flex-shrink: 0;
+	font-size: 1rem;
+	color: var(--bo-side-text-soft);
+}
+
+.admin-shell .admin-sidebar .bo-avatar {
+	background: rgba(255, 255, 255, 0.16);
+	color: #ffffff;
+}
+
+/* ---- Barra lateral recolhida (só ícones), em ecrãs largos ---- */
+
+@media (min-width: 992px) {
+	.admin-shell .admin-sidebar.is-collapsed {
+		width: var(--bo-sidebar-w-rail);
+	}
+
+	.admin-shell .admin-sidebar.is-collapsed .admin-sidebar-brand {
+		align-items: center;
+		padding-right: var(--bo-space-2);
+		padding-left: var(--bo-space-2);
+	}
+
+	.admin-shell .admin-sidebar.is-collapsed .admin-logo .admin-logo-full,
+	.admin-shell .admin-sidebar.is-collapsed .admin-sidebar-label,
+	.admin-shell .admin-sidebar.is-collapsed .admin-sidebar-user > i {
+		display: none;
+	}
+
+	/* Os rótulos saem da vista mas continuam a ser lidos (o title mostra-os ao passar o rato). */
+	.admin-shell .admin-sidebar.is-collapsed .admin-nav-text,
+	.admin-shell .admin-sidebar.is-collapsed .admin-sidebar-user-text {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+	}
+
+	.admin-shell .admin-sidebar.is-collapsed .admin-logo .admin-logo-mark {
+		display: block;
+	}
+
+	.admin-shell .admin-sidebar.is-collapsed .admin-nav-heading {
+		height: 1px;
+		margin: var(--bo-space-2) var(--bo-space-3);
+		overflow: hidden;
+		background: var(--bo-side-line);
+		padding: 0;
+		text-indent: -999rem;
+	}
+
+	.admin-shell .admin-sidebar.is-collapsed .admin-nav-group:first-child .admin-nav-heading {
+		display: none;
+	}
+
+	.admin-shell .admin-sidebar.is-collapsed .admin-nav-link,
+	.admin-shell .admin-sidebar.is-collapsed .admin-sidebar-user {
+		justify-content: center;
+		padding-right: 0;
+		padding-left: 0;
+	}
+
+	.admin-shell .admin-sidebar.is-collapsed .admin-nav-badge {
+		position: absolute;
+		top: 0.25rem;
+		right: 0.5rem;
+		min-width: 1.125rem;
+		height: 1.125rem;
+		padding: 0 0.25rem;
+		font-size: 0.625rem;
+		box-shadow: 0 0 0 2px var(--bo-side-bg);
+	}
+}
+
+/* ---- Barra de topo ---- */
+
+.admin-shell .admin-header {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	height: var(--bo-topbar-h);
+	flex-shrink: 0;
+	align-items: center;
+	gap: var(--bo-space-3);
+	border-bottom: 1px solid var(--bo-line);
+	background: var(--bo-surface);
+	padding: 0 var(--bo-space-8) 0 var(--bo-space-5);
+}
+
+.admin-shell .admin-header-actions {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	gap: var(--bo-space-2);
+	margin-left: auto;
+}
+
+.admin-shell .admin-menu-toggle,
+.admin-shell .admin-header .theme-toggle {
+	display: inline-flex;
+	width: 2.5rem;
+	height: 2.5rem;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	border: 1px solid transparent;
+	border-radius: var(--bo-r-md);
+	background: transparent;
+	padding: 0;
+	font-size: 1.25rem;
+	line-height: 1;
+	color: var(--bo-text-soft);
+	cursor: pointer;
+	transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.admin-shell .admin-menu-toggle:hover,
+.admin-shell .admin-header .theme-toggle:hover {
+	border-color: transparent;
+	background: var(--bo-hover);
+	color: var(--bo-text);
+}
+
+/* O botão do menu só aparece onde serve: sempre no telemóvel; no computador quando a barra recolhe. */
+.admin-shell .admin-menu-toggle {
+	display: none;
+}
+
+.admin-shell.has-collapse .admin-menu-toggle {
+	display: inline-flex;
+}
+
+.admin-shell .admin-sidebar-backdrop {
+	display: none;
+}
+
+.admin-shell .admin-breadcrumbs {
+	display: flex;
+	min-width: 0;
+	flex: 1;
+	align-items: center;
+}
+
+.admin-shell .admin-breadcrumbs ol {
+	display: flex;
+	min-width: 0;
+	align-items: center;
+	gap: var(--bo-space-2);
+	list-style: none;
+	font-size: var(--bo-fs-14);
+	white-space: nowrap;
+}
+
+.admin-shell .admin-breadcrumbs li {
+	display: inline-flex;
+	min-width: 0;
+	align-items: center;
+	gap: var(--bo-space-2);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .admin-breadcrumbs li + li::before {
+	content: "/";
+	color: var(--bo-line);
+}
+
+.admin-shell .admin-breadcrumbs li:last-child {
+	overflow: hidden;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	color: var(--bo-text);
+}
+
+.admin-shell .admin-breadcrumbs a {
+	color: inherit;
+}
+
+.admin-shell .admin-breadcrumbs a:hover {
+	color: var(--bo-link-hover);
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+
+.admin-shell .admin-user-trigger {
+	display: inline-flex;
+	max-width: 16rem;
+	align-items: center;
+	gap: var(--bo-space-2);
+	border: 1px solid transparent;
+	border-radius: var(--bo-r-pill);
+	background: transparent;
+	padding: 0.25rem var(--bo-space-2) 0.25rem 0.25rem;
+	font-size: var(--bo-fs-14);
+	font-weight: 600;
+	color: var(--bo-text);
+	cursor: pointer;
+	transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.admin-shell .admin-user-trigger:hover,
+.admin-shell .admin-user-trigger[aria-expanded="true"] {
+	border-color: var(--bo-line);
+	background: var(--bo-surface-2);
+}
+
+.admin-shell .admin-user-trigger-text {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	align-items: flex-start;
+	line-height: 1.25;
+}
+
+.admin-shell .admin-user-trigger-text > span {
+	max-width: 11rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.admin-shell .admin-user-trigger-text small {
+	font-size: var(--bo-fs-12);
+	font-weight: 500;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .admin-user-trigger > i {
+	font-size: 0.875rem;
+	color: var(--bo-text-soft);
+}
+
+/* ---- Telemóvel e tablet: a barra lateral passa a gaveta ---- */
+
+@media (max-width: 991.98px) {
+	.admin-shell .admin-menu-toggle {
+		display: inline-flex;
+	}
+
+	.admin-shell .admin-header {
+		padding: 0 var(--bo-space-4) 0 var(--bo-space-2);
+	}
+
+	.admin-shell .admin-sidebar {
+		position: fixed;
+		top: 0;
+		bottom: 0;
+		left: 0;
+		z-index: var(--bo-z-drawer);
+		width: min(18rem, 86vw);
+		height: auto;
+		visibility: hidden;
+		transform: translateX(-100%);
+		transition: transform 0.2s ease, visibility 0s linear 0.2s;
+	}
+
+	.admin-shell .admin-sidebar.is-open {
+		visibility: visible;
+		transform: none;
+		box-shadow: var(--bo-shadow-3);
+		transition: transform 0.2s ease;
+	}
+
+	.admin-shell .admin-sidebar-close {
+		display: inline-flex;
+	}
+
+	.admin-shell .admin-sidebar-backdrop {
+		position: fixed;
+		inset: 0;
+		z-index: var(--bo-z-backdrop);
+		display: block;
+		background: var(--bo-overlay);
+	}
+
+	.admin-shell .admin-content {
+		padding: var(--bo-space-5) var(--bo-space-4) var(--bo-space-10);
+	}
+}
+
+@media (max-width: 575.98px) {
+	.admin-shell .admin-user-trigger-text,
+	.admin-shell .admin-user-trigger > i {
+		display: none;
+	}
+
+	.admin-shell .admin-user-trigger {
+		padding: 0.25rem;
+	}
+
+	.admin-shell .admin-breadcrumbs li:not(:last-child) {
+		display: none;
+	}
+
+	.admin-shell .admin-breadcrumbs li + li::before {
+		display: none;
+	}
+}
+
+/* --------------------------------------------------------------------------
+   5. Cabeçalho de página, secções e grelhas
+   -------------------------------------------------------------------------- */
+
+.admin-shell .admin-page-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: var(--bo-space-3) var(--bo-space-6);
+	margin-bottom: var(--bo-space-6);
+}
+
+.admin-shell .admin-page-heading {
+	min-width: 0;
+	flex: 1 1 20rem;
+}
+
+/* Filete do trajecto por cima do título. */
+.admin-shell .admin-page-heading::before {
+	content: "";
+	display: block;
+	width: 2.5rem;
+	height: 3px;
+	margin-bottom: var(--bo-space-3);
+	border-radius: 3px;
+	background: var(--bo-trajecto);
+}
+
+.admin-shell .admin-page-crumbs {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--bo-space-1) var(--bo-space-2);
+	margin-bottom: var(--bo-space-2);
+	list-style: none;
+	font-size: var(--bo-fs-13);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .admin-page-crumbs li {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--bo-space-2);
+}
+
+.admin-shell .admin-page-crumbs li + li::before {
+	content: "\203A";
+	color: var(--bo-text-faint);
+}
+
+.admin-shell .admin-page-crumbs a {
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .admin-page-crumbs a:hover {
+	color: var(--bo-link-hover);
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+
+.admin-shell .admin-page-title {
+	margin: 0;
+	font-size: var(--bo-fs-24);
+	font-weight: 700;
+	line-height: 1.2;
+	letter-spacing: -0.015em;
+	color: var(--bo-heading);
+	overflow-wrap: anywhere;
+}
+
+.admin-shell .admin-page-title-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--bo-space-2) var(--bo-space-3);
+}
+
+.admin-shell .admin-page-description {
+	max-width: 46rem;
+	margin: var(--bo-space-1) 0 0;
+	font-size: var(--bo-fs-14);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .admin-page-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--bo-space-2);
+}
+
+.admin-shell .bo-section {
+	margin-top: var(--bo-space-8);
+}
+
+.admin-shell .bo-section:first-child {
+	margin-top: 0;
+}
+
+.admin-shell .bo-section-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: var(--bo-space-2) var(--bo-space-4);
+	margin-bottom: var(--bo-space-4);
+}
+
+/* Filtros no cabeçalho da secção (período, separadores) nunca alargam a página. */
+.admin-shell .bo-section-head > *,
+.admin-shell .bo-section-head > .bo-cluster > * {
+	min-width: 0;
+	max-width: 100%;
+}
+
+.admin-shell .bo-section-title {
+	margin: 0;
+	font-size: var(--bo-fs-20);
+	font-weight: 700;
+	letter-spacing: -0.01em;
+	color: var(--bo-heading);
+}
+
+.admin-shell .bo-section-description {
+	margin: 2px 0 0;
+	font-size: var(--bo-fs-13);
+	color: var(--bo-text-soft);
+}
+
+/* Grelhas de composição dos ecrãs. */
+.admin-shell .bo-stack {
+	display: flex;
+	flex-direction: column;
+	gap: var(--bo-space-6);
+}
+
+.admin-shell .bo-stack-sm {
+	display: flex;
+	flex-direction: column;
+	gap: var(--bo-space-3);
+}
+
+.admin-shell .bo-cluster {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--bo-space-2);
+}
+
+.admin-shell .bo-grid {
+	display: grid;
+	grid-template-columns: repeat(12, minmax(0, 1fr));
+	gap: var(--bo-space-4);
+}
+
+.admin-shell .bo-grid > * {
+	grid-column: span 12;
+	min-width: 0;
+}
+
+.admin-shell .bo-grid-2,
+.admin-shell .bo-grid-3,
+.admin-shell .bo-grid-4,
+.admin-shell .bo-grid-aside {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--bo-space-4);
+}
+
+.admin-shell .bo-grid-2 > *,
+.admin-shell .bo-grid-3 > *,
+.admin-shell .bo-grid-4 > *,
+.admin-shell .bo-grid-aside > * {
+	min-width: 0;
+}
+
+@media (min-width: 768px) {
+	.admin-shell .bo-grid-3,
+	.admin-shell .bo-grid-4 {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.admin-shell .bo-col-6 { grid-column: span 6; }
+}
+
+@media (min-width: 1100px) {
+	.admin-shell .bo-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.admin-shell .bo-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	.admin-shell .bo-grid-aside { grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr); align-items: start; }
+
+	.admin-shell .bo-col-3 { grid-column: span 3; }
+	.admin-shell .bo-col-4 { grid-column: span 4; }
+	.admin-shell .bo-col-5 { grid-column: span 5; }
+	.admin-shell .bo-col-7 { grid-column: span 7; }
+	.admin-shell .bo-col-8 { grid-column: span 8; }
+	.admin-shell .bo-col-9 { grid-column: span 9; }
+}
+
+@media (min-width: 1400px) {
+	.admin-shell .bo-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Texto: utilitários do sistema. */
+.admin-shell .bo-muted { color: var(--bo-text-soft); }
+.admin-shell .bo-strong { font-weight: 600; color: var(--bo-text); }
+.admin-shell .bo-num { font-variant-numeric: tabular-nums; }
+.admin-shell .bo-nowrap { white-space: nowrap; }
+.admin-shell .bo-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-shell .bo-text-12 { font-size: var(--bo-fs-12); }
+.admin-shell .bo-text-13 { font-size: var(--bo-fs-13); }
+.admin-shell .bo-text-14 { font-size: var(--bo-fs-14); }
+.admin-shell .bo-text-16 { font-size: var(--bo-fs-16); }
+.admin-shell .bo-kicker {
+	margin: 0;
+	font-size: 0.6875rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--bo-text-soft);
+}
+
+/* --------------------------------------------------------------------------
+   6. Cartões e painéis
+   -------------------------------------------------------------------------- */
+
+.admin-shell .admin-card,
+.admin-shell .bo-panel,
+.admin-shell .admin-form-panel {
+	border: 1px solid var(--bo-line);
+	border-radius: var(--bo-r-lg);
+	background: var(--bo-surface);
+	box-shadow: var(--bo-shadow-1);
+}
+
+.admin-shell .bo-panel {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+}
+
+.admin-shell .admin-card-header,
+.admin-shell .bo-panel-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--bo-space-2) var(--bo-space-4);
+	border-bottom: 1px solid var(--bo-line-soft);
+	padding: var(--bo-space-4) var(--bo-space-5);
+}
+
+.admin-shell .bo-panel-head.is-plain {
+	border-bottom: 0;
+	padding-bottom: 0;
+}
+
+.admin-shell .bo-panel-heading {
+	min-width: 0;
+	flex: 1 1 12rem;
+}
+
+.admin-shell .admin-card-title,
+.admin-shell .bo-panel-title {
+	margin: 0;
+	font-size: var(--bo-fs-16);
+	font-weight: 700;
+	line-height: 1.3;
+	color: var(--bo-heading);
+}
+
+.admin-shell .bo-panel-description {
+	margin: 2px 0 0;
+	font-size: var(--bo-fs-13);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-panel-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--bo-space-2);
+}
+
+.admin-shell .admin-card-body,
+.admin-shell .bo-panel-body {
+	min-width: 0;
+	flex: 1;
+	padding: var(--bo-space-5);
+}
+
+.admin-shell .bo-panel-body.is-flush {
+	padding: 0;
+}
+
+.admin-shell .bo-panel-foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--bo-space-2) var(--bo-space-4);
+	border-top: 1px solid var(--bo-line-soft);
+	padding: var(--bo-space-3) var(--bo-space-5);
+	font-size: var(--bo-fs-13);
+	color: var(--bo-text-soft);
+}
+
+/* Lista simples dentro de um painel (por tratar, últimas notícias, actividade). */
+.admin-shell .bo-list {
+	display: flex;
+	flex-direction: column;
+	list-style: none;
+}
+
+.admin-shell .bo-list > li {
+	display: flex;
+	min-width: 0;
+	align-items: center;
+	gap: var(--bo-space-3);
+	border-bottom: 1px solid var(--bo-line-soft);
+	padding: var(--bo-space-3) var(--bo-space-5);
+}
+
+.admin-shell .bo-list > li:last-child {
+	border-bottom: 0;
+}
+
+.admin-shell .bo-list-main {
+	display: flex;
+	min-width: 0;
+	flex: 1;
+	flex-direction: column;
+	gap: 1px;
+}
+
+.admin-shell .bo-list-title {
+	overflow: hidden;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--bo-text);
+}
+
+.admin-shell a.bo-list-title:hover {
+	color: var(--bo-link-hover);
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+
+.admin-shell .bo-list-meta {
+	overflow: hidden;
+	font-size: var(--bo-fs-12);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-list-aside {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	gap: var(--bo-space-2);
+	font-size: var(--bo-fs-13);
+	font-variant-numeric: tabular-nums;
+	color: var(--bo-text-soft);
+}
+
+/* --------------------------------------------------------------------------
+   7. Indicadores (KPI)
+   -------------------------------------------------------------------------- */
+
+.admin-shell .admin-stat-grid,
+.admin-shell .bo-kpi-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--bo-space-3);
+}
+
+@media (max-width: 359.98px) {
+	.admin-shell .admin-stat-grid,
+	.admin-shell .bo-kpi-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (min-width: 768px) {
+	.admin-shell .admin-stat-grid,
+	.admin-shell .bo-kpi-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--bo-space-4);
+	}
+
+	.admin-shell .bo-kpi-grid[data-cols="2"],
+	.admin-shell .bo-kpi-grid[data-cols="4"] {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (min-width: 1200px) {
+	.admin-shell .bo-kpi-grid[data-cols="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+	.admin-shell .bo-kpi-grid[data-cols="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1600px) {
+	.admin-shell .admin-stat-grid,
+	.admin-shell .bo-kpi-grid[data-cols="6"] {
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+	}
+}
+
+.admin-shell .admin-stat-card,
+.admin-shell .bo-kpi {
+	--bo-kpi-tone: var(--bo-ink);
+	position: relative;
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	gap: var(--bo-space-1);
+	overflow: hidden;
+	border: 1px solid var(--bo-line);
+	border-radius: var(--bo-r-lg);
+	background: var(--bo-surface);
+	padding: var(--bo-space-4) var(--bo-space-4) var(--bo-space-4);
+	color: inherit;
+	text-decoration: none;
+	box-shadow: var(--bo-shadow-1);
+	transition: box-shadow 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+[data-theme="dark"] .admin-shell .admin-stat-card,
+[data-theme="dark"] .admin-shell .bo-kpi {
+	--bo-kpi-tone: #a5dbe3;
+}
+
+.admin-shell a.admin-stat-card:hover,
+.admin-shell a.bo-kpi:hover {
+	border-color: var(--bo-field-border);
+	color: inherit;
+	box-shadow: var(--bo-shadow-2);
+	transform: translateY(-1px);
+}
+
+/* Destaque: filete do trajecto no topo. */
+.admin-shell .bo-kpi.is-highlight::before {
+	content: "";
+	position: absolute;
+	inset: 0 0 auto;
+	height: 3px;
+	background: var(--bo-trajecto);
+}
+
+.admin-shell .admin-stat-tone-blue,
+.admin-shell .admin-stat-tone-teal { --bo-kpi-tone: var(--bo-ink); }
+.admin-shell .admin-stat-tone-orange { --bo-kpi-tone: #55861f; }
+.admin-shell .admin-stat-tone-green { --bo-kpi-tone: var(--bo-pumangol); }
+.admin-shell .admin-stat-tone-yellow { --bo-kpi-tone: #55696f; }
+
+[data-theme="dark"] .admin-shell .admin-stat-tone-blue,
+[data-theme="dark"] .admin-shell .admin-stat-tone-teal { --bo-kpi-tone: #a5dbe3; }
+[data-theme="dark"] .admin-shell .admin-stat-tone-orange { --bo-kpi-tone: #b9df8e; }
+[data-theme="dark"] .admin-shell .admin-stat-tone-green { --bo-kpi-tone: #6fd0a8; }
+[data-theme="dark"] .admin-shell .admin-stat-tone-yellow { --bo-kpi-tone: #c8d8d6; }
+
+.admin-shell .admin-stat-head,
+.admin-shell .bo-kpi-head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--bo-space-2);
+	min-height: 2.25rem;
+}
+
+.admin-shell .admin-stat-label,
+.admin-shell .bo-kpi-label {
+	margin: 0;
+	font-size: var(--bo-fs-13);
+	font-weight: 500;
+	line-height: 1.35;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .admin-stat-icon,
+.admin-shell .bo-kpi-icon {
+	display: inline-flex;
+	width: 2.25rem;
+	height: 2.25rem;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--bo-r-md);
+	background: color-mix(in srgb, var(--bo-kpi-tone) 11%, transparent);
+	font-size: 1.25rem;
+	color: var(--bo-kpi-tone);
+}
+
+.admin-shell .bo-kpi-body {
+	display: flex;
+	min-width: 0;
+	min-height: 2rem;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: var(--bo-space-3);
+}
+
+/* Em cartões estreitos a linha miniatura encolhe (até desaparecer); o valor nunca é cortado. */
+.admin-shell .bo-kpi-body > .bo-kpi-value {
+	flex-shrink: 0;
+}
+
+.admin-shell .bo-kpi-body > .bo-spark {
+	min-width: 0;
+	flex: 0 1 5.5rem;
+}
+
+.admin-shell .admin-stat-value,
+.admin-shell .bo-kpi-value {
+	margin: 0;
+	font-size: var(--bo-fs-24);
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.2;
+	letter-spacing: -0.02em;
+	white-space: nowrap;
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-kpi--lg .bo-kpi-value {
+	font-size: var(--bo-fs-32);
+}
+
+.admin-shell .bo-kpi-unit {
+	margin-left: 0.15em;
+	font-size: var(--bo-fs-14);
+	font-weight: 600;
+	letter-spacing: 0;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .admin-stat-meta,
+.admin-shell .bo-kpi-foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--bo-space-1) var(--bo-space-2);
+	margin-top: var(--bo-space-1);
+	font-size: var(--bo-fs-12);
+	line-height: 1.4;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .admin-stat-hint,
+.admin-shell .bo-kpi-hint {
+	min-width: 0;
+	color: var(--bo-text-soft);
+}
+
+/* Variação face ao período anterior: a cor diz se é bom ou mau, a seta diz a direcção. */
+.admin-shell .admin-stat-trend,
+.admin-shell .bo-delta {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.2rem;
+	border-radius: var(--bo-r-pill);
+	background: var(--bo-neutral-bg);
+	padding: 0.0625rem 0.4375rem;
+	font-size: var(--bo-fs-12);
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	color: var(--bo-neutral-text);
+}
+
+.admin-shell .admin-stat-trend,
+.admin-shell .bo-delta.is-good {
+	background: var(--bo-success-bg);
+	color: var(--bo-success-text);
+}
+
+.admin-shell .bo-delta.is-bad {
+	background: var(--bo-danger-bg);
+	color: var(--bo-danger-text);
+}
+
+.admin-shell .bo-delta > i {
+	font-size: 0.8125rem;
+}
+
+/* --------------------------------------------------------------------------
+   8. Botões
+   -------------------------------------------------------------------------- */
+
+.admin-shell .admin-btn {
+	display: inline-flex;
+	min-height: var(--bo-control-h);
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	gap: var(--bo-space-2);
+	border: 1px solid transparent;
+	border-radius: var(--bo-r-md);
+	background: transparent;
+	padding: 0 var(--bo-space-4);
+	font-size: var(--bo-fs-14);
+	font-weight: 600;
+	line-height: 1.2;
+	text-align: center;
+	text-decoration: none;
+	white-space: nowrap;
+	color: var(--bo-text);
+	cursor: pointer;
+	user-select: none;
+	transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.admin-shell .admin-btn > i {
+	font-size: 1.125rem;
+	line-height: 1;
+}
+
+.admin-shell .admin-btn:disabled,
+.admin-shell .admin-btn[aria-disabled="true"] {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.admin-shell .admin-btn-primary {
+	background: var(--bo-primary);
+	color: var(--bo-on-primary);
+}
+
+.admin-shell .admin-btn-primary:hover:not(:disabled) {
+	background: var(--bo-primary-hover);
+	color: var(--bo-on-primary);
+}
+
+/* Acção de criar: o verde da marca, com texto Midnight. */
+.admin-shell .admin-btn-secondary {
+	background: var(--bo-accent);
+	color: var(--bo-on-accent);
+}
+
+.admin-shell .admin-btn-secondary:hover:not(:disabled) {
+	background: var(--bo-accent-hover);
+	color: var(--bo-on-accent);
+}
+
+.admin-shell .admin-btn-outline {
+	border-color: var(--bo-field-border);
+	background: var(--bo-surface);
+	color: var(--bo-text);
+}
+
+.admin-shell .admin-btn-outline:hover:not(:disabled) {
+	border-color: var(--bo-text-soft);
+	background: var(--bo-surface-2);
+	color: var(--bo-text);
+}
+
+.admin-shell .admin-btn-soft {
+	background: var(--bo-surface-3);
+	color: var(--bo-text);
+}
+
+.admin-shell .admin-btn-soft:hover:not(:disabled) {
+	background: color-mix(in srgb, var(--bo-surface-3) 80%, var(--bo-text) 12%);
+	color: var(--bo-text);
+}
+
+.admin-shell .admin-btn-ghost {
+	background: transparent;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .admin-btn-ghost:hover:not(:disabled) {
+	background: var(--bo-hover);
+	color: var(--bo-text);
+}
+
+.admin-shell .admin-btn-danger {
+	background: var(--bo-danger);
+	color: #ffffff;
+}
+
+.admin-shell .admin-btn-danger:hover:not(:disabled) {
+	background: var(--bo-danger-hover);
+	color: #ffffff;
+}
+
+.admin-shell .admin-btn-danger-outline {
+	border-color: var(--bo-danger-line);
+	background: var(--bo-surface);
+	color: var(--bo-danger-text);
+}
+
+.admin-shell .admin-btn-danger-outline:hover:not(:disabled) {
+	background: var(--bo-danger-bg);
+	color: var(--bo-danger-text);
+}
+
+.admin-shell .admin-btn-link {
+	min-height: 0;
+	border: 0;
+	padding: 0;
+	font-weight: 600;
+	color: var(--bo-link);
+}
+
+.admin-shell .admin-btn-link:hover:not(:disabled) {
+	color: var(--bo-link-hover);
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+
+.admin-shell .admin-btn-sm {
+	min-height: var(--bo-control-h-sm);
+	border-radius: 8px;
+	padding: 0 var(--bo-space-3);
+	font-size: var(--bo-fs-13);
+}
+
+.admin-shell .admin-btn-sm > i {
+	font-size: 1rem;
+}
+
+.admin-shell .admin-btn-lg {
+	min-height: 3rem;
+	padding: 0 var(--bo-space-6);
+	font-size: var(--bo-fs-16);
+}
+
+.admin-shell .admin-btn-icon {
+	width: var(--bo-control-h);
+	padding: 0;
+}
+
+.admin-shell .admin-btn-icon.admin-btn-sm {
+	width: var(--bo-control-h-sm);
+}
+
+/* Botão só com ícone (as acções "…" das tabelas trazem o texto em .sr-only). */
+.admin-shell .admin-btn-sm:has(> .sr-only):not(:has(> :not(i):not(.sr-only))) {
+	width: var(--bo-control-h-sm);
+	padding: 0;
+}
+
+.admin-shell .admin-btn-block {
+	width: 100%;
+}
+
+/* --------------------------------------------------------------------------
+   9. Formulários
+   -------------------------------------------------------------------------- */
+
+.admin-shell .admin-form-panel {
+	padding: var(--bo-space-6);
+}
+
+/* Ritmo vertical dos formulários: ganha às margens próprias dos filhos. */
+.admin-shell .admin-form-stack.admin-form-stack > * + * {
+	margin-top: var(--bo-space-4);
+}
+
+.admin-shell .admin-form-grid,
+.admin-shell .admin-form-grid-3 {
+	display: grid;
+	gap: var(--bo-space-4) var(--bo-space-5);
+}
+
+.admin-shell .admin-form-grid > *,
+.admin-shell .admin-form-grid-3 > * {
+	min-width: 0;
+}
+
+@media (min-width: 576px) {
+	.admin-shell .admin-form-grid-3 {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (min-width: 768px) {
+	.admin-shell .admin-form-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.admin-shell .admin-form-grid-3 {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	.admin-shell .admin-form-grid-span-2 {
+		grid-column: span 2;
+	}
+}
+
+.admin-shell .admin-form-grid-span-all {
+	grid-column: 1 / -1;
+}
+
+.admin-shell .bo-field {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+}
+
+.admin-shell .bo-form-section {
+	border-top: 1px solid var(--bo-line-soft);
+	padding-top: var(--bo-space-5);
+}
+
+.admin-shell .bo-form-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: var(--bo-space-2);
+	border-top: 1px solid var(--bo-line-soft);
+	padding-top: var(--bo-space-4);
+}
+
+.admin-shell .admin-label {
+	display: block;
+	margin: 0 0 var(--bo-space-2);
+	font-size: var(--bo-fs-13);
+	font-weight: 600;
+	line-height: 1.35;
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-required {
+	margin-left: 0.2em;
+	color: var(--bo-danger-text);
+}
+
+.admin-shell .admin-help {
+	margin: var(--bo-space-2) 0 0;
+	font-size: var(--bo-fs-12);
+	line-height: 1.45;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-field-error {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.3rem;
+	margin: var(--bo-space-2) 0 0;
+	font-size: var(--bo-fs-12);
+	font-weight: 500;
+	color: var(--bo-danger-text);
+}
+
+/* O template dá 50 px de altura, 25 px de margem e 160 px às áreas de texto. */
+.admin-shell .admin-input,
+.admin-shell .admin-input.form-control,
+.admin-shell .admin-input.form-select,
+.admin-shell .form-control,
+.admin-shell .form-select {
+	display: block;
+	width: 100%;
+	height: auto;
+	min-height: var(--bo-control-h);
+	margin: 0;
+	border: 1px solid var(--bo-field-border);
+	border-radius: var(--bo-r-md);
+	background-color: var(--bo-field-bg);
+	padding: 0.5rem 0.75rem;
+	font-size: var(--bo-fs-14);
+	font-weight: 400;
+	line-height: 1.45;
+	color: var(--bo-text);
+	box-shadow: none;
+	transition: border-color 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+
+.admin-shell textarea.admin-input,
+.admin-shell textarea.admin-input.form-control,
+.admin-shell textarea.form-control {
+	height: auto;
+	min-height: 5.5rem;
+	resize: vertical;
+}
+
+.admin-shell .admin-input:hover:not(:disabled):not(:focus),
+.admin-shell .form-control:hover:not(:disabled):not(:focus),
+.admin-shell .form-select:hover:not(:disabled):not(:focus) {
+	border-color: var(--bo-text-soft);
+}
+
+.admin-shell .admin-input:focus,
+.admin-shell .form-control:focus,
+.admin-shell .form-select:focus {
+	border-color: var(--bo-focus);
+	background-color: var(--bo-field-bg);
+	color: var(--bo-text);
+	box-shadow: none;
+}
+
+.admin-shell .admin-input:disabled,
+.admin-shell .admin-input[readonly],
+.admin-shell .form-control:disabled,
+.admin-shell .form-select:disabled {
+	border-color: var(--bo-line);
+	background-color: var(--bo-surface-2);
+	color: var(--bo-text-soft);
+	opacity: 1;
+}
+
+.admin-shell .admin-input:disabled {
+	cursor: not-allowed;
+}
+
+.admin-shell .admin-input-error,
+.admin-shell .admin-input.admin-input-error,
+.admin-shell .admin-input[aria-invalid="true"] {
+	border-color: var(--bo-danger-text);
+}
+
+/* Seta dos selects: o fundo do campo apagava a do Bootstrap. */
+.admin-shell select.admin-input,
+.admin-shell .admin-input.form-select,
+.admin-shell .form-select {
+	appearance: none;
+	padding-right: 2.25rem;
+	background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23506569' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.75' d='m3 6 5 5 5-5'/%3e%3c/svg%3e");
+	background-repeat: no-repeat;
+	background-position: right 0.75rem center;
+	background-size: 0.875rem 0.875rem;
+	cursor: pointer;
+}
+
+[data-theme="dark"] .admin-shell select.admin-input,
+[data-theme="dark"] .admin-shell .admin-input.form-select,
+[data-theme="dark"] .admin-shell .form-select {
+	background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23a9c0bf' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.75' d='m3 6 5 5 5-5'/%3e%3c/svg%3e");
+}
+
+.admin-shell select.admin-input option,
+.admin-shell .form-select option {
+	background-color: var(--bo-surface);
+	color: var(--bo-text);
+}
+
+.admin-shell .admin-input-sm {
+	min-height: var(--bo-control-h-sm);
+	border-radius: 8px;
+	padding-top: 0.25rem;
+	padding-bottom: 0.25rem;
+	font-size: var(--bo-fs-13);
+}
+
+.admin-shell input[type="date"].admin-input::-webkit-calendar-picker-indicator,
+.admin-shell input[type="datetime-local"].admin-input::-webkit-calendar-picker-indicator,
+.admin-shell input[type="time"].admin-input::-webkit-calendar-picker-indicator {
+	cursor: pointer;
+	opacity: 0.65;
+}
+
+.admin-shell input[type="date"].admin-input::-webkit-calendar-picker-indicator:hover {
+	opacity: 1;
+}
+
+.admin-shell input[type="search"].admin-input::-webkit-search-cancel-button {
+	cursor: pointer;
+}
+
+.admin-shell input[type="file"].admin-input {
+	padding: 0.3125rem;
+}
+
+.admin-shell input[type="file"].admin-input::file-selector-button {
+	margin-right: var(--bo-space-3);
+	border: 0;
+	border-radius: 7px;
+	background: var(--bo-surface-3);
+	padding: 0.3125rem 0.75rem;
+	font: inherit;
+	font-weight: 600;
+	color: var(--bo-text);
+	cursor: pointer;
+}
+
+/* Campo com ícone à esquerda. */
+.admin-shell .bo-input-icon {
+	position: relative;
+	min-width: 0;
+}
+
+.admin-shell .bo-input-icon > i {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 0.75rem;
+	display: flex;
+	align-items: center;
+	font-size: 1rem;
+	color: var(--bo-text-soft);
+	pointer-events: none;
+}
+
+.admin-shell .bo-input-icon > .admin-input {
+	padding-left: 2.25rem;
+}
+
+/* Caixas de verificação e botões de opção. */
+.admin-shell .form-check-input,
+.admin-shell input[type="checkbox"],
+.admin-shell input[type="radio"] {
+	width: 1.125rem;
+	height: 1.125rem;
+	flex-shrink: 0;
+	margin: 0;
+	accent-color: var(--bo-primary);
+	cursor: pointer;
+}
+
+.admin-shell .form-check-input {
+	border: 1px solid var(--bo-field-border);
+	background-color: var(--bo-field-bg);
+	box-shadow: none;
+	vertical-align: middle;
+}
+
+.admin-shell .form-check-input[type="checkbox"] {
+	border-radius: 5px;
+}
+
+.admin-shell .form-check-input:checked {
+	border-color: var(--bo-primary);
+	background-color: var(--bo-primary);
+}
+
+[data-theme="dark"] .admin-shell .form-check-input:checked[type="checkbox"] {
+	background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23043138' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+}
+
+.admin-shell .form-check-input:focus {
+	border-color: var(--bo-focus);
+	box-shadow: none;
+}
+
+.admin-shell .form-check-input:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.admin-shell .admin-check-row {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--bo-space-2);
+	margin-bottom: 0;
+	font-size: var(--bo-fs-14);
+	color: var(--bo-text);
+	cursor: pointer;
+}
+
+.admin-shell .admin-check-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--bo-space-2);
+}
+
+.admin-shell .admin-check-chip {
+	display: inline-flex;
+	min-height: 2.25rem;
+	align-items: center;
+	gap: var(--bo-space-2);
+	margin: 0;
+	border: 1px solid var(--bo-line);
+	border-radius: var(--bo-r-pill);
+	background: var(--bo-surface);
+	padding: 0.25rem 0.875rem 0.25rem 0.625rem;
+	font-size: var(--bo-fs-13);
+	font-weight: 500;
+	color: var(--bo-text);
+	cursor: pointer;
+	transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.admin-shell .admin-check-chip:hover {
+	border-color: var(--bo-field-border);
+	background: var(--bo-surface-2);
+}
+
+.admin-shell .admin-check-chip:has(input:checked) {
+	border-color: var(--bo-info-line);
+	background: var(--bo-info-bg);
+	color: var(--bo-info-text);
+}
+
+.admin-shell .admin-check-chip:has(input:focus-visible) {
+	outline: 3px solid var(--bo-focus);
+	outline-offset: 2px;
+}
+
+/* Interruptor (checkbox com role="switch" ou .bo-switch). */
+.admin-shell .bo-switch {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--bo-space-3);
+	margin: 0;
+	font-size: var(--bo-fs-14);
+	cursor: pointer;
+}
+
+.admin-shell .bo-switch input {
+	position: relative;
+	width: 2.5rem;
+	height: 1.5rem;
+	appearance: none;
+	border: 1px solid var(--bo-field-border);
+	border-radius: var(--bo-r-pill);
+	background: var(--bo-surface-3);
+	transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-shell .bo-switch input::after {
+	content: "";
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 1.125rem;
+	height: 1.125rem;
+	border-radius: 50%;
+	background: var(--bo-text-soft);
+	transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.admin-shell .bo-switch input:checked {
+	border-color: var(--bo-primary);
+	background: var(--bo-primary);
+}
+
+.admin-shell .bo-switch input:checked::after {
+	background: var(--bo-on-primary);
+	transform: translateX(1rem);
+}
+
+/* --------------------------------------------------------------------------
+   10. Filtros e barras de ferramentas
+   -------------------------------------------------------------------------- */
+
+.admin-shell .admin-filter-wrap {
+	margin-bottom: var(--bo-space-4);
+}
+
+.admin-shell .admin-filter-bar,
+.admin-shell .bo-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: var(--bo-space-3) var(--bo-space-4);
+	border: 1px solid var(--bo-line);
+	border-radius: var(--bo-r-lg);
+	background: var(--bo-surface);
+	padding: var(--bo-space-4);
+	box-shadow: var(--bo-shadow-1);
+}
+
+/* Dentro de um cartão de tabela a barra não tem moldura própria. */
+.admin-shell .bo-table-card > .bo-toolbar {
+	border: 0;
+	border-bottom: 1px solid var(--bo-line-soft);
+	border-radius: 0;
+	box-shadow: none;
+}
+
+.admin-shell .bo-toolbar-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--bo-space-2);
+	margin-left: auto;
+}
+
+.admin-shell .admin-filter-field {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	gap: 0.375rem;
+}
+
+.admin-shell .admin-filter-field-sm { flex: 1 1 8rem; max-width: 12rem; }
+.admin-shell .admin-filter-field-md { flex: 1 1 10.5rem; max-width: 15rem; }
+.admin-shell .admin-filter-field-lg { flex: 2 1 16rem; }
+.admin-shell .admin-filter-field-dates { flex: 1 1 19.5rem; max-width: 24rem; }
+
+.admin-shell .admin-filter-label {
+	margin: 0;
+	font-size: var(--bo-fs-12);
+	font-weight: 600;
+	line-height: 1.3;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .admin-filter-search {
+	position: relative;
+}
+
+.admin-shell .admin-filter-search > i {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 0.75rem;
+	display: flex;
+	align-items: center;
+	font-size: 1rem;
+	color: var(--bo-text-soft);
+	pointer-events: none;
+}
+
+.admin-shell .admin-filter-search .admin-input,
+.admin-shell .admin-filter-search .admin-input.form-control {
+	padding-left: 2.25rem;
+}
+
+.admin-shell .admin-filter-dates {
+	display: flex;
+	align-items: center;
+	gap: var(--bo-space-2);
+}
+
+/* Um campo de data precisa de cerca de 8,5rem para mostrar "dd/mm/aaaa" e o ícone. */
+.admin-shell .admin-filter-dates .admin-input {
+	min-width: min(8.5rem, 42%);
+	flex: 1 1 0;
+}
+
+.admin-shell .admin-filter-dates-sep {
+	flex-shrink: 0;
+	font-size: var(--bo-fs-14);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .admin-filter-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--bo-space-2) var(--bo-space-4);
+	margin-top: var(--bo-space-3);
+	padding: 0 var(--bo-space-1);
+}
+
+.admin-shell .admin-filter-summary {
+	display: flex;
+	min-height: 1.75rem;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--bo-space-1) var(--bo-space-3);
+}
+
+.admin-shell .admin-filter-count {
+	font-size: var(--bo-fs-13);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .admin-filter-clear {
+	display: inline-flex;
+	min-height: 1.75rem;
+	align-items: center;
+	gap: var(--bo-space-1);
+	border: 0;
+	border-radius: var(--bo-r-pill);
+	background: var(--bo-surface-3);
+	padding: 0 0.625rem;
+	font-size: var(--bo-fs-12);
+	font-weight: 600;
+	color: var(--bo-text);
+	cursor: pointer;
+	transition: background-color 0.12s ease;
+}
+
+.admin-shell .admin-filter-clear:hover {
+	background: var(--bo-danger-bg);
+	color: var(--bo-danger-text);
+}
+
+.admin-shell .admin-filter-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--bo-space-2);
+	margin-left: auto;
+}
+
+.admin-shell .admin-dashboard-filters .admin-filter-meta {
+	margin-top: var(--bo-space-2);
+}
+
+.admin-shell .admin-filter-pending,
+.admin-shell .admin-filter-pending ~ .admin-stat-grid,
+.admin-shell .admin-filter-pending ~ .admin-chart-grid {
+	opacity: 0.6;
+	transition: opacity 0.15s ease;
+}
+
+@media (max-width: 575.98px) {
+	.admin-shell .admin-filter-field-sm,
+	.admin-shell .admin-filter-field-md,
+	.admin-shell .admin-filter-field-lg,
+	.admin-shell .admin-filter-field-dates {
+		flex: 1 1 100%;
+		max-width: none;
+	}
+
+	.admin-shell .admin-filter-bar,
+	.admin-shell .bo-toolbar {
+		padding: var(--bo-space-3);
+	}
+}
+
+/* Controlo segmentado (períodos, vistas Lista/Quadro). */
+.admin-shell .bo-segmented {
+	display: inline-flex;
+	max-width: 100%;
+	overflow-x: auto;
+	border: 1px solid var(--bo-line);
+	border-radius: var(--bo-r-md);
+	background: var(--bo-surface);
+	padding: 3px;
+	scrollbar-width: none;
+}
+
+.admin-shell .bo-segmented > a,
+.admin-shell .bo-segmented > button {
+	display: inline-flex;
+	min-height: 2rem;
+	flex-shrink: 0;
+	align-items: center;
+	gap: 0.375rem;
+	border: 0;
+	border-radius: 7px;
+	background: transparent;
+	padding: 0 var(--bo-space-3);
+	font-size: var(--bo-fs-13);
+	font-weight: 600;
+	white-space: nowrap;
+	color: var(--bo-text-soft);
+	cursor: pointer;
+}
+
+.admin-shell .bo-segmented > a:hover,
+.admin-shell .bo-segmented > button:hover {
+	background: var(--bo-hover);
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-segmented > .is-active,
+.admin-shell .bo-segmented > .is-active:hover {
+	background: var(--bo-primary);
+	color: var(--bo-on-primary);
+}
+
+/* Filtro de período. */
+.admin-shell .bo-period {
+	display: flex;
+	min-width: 0;
+	max-width: 100%;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--bo-space-2) var(--bo-space-3);
+}
+
+.admin-shell .bo-period-custom {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--bo-space-2);
+}
+
+.admin-shell .bo-period-custom .admin-input {
+	width: 9.5rem;
+	min-height: 2.375rem;
+}
+
+.admin-shell .bo-period-custom > span {
+	font-size: var(--bo-fs-13);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-period-summary {
+	width: 100%;
+	margin: 0;
+	font-size: var(--bo-fs-12);
+	color: var(--bo-text-soft);
+}
+
+/* Filtros activos em forma de etiqueta removível. */
+.admin-shell .bo-chip {
+	display: inline-flex;
+	min-height: 1.75rem;
+	align-items: center;
+	gap: 0.375rem;
+	border: 1px solid var(--bo-line);
+	border-radius: var(--bo-r-pill);
+	background: var(--bo-surface);
+	padding: 0 0.625rem;
+	font-size: var(--bo-fs-12);
+	font-weight: 500;
+	white-space: nowrap;
+	color: var(--bo-text);
+}
+
+.admin-shell a.bo-chip:hover {
+	border-color: var(--bo-field-border);
+	background: var(--bo-surface-2);
+	color: var(--bo-text);
+}
+
+/* --------------------------------------------------------------------------
+   11. Etiquetas, alertas e estados vazios
+   -------------------------------------------------------------------------- */
+
+.admin-shell .admin-badge {
+	display: inline-flex;
+	max-width: 100%;
+	align-items: center;
+	gap: 0.375rem;
+	border-radius: var(--bo-r-pill);
+	background: var(--bo-neutral-bg);
+	padding: 0.125rem 0.625rem;
+	font-size: var(--bo-fs-12);
+	font-weight: 600;
+	line-height: 1.5;
+	white-space: nowrap;
+	color: var(--bo-neutral-text);
+}
+
+.admin-shell .admin-badge > i {
+	font-size: 0.875rem;
+}
+
+.admin-shell .admin-badge-dot::before {
+	content: "";
+	width: 0.4375rem;
+	height: 0.4375rem;
+	flex-shrink: 0;
+	border-radius: 50%;
+	background: currentColor;
+}
+
+.admin-shell .admin-badge-muted,
+.admin-shell .admin-badge-neutral {
+	background: var(--bo-neutral-bg);
+	color: var(--bo-neutral-text);
+}
+
+.admin-shell .admin-badge-default,
+.admin-shell .admin-badge-info {
+	background: var(--bo-info-bg);
+	color: var(--bo-info-text);
+}
+
+.admin-shell .admin-badge-success {
+	background: var(--bo-success-bg);
+	color: var(--bo-success-text);
+}
+
+.admin-shell .admin-badge-warning {
+	background: var(--bo-warning-bg);
+	color: var(--bo-warning-text);
+}
+
+.admin-shell .admin-badge-danger {
+	background: var(--bo-danger-bg);
+	color: var(--bo-danger-text);
+}
+
+.admin-shell .admin-badge-outline {
+	box-shadow: inset 0 0 0 1px currentColor;
+	background: transparent;
+}
+
+.admin-shell .admin-alert-error,
+.admin-shell .admin-alert-success,
+.admin-shell .pb-alert-ok,
+.admin-shell .bo-alert {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--bo-space-3);
+	margin-bottom: 0;
+	border: 1px solid var(--bo-info-line);
+	border-radius: var(--bo-r-md);
+	background: var(--bo-info-bg);
+	padding: 0.625rem 0.875rem;
+	font-size: var(--bo-fs-14);
+	line-height: 1.45;
+	color: var(--bo-info-text);
+}
+
+.admin-shell p.admin-alert-error,
+.admin-shell p.admin-alert-success,
+.admin-shell p.pb-alert-ok {
+	display: block;
+}
+
+.admin-shell .admin-alert-error,
+.admin-shell .bo-alert-danger {
+	border-color: var(--bo-danger-line);
+	background: var(--bo-danger-bg);
+	color: var(--bo-danger-text);
+}
+
+.admin-shell .admin-alert-success,
+.admin-shell .pb-alert-ok,
+.admin-shell .bo-alert-success {
+	border-color: var(--bo-success-line);
+	background: var(--bo-success-bg);
+	color: var(--bo-success-text);
+}
+
+.admin-shell .bo-alert-warning {
+	border-color: var(--bo-warning-line);
+	background: var(--bo-warning-bg);
+	color: var(--bo-warning-text);
+}
+
+.admin-shell .bo-alert-neutral {
+	border-color: var(--bo-neutral-line);
+	background: var(--bo-neutral-bg);
+	color: var(--bo-neutral-text);
+}
+
+.admin-shell .bo-alert > i {
+	flex-shrink: 0;
+	margin-top: 0.0625rem;
+	font-size: 1.25rem;
+}
+
+.admin-shell .bo-alert-body {
+	min-width: 0;
+	flex: 1;
+}
+
+.admin-shell .bo-alert-title {
+	display: block;
+	font-weight: 700;
+}
+
+.admin-shell .bo-alert a {
+	font-weight: 600;
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+
+.admin-shell .admin-empty,
+.admin-shell .bo-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--bo-space-2);
+	border: 1px dashed var(--bo-field-border);
+	border-radius: var(--bo-r-lg);
+	background: var(--bo-surface);
+	padding: var(--bo-space-10) var(--bo-space-5);
+	font-size: var(--bo-fs-14);
+	text-align: center;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .admin-empty {
+	display: block;
+}
+
+/* Dentro de um painel ou de uma tabela o estado vazio não repete a moldura. */
+.admin-shell .bo-empty.is-plain {
+	border: 0;
+	background: transparent;
+}
+
+.admin-shell .bo-empty.is-compact {
+	padding: var(--bo-space-6) var(--bo-space-4);
+}
+
+.admin-shell .bo-empty-icon {
+	display: inline-flex;
+	width: 3rem;
+	height: 3rem;
+	align-items: center;
+	justify-content: center;
+	margin-bottom: var(--bo-space-1);
+	border-radius: 50%;
+	background: var(--bo-surface-3);
+	font-size: 1.5rem;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-empty-title {
+	margin: 0;
+	font-size: var(--bo-fs-16);
+	font-weight: 700;
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-empty-description {
+	max-width: 30rem;
+	margin: 0;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-empty-action {
+	margin-top: var(--bo-space-3);
+}
+
+/* Ligações em texto corrido: sem isto não parecem ligações. */
+.admin-shell .admin-empty a,
+.admin-shell .request-details a,
+.admin-shell .bo-dl a {
+	font-weight: 600;
+	color: var(--bo-link);
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+
+/* --------------------------------------------------------------------------
+   12. Tabelas e paginação
+   -------------------------------------------------------------------------- */
+
+.admin-shell .admin-table-wrap,
+.admin-shell .bo-table-card {
+	border: 1px solid var(--bo-line);
+	border-radius: var(--bo-r-lg);
+	background: var(--bo-surface);
+	box-shadow: var(--bo-shadow-1);
+}
+
+.admin-shell .admin-table-wrap,
+.admin-shell .bo-table-scroll {
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+}
+
+.admin-shell .bo-table-card {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+/* Cabeçalho fixo: a tabela desloca-se dentro do cartão, com a paginação sempre à vista. */
+@media (min-width: 768px) {
+	.admin-shell .bo-table-scroll.is-sticky {
+		max-height: max(24rem, calc(100dvh - 16rem));
+		overflow-y: auto;
+	}
+}
+
+.admin-shell .admin-table {
+	width: 100%;
+	margin: 0;
+	border-collapse: separate;
+	border-spacing: 0;
+	font-size: var(--bo-fs-14);
+	color: var(--bo-text);
+}
+
+.admin-shell .admin-table th,
+.admin-shell .admin-table td {
+	height: var(--bo-row-h);
+	border-bottom: 1px solid var(--bo-line-soft);
+	padding: 0.5rem var(--bo-space-4);
+	text-align: left;
+	vertical-align: middle;
+}
+
+.admin-shell .admin-table th:first-child,
+.admin-shell .admin-table td:first-child {
+	padding-left: var(--bo-space-5);
+}
+
+.admin-shell .admin-table th:last-child,
+.admin-shell .admin-table td:last-child {
+	padding-right: var(--bo-space-5);
+}
+
+.admin-shell .admin-table thead th {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	height: 2.5rem;
+	border-bottom-color: var(--bo-line);
+	background: var(--bo-surface-2);
+	font-size: var(--bo-fs-12);
+	font-weight: 600;
+	letter-spacing: 0.01em;
+	white-space: nowrap;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .admin-table-wrap > .admin-table thead th:first-child {
+	border-top-left-radius: calc(var(--bo-r-lg) - 1px);
+}
+
+.admin-shell .admin-table-wrap > .admin-table thead th:last-child {
+	border-top-right-radius: calc(var(--bo-r-lg) - 1px);
+}
+
+.admin-shell .admin-table tbody td {
+	background: var(--bo-surface);
+	transition: background-color 0.1s ease;
+}
+
+.admin-shell .admin-table tbody tr:last-child td {
+	border-bottom: 0;
+}
+
+.admin-shell .admin-table-wrap > .admin-table tbody tr:last-child td:first-child {
+	border-bottom-left-radius: calc(var(--bo-r-lg) - 1px);
+}
+
+.admin-shell .admin-table-wrap > .admin-table tbody tr:last-child td:last-child {
+	border-bottom-right-radius: calc(var(--bo-r-lg) - 1px);
+}
+
+.admin-shell .admin-table tbody tr:hover td {
+	background: color-mix(in srgb, var(--bo-surface) 94%, var(--bo-ink));
+}
+
+[data-theme="dark"] .admin-shell .admin-table tbody tr:hover td {
+	background: var(--bo-surface-2);
+}
+
+.admin-shell .admin-table tbody tr.is-selected td {
+	background: color-mix(in srgb, var(--bo-surface) 90%, var(--bo-green));
+}
+
+.admin-shell .admin-table td.admin-table-empty,
+.admin-shell .admin-table tbody tr:hover td.admin-table-empty {
+	height: auto;
+	background: var(--bo-surface);
+	padding: var(--bo-space-10) var(--bo-space-4);
+	text-align: center;
+	color: var(--bo-text-soft);
+}
+
+/* Números à direita, com algarismos tabulares. */
+.admin-shell .admin-table .text-end,
+.admin-shell .admin-table .bo-cell-num,
+.admin-shell .admin-table .bo-cell-actions {
+	text-align: right;
+}
+
+.admin-shell .admin-table .bo-cell-num {
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.admin-shell .admin-table .bo-cell-center {
+	text-align: center;
+}
+
+.admin-shell .admin-table .bo-cell-actions {
+	width: 1%;
+	white-space: nowrap;
+}
+
+.admin-shell .admin-table .bo-cell-nowrap {
+	white-space: nowrap;
+}
+
+.admin-shell .admin-table .bo-cell-check {
+	width: 1%;
+	padding-right: 0;
+}
+
+/* Texto comprido: a célula principal parte linhas; as secundárias cortam com reticências. */
+.admin-shell .admin-table .bo-cell-main {
+	min-width: 14rem;
+	max-width: 28rem;
+	overflow-wrap: anywhere;
+}
+
+.admin-shell .admin-table .bo-cell-clip {
+	max-width: 16rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.admin-shell .bo-cell-title {
+	display: block;
+	font-weight: 600;
+	color: var(--bo-text);
+}
+
+.admin-shell a.bo-cell-title:hover {
+	color: var(--bo-link-hover);
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+
+.admin-shell .bo-cell-sub {
+	display: block;
+	font-size: var(--bo-fs-12);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-cell-media {
+	display: flex;
+	min-width: 0;
+	align-items: center;
+	gap: var(--bo-space-3);
+}
+
+.admin-shell .bo-cell-media > :last-child {
+	min-width: 0;
+}
+
+.admin-shell .admin-table td > p.small,
+.admin-shell .admin-table td p.small.text-muted {
+	margin-top: 1px;
+}
+
+/* Tabelas dos ecrãs existentes: a primeira coluna (nome, título, tipo de pedido) não encolhe
+   até partir palavra a palavra quando as outras colunas não quebram linha. */
+.admin-shell .admin-table-wrap > .admin-table th:first-child,
+.admin-shell .admin-table-wrap > .admin-table td:first-child:not(.admin-table-empty) {
+	min-width: clamp(9rem, 12vw, 11rem);
+}
+
+/* Tabelas com muitas colunas: em vez de espremerem o texto em três e quatro linhas,
+   mantêm uma largura confortável e deslocam-se dentro do cartão. */
+.admin-shell .admin-table-wrap > .admin-table:has(thead th:nth-child(6)) {
+	min-width: 58rem;
+}
+
+.admin-shell .admin-table-wrap > .admin-table:has(thead th:nth-child(8)) {
+	min-width: 68rem;
+}
+
+/* Em ecrãs largos a coluna das acções fica sempre à vista, mesmo quando a tabela
+   é mais larga do que o cartão e se desloca na horizontal. */
+@media (min-width: 900px) {
+	.admin-shell .admin-table .bo-cell-actions,
+	.admin-shell .admin-table-wrap > .admin-table td:last-child:has(> .admin-dropdown, > .admin-btn, > button, > .bo-cluster),
+	.admin-shell .admin-table-wrap > .admin-table:has(tbody td:last-child > :is(.admin-dropdown, .admin-btn, button, .bo-cluster)) thead th:last-child {
+		position: sticky;
+		right: 0;
+		/* Aresta à esquerda: sem ela, a coluna que passa por baixo parece cortada a meio da palavra. */
+		box-shadow: -1px 0 0 var(--bo-line-soft);
+	}
+
+	.admin-shell .admin-table thead th.bo-cell-actions,
+	.admin-shell .admin-table-wrap > .admin-table:has(tbody td:last-child > :is(.admin-dropdown, .admin-btn, button, .bo-cluster)) thead th:last-child {
+		z-index: 3;
+	}
+}
+
+/* Cabeçalhos ordenáveis. */
+.admin-shell .bo-sort {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	margin: -0.25rem -0.375rem;
+	border-radius: var(--bo-r-sm);
+	padding: 0.25rem 0.375rem;
+	color: inherit;
+}
+
+.admin-shell .bo-sort:hover {
+	background: var(--bo-hover);
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-sort > i {
+	font-size: 0.875rem;
+	opacity: 0.45;
+}
+
+.admin-shell .bo-sort.is-active {
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-sort.is-active > i {
+	opacity: 1;
+}
+
+/* Ecrãs estreitos: deslocamento horizontal com a primeira coluna fixa. */
+@media (max-width: 899.98px) {
+	.admin-shell .admin-table {
+		min-width: 40rem;
+	}
+
+	.admin-shell .admin-table.bo-table-compact {
+		min-width: 0;
+	}
+
+	.admin-shell .admin-table th:first-child,
+	.admin-shell .admin-table td:first-child {
+		position: sticky;
+		left: 0;
+		z-index: 1;
+		max-width: 46vw;
+		padding-left: var(--bo-space-4);
+		box-shadow: 1px 0 0 var(--bo-line-soft);
+	}
+
+	.admin-shell .admin-table thead th:first-child {
+		z-index: 3;
+	}
+
+	.admin-shell .admin-table.bo-table-selectable th:first-child,
+	.admin-shell .admin-table.bo-table-selectable td:first-child,
+	.admin-shell .admin-table.bo-table-compact th:first-child,
+	.admin-shell .admin-table.bo-table-compact td:first-child {
+		position: static;
+		max-width: none;
+		box-shadow: none;
+	}
+
+	.admin-shell .admin-table .bo-cell-main {
+		min-width: 9rem;
+	}
+
+	.admin-shell .admin-table td.admin-table-empty {
+		position: static;
+		max-width: none;
+		box-shadow: none;
+	}
+}
+
+.admin-shell .bo-table-footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--bo-space-2) var(--bo-space-4);
+	border-top: 1px solid var(--bo-line);
+	background: var(--bo-surface);
+	padding: var(--bo-space-3) var(--bo-space-5);
+}
+
+/* Barra das acções em lote, quando há linhas seleccionadas. */
+.admin-shell .bo-bulk-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--bo-space-2) var(--bo-space-3);
+	border-bottom: 1px solid var(--bo-line-soft);
+	background: var(--bo-info-bg);
+	padding: var(--bo-space-2) var(--bo-space-5);
+	font-size: var(--bo-fs-13);
+	color: var(--bo-info-text);
+}
+
+.admin-shell .bo-pagination {
+	display: flex;
+	width: 100%;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--bo-space-2) var(--bo-space-4);
+}
+
+.admin-shell .bo-pagination-info {
+	margin: 0;
+	font-size: var(--bo-fs-13);
+	font-variant-numeric: tabular-nums;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-pagination-pages {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	list-style: none;
+}
+
+.admin-shell .bo-page {
+	display: inline-flex;
+	min-width: 2.25rem;
+	height: 2.25rem;
+	align-items: center;
+	justify-content: center;
+	border-radius: 8px;
+	padding: 0 0.5rem;
+	font-size: var(--bo-fs-13);
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell a.bo-page:hover {
+	background: var(--bo-hover);
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-page.is-current {
+	background: var(--bo-primary);
+	color: var(--bo-on-primary);
+}
+
+.admin-shell .bo-page.is-disabled {
+	opacity: 0.4;
+}
+
+.admin-shell .bo-page.is-gap {
+	min-width: 1.5rem;
+	padding: 0;
+}
+
+@media (max-width: 575.98px) {
+	.admin-shell .bo-pagination {
+		justify-content: center;
+	}
+
+	.admin-shell .bo-page.is-far {
+		display: none;
+	}
+
+	/* Uma página escondida sem "…" ao lado deixava um salto por explicar ("1 2 4"):
+	   nesse caso é ela que passa a "…". */
+	.admin-shell .bo-pagination-pages > li:not(:has(> .is-gap)) + li:not(:has(+ li > .is-gap)) > .bo-page.is-far {
+		display: inline-flex;
+		min-width: 1.5rem;
+		padding: 0;
+		font-size: 0;
+		pointer-events: none;
+	}
+
+	.admin-shell .bo-pagination-pages > li:not(:has(> .is-gap)) + li:not(:has(+ li > .is-gap)) > .bo-page.is-far::after {
+		content: "\2026";
+		font-size: var(--bo-fs-13);
+	}
+}
+
+/* --------------------------------------------------------------------------
+   13. Separadores
+   -------------------------------------------------------------------------- */
+
+.admin-shell .admin-tabs {
+	display: flex;
+	gap: var(--bo-space-6);
+	overflow-x: auto;
+	border-bottom: 1px solid var(--bo-line);
+	padding: 0 var(--bo-space-5);
+	scrollbar-width: none;
+}
+
+.admin-shell .admin-tabs::-webkit-scrollbar {
+	display: none;
+}
+
+.admin-shell .admin-tabs.bo-tabs,
+.admin-shell .admin-form-tabs {
+	padding: 0;
+}
+
+.admin-shell .admin-tabs.bo-tabs {
+	margin-bottom: var(--bo-space-5);
+}
+
+.admin-shell .admin-tab {
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	gap: var(--bo-space-2);
+	margin-bottom: -1px;
+	border: 0;
+	border-bottom: 2px solid transparent;
+	border-radius: 0;
+	background: transparent;
+	padding: 0.75rem 0.125rem;
+	font-size: var(--bo-fs-14);
+	font-weight: 600;
+	white-space: nowrap;
+	color: var(--bo-text-soft);
+	cursor: pointer;
+	transition: color 0.12s ease, border-color 0.12s ease;
+}
+
+.admin-shell .admin-tab:hover {
+	border-bottom-color: var(--bo-field-border);
+	color: var(--bo-text);
+}
+
+.admin-shell .admin-tab.is-active,
+.admin-shell .admin-tab[aria-selected="true"],
+.admin-shell .admin-tab[aria-current="page"] {
+	border-bottom-color: var(--bo-primary);
+	color: var(--bo-heading);
+}
+
+.admin-shell .admin-tab:focus-visible {
+	outline-offset: -3px;
+	border-radius: var(--bo-r-sm);
+}
+
+.admin-shell .admin-tab > i {
+	font-size: 1.125rem;
+}
+
+.admin-shell .bo-tab-count {
+	display: inline-flex;
+	min-width: 1.375rem;
+	height: 1.25rem;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--bo-r-pill);
+	background: var(--bo-surface-3);
+	padding: 0 0.375rem;
+	font-size: 0.6875rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--bo-text-soft);
+}
+
+/* --------------------------------------------------------------------------
+   14. Menus e janelas
+   -------------------------------------------------------------------------- */
+
+.admin-shell .admin-dropdown {
+	position: relative;
+	display: inline-flex;
+}
+
+.admin-shell .admin-dropdown-menu {
+	position: fixed;
+	z-index: var(--bo-z-menu);
+	min-width: 13rem;
+	max-width: min(22rem, calc(100vw - 1rem));
+	max-height: calc(100dvh - 1rem);
+	overflow-y: auto;
+	border: 1px solid var(--bo-line);
+	border-radius: 12px;
+	background: var(--bo-surface);
+	padding: 0.375rem;
+	font-size: var(--bo-fs-14);
+	text-align: left;
+	box-shadow: var(--bo-shadow-2);
+	animation: bo-pop 0.12s ease;
+}
+
+.admin-shell .admin-dropdown-menu:focus {
+	outline: none;
+}
+
+.admin-shell .admin-dropdown-label {
+	padding: var(--bo-space-2) var(--bo-space-3);
+}
+
+.admin-shell .admin-dropdown-label strong {
+	display: block;
+	overflow: hidden;
+	font-size: var(--bo-fs-14);
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--bo-text);
+}
+
+.admin-shell .admin-dropdown-label span {
+	display: block;
+	overflow: hidden;
+	font-size: var(--bo-fs-12);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .admin-dropdown-separator {
+	height: 1px;
+	margin: 0.375rem 0;
+	background: var(--bo-line-soft);
+}
+
+.admin-shell .admin-dropdown-item {
+	display: flex;
+	width: 100%;
+	min-height: 2.25rem;
+	align-items: center;
+	gap: 0.625rem;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	padding: 0.375rem var(--bo-space-3);
+	font-size: var(--bo-fs-14);
+	font-weight: 500;
+	text-align: left;
+	text-decoration: none;
+	white-space: nowrap;
+	color: var(--bo-text);
+	cursor: pointer;
+}
+
+.admin-shell .admin-dropdown-item > i {
+	font-size: 1.125rem;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .admin-dropdown-item:hover:not(:disabled),
+.admin-shell .admin-dropdown-item:focus-visible {
+	background: var(--bo-hover);
+	color: var(--bo-text);
+}
+
+.admin-shell .admin-dropdown-item:focus-visible {
+	outline-offset: -2px;
+}
+
+.admin-shell .admin-dropdown-item:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.admin-shell .admin-dropdown-item.is-danger,
+.admin-shell .admin-dropdown-item.is-danger > i {
+	color: var(--bo-danger-text);
+}
+
+.admin-shell .admin-dropdown-item.is-danger:hover:not(:disabled),
+.admin-shell .admin-dropdown-item.is-danger:focus-visible {
+	background: var(--bo-danger-bg);
+	color: var(--bo-danger-text);
+}
+
+.admin-shell .admin-modal-backdrop {
+	position: fixed;
+	inset: 0;
+	z-index: calc(var(--bo-z-modal) - 10);
+	background: var(--bo-overlay);
+	animation: bo-fade 0.15s ease;
+}
+
+.admin-shell .admin-modal {
+	position: fixed;
+	inset: 0;
+	z-index: var(--bo-z-modal);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: var(--bo-space-4);
+}
+
+.admin-shell .admin-modal-dialog {
+	display: flex;
+	width: 100%;
+	max-width: 32rem;
+	max-height: 100%;
+	animation: bo-rise 0.16s ease;
+}
+
+.admin-shell .admin-modal-dialog-sm { max-width: 26rem; }
+.admin-shell .admin-modal-dialog-lg { max-width: 44rem; }
+.admin-shell .admin-modal-dialog-xl { max-width: 68rem; }
+
+.admin-shell .admin-modal-content {
+	display: flex;
+	width: 100%;
+	min-height: 0;
+	flex-direction: column;
+	border: 1px solid var(--bo-line);
+	border-radius: var(--bo-r-lg);
+	background: var(--bo-surface);
+	box-shadow: var(--bo-shadow-3);
+}
+
+.admin-shell .admin-modal-content:focus {
+	outline: none;
+}
+
+.admin-shell .admin-modal-header {
+	display: flex;
+	flex-shrink: 0;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--bo-space-4);
+	border-bottom: 1px solid var(--bo-line-soft);
+	padding: var(--bo-space-4) var(--bo-space-4) var(--bo-space-4) var(--bo-space-6);
+}
+
+.admin-shell .admin-modal-heading {
+	min-width: 0;
+	padding-top: 0.3125rem;
+}
+
+.admin-shell .admin-modal-title {
+	margin: 0;
+	font-size: var(--bo-fs-16);
+	font-weight: 700;
+	line-height: 1.35;
+	color: var(--bo-heading);
+	overflow-wrap: anywhere;
+}
+
+.admin-shell .admin-modal-description {
+	margin: 2px 0 0;
+	font-size: var(--bo-fs-13);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .admin-modal-close {
+	display: inline-flex;
+	width: 2.25rem;
+	height: 2.25rem;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	border: 0;
+	border-radius: var(--bo-r-md);
+	background: transparent;
+	font-size: 1.25rem;
+	line-height: 1;
+	color: var(--bo-text-soft);
+	cursor: pointer;
+}
+
+.admin-shell .admin-modal-close:hover {
+	background: var(--bo-hover);
+	color: var(--bo-text);
+}
+
+.admin-shell .admin-modal-body {
+	min-height: 0;
+	flex: 1 1 auto;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: var(--bo-space-5) var(--bo-space-6);
+}
+
+.admin-shell .admin-modal-footer {
+	display: flex;
+	flex-shrink: 0;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: var(--bo-space-2);
+	border-top: 1px solid var(--bo-line-soft);
+	border-radius: 0 0 var(--bo-r-lg) var(--bo-r-lg);
+	background: var(--bo-surface-2);
+	padding: var(--bo-space-3) var(--bo-space-6);
+}
+
+@media (max-width: 575.98px) {
+	.admin-shell .admin-modal {
+		align-items: flex-end;
+		padding: var(--bo-space-2);
+	}
+
+	.admin-shell .admin-modal-header {
+		padding-left: var(--bo-space-4);
+	}
+
+	.admin-shell .admin-modal-body {
+		padding: var(--bo-space-4);
+	}
+
+	.admin-shell .admin-modal-footer {
+		padding: var(--bo-space-3) var(--bo-space-4);
+	}
+
+	.admin-shell .admin-modal-footer > .admin-btn {
+		flex: 1 1 auto;
+	}
+}
+
+@keyframes bo-fade {
+	from { opacity: 0; }
+}
+
+@keyframes bo-rise {
+	from { opacity: 0; transform: translateY(8px); }
+}
+
+@keyframes bo-pop {
+	from { opacity: 0; transform: translateY(-4px); }
+}
+
+/* --------------------------------------------------------------------------
+   15. Peças do kit: avatar, progresso, cronologia, listas de definição
+   -------------------------------------------------------------------------- */
+
+.admin-shell .bo-avatar {
+	display: inline-flex;
+	width: 2.25rem;
+	height: 2.25rem;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+	border-radius: 50%;
+	background: var(--bo-info-bg);
+	font-size: var(--bo-fs-13);
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	line-height: 1;
+	color: var(--bo-info-text);
+	user-select: none;
+}
+
+.admin-shell .bo-avatar img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.admin-shell .bo-avatar-sm { width: 1.75rem; height: 1.75rem; font-size: 0.6875rem; }
+.admin-shell .bo-avatar-lg { width: 3rem; height: 3rem; font-size: var(--bo-fs-16); }
+.admin-shell .bo-avatar-xl { width: 4.5rem; height: 4.5rem; font-size: var(--bo-fs-24); }
+
+.admin-shell .bo-avatar-stack {
+	display: inline-flex;
+}
+
+.admin-shell .bo-avatar-stack > .bo-avatar {
+	box-shadow: 0 0 0 2px var(--bo-surface);
+}
+
+/* Sobreposição curta: as iniciais do avatar anterior continuam legíveis. */
+.admin-shell .bo-avatar-stack > .bo-avatar + .bo-avatar {
+	margin-left: -0.25rem;
+}
+
+.admin-shell .admin-progress-bar,
+.admin-shell .bo-progress-track {
+	width: 100%;
+	height: 0.5rem;
+	overflow: hidden;
+	border-radius: var(--bo-r-pill);
+	background: var(--bo-chart-track);
+}
+
+.admin-shell .admin-progress-bar {
+	height: 0.375rem;
+	margin-bottom: 0.625rem;
+}
+
+.admin-shell .admin-progress-bar-fill,
+.admin-shell .bo-progress-fill {
+	height: 100%;
+	min-width: 0.25rem;
+	border-radius: var(--bo-r-pill);
+	background: var(--bo-chart-2);
+	transition: width 0.25s ease;
+}
+
+.admin-shell .bo-progress {
+	display: flex;
+	min-width: 6rem;
+	flex-direction: column;
+	gap: 0.375rem;
+}
+
+.admin-shell .bo-progress-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--bo-space-3);
+	font-size: var(--bo-fs-12);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-progress-value {
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-progress.is-sm .bo-progress-track { height: 0.25rem; }
+.admin-shell .bo-progress.is-brand .bo-progress-fill { background: var(--bo-chart-1); }
+.admin-shell .bo-progress.is-warning .bo-progress-fill { background: var(--bo-chart-4); }
+.admin-shell .bo-progress.is-danger .bo-progress-fill { background: var(--bo-chart-lost); }
+.admin-shell .bo-progress.is-neutral .bo-progress-fill { background: var(--bo-chart-6); }
+.admin-shell .bo-progress.is-trajecto .bo-progress-fill { background: var(--bo-trajecto); }
+.admin-shell .bo-progress.is-empty .bo-progress-fill { min-width: 0; }
+
+.admin-shell .bo-timeline {
+	display: flex;
+	flex-direction: column;
+	list-style: none;
+}
+
+.admin-shell .bo-timeline-item {
+	position: relative;
+	display: flex;
+	gap: var(--bo-space-3);
+	padding-bottom: var(--bo-space-5);
+}
+
+.admin-shell .bo-timeline-item:last-child {
+	padding-bottom: 0;
+}
+
+/* Linha que liga os marcadores. */
+.admin-shell .bo-timeline-item:not(:last-child)::before {
+	content: "";
+	position: absolute;
+	top: 2rem;
+	bottom: 0;
+	left: calc(1rem - 1px);
+	width: 2px;
+	border-radius: 2px;
+	background: var(--bo-line);
+}
+
+.admin-shell .bo-timeline-marker {
+	position: relative;
+	z-index: 1;
+	display: inline-flex;
+	width: 2rem;
+	height: 2rem;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: var(--bo-neutral-bg);
+	font-size: 1rem;
+	color: var(--bo-neutral-text);
+}
+
+.admin-shell .bo-timeline-item.is-info .bo-timeline-marker { background: var(--bo-info-bg); color: var(--bo-info-text); }
+.admin-shell .bo-timeline-item.is-success .bo-timeline-marker { background: var(--bo-success-bg); color: var(--bo-success-text); }
+.admin-shell .bo-timeline-item.is-warning .bo-timeline-marker { background: var(--bo-warning-bg); color: var(--bo-warning-text); }
+.admin-shell .bo-timeline-item.is-danger .bo-timeline-marker { background: var(--bo-danger-bg); color: var(--bo-danger-text); }
+
+.admin-shell .bo-timeline-body {
+	min-width: 0;
+	flex: 1;
+	padding-top: 0.25rem;
+}
+
+.admin-shell .bo-timeline-title {
+	margin: 0;
+	font-size: var(--bo-fs-14);
+	font-weight: 600;
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-timeline-text {
+	margin-top: var(--bo-space-2);
+	border: 1px solid var(--bo-line-soft);
+	border-radius: var(--bo-r-md);
+	background: var(--bo-surface-2);
+	padding: var(--bo-space-3);
+	font-size: var(--bo-fs-14);
+	white-space: pre-line;
+	color: var(--bo-text);
+	overflow-wrap: anywhere;
+}
+
+.admin-shell .bo-timeline-meta {
+	margin: 2px 0 0;
+	font-size: var(--bo-fs-12);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .request-details,
+.admin-shell .bo-dl {
+	display: grid;
+	grid-template-columns: minmax(8rem, 11rem) minmax(0, 1fr);
+	gap: var(--bo-space-3) var(--bo-space-4);
+	margin: 0;
+	font-size: var(--bo-fs-14);
+}
+
+.admin-shell .request-details dt,
+.admin-shell .bo-dl dt {
+	font-size: var(--bo-fs-13);
+	font-weight: 500;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .request-details dd,
+.admin-shell .bo-dl dd {
+	min-width: 0;
+	margin: 0;
+	color: var(--bo-text);
+	overflow-wrap: anywhere;
+}
+
+/* Variante empilhada: rótulo por cima do valor, em uma, duas ou três colunas. */
+.admin-shell .bo-dl.is-stacked {
+	grid-template-columns: repeat(var(--bo-dl-cols, 1), minmax(0, 1fr));
+	gap: var(--bo-space-4) var(--bo-space-5);
+}
+
+.admin-shell .bo-dl.is-stacked > div {
+	min-width: 0;
+}
+
+.admin-shell .bo-dl.is-stacked dt {
+	margin-bottom: 2px;
+	font-size: var(--bo-fs-12);
+}
+
+@media (max-width: 575.98px) {
+	.admin-shell .request-details,
+	.admin-shell .bo-dl {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0;
+	}
+
+	.admin-shell .request-details dd,
+	.admin-shell .bo-dl:not(.is-stacked) dd {
+		margin-bottom: var(--bo-space-3);
+	}
+
+	.admin-shell .bo-dl.is-stacked {
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--bo-space-3);
+	}
+}
+
+/* --------------------------------------------------------------------------
+   16. Gráficos
+   -------------------------------------------------------------------------- */
+
+.admin-shell .admin-chart-grid {
+	display: grid;
+	gap: var(--bo-space-4);
+	margin-top: var(--bo-space-6);
+}
+
+@media (min-width: 992px) {
+	.admin-shell .admin-chart-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+.admin-shell .admin-chart {
+	width: 100%;
+	height: 16rem;
+}
+
+.admin-shell .bo-chart {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	gap: var(--bo-space-3);
+	margin: 0;
+}
+
+.admin-shell .bo-chart-plot {
+	position: relative;
+	width: 100%;
+	min-width: 0;
+}
+
+/* O último rótulo do eixo do tempo fica centrado no último ponto e saía cortado pela
+   margem do desenho ("24 No"): pode ocupar os poucos píxeis que sobram na margem do painel. */
+.admin-shell .bo-chart .recharts-surface {
+	overflow: visible;
+}
+
+.admin-shell .admin-chart .recharts-cartesian-axis-tick text,
+.admin-shell .bo-chart .recharts-cartesian-axis-tick text {
+	fill: var(--bo-chart-axis);
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+}
+
+.admin-shell .admin-chart .recharts-cartesian-grid line,
+.admin-shell .bo-chart .recharts-cartesian-grid line {
+	stroke: var(--bo-chart-grid);
+}
+
+.admin-shell .admin-chart .recharts-tooltip-cursor,
+.admin-shell .bo-chart .recharts-tooltip-cursor {
+	stroke: var(--bo-line);
+}
+
+.admin-shell .admin-chart .recharts-rectangle.recharts-tooltip-cursor,
+.admin-shell .bo-chart .recharts-rectangle.recharts-tooltip-cursor {
+	fill: var(--bo-hover);
+	stroke: none;
+}
+
+.admin-shell .bo-chart .recharts-surface:focus,
+.admin-shell .bo-chart .recharts-wrapper:focus,
+.admin-shell .bo-chart .recharts-sector:focus,
+.admin-shell .admin-chart .recharts-surface:focus,
+.admin-shell .admin-chart .recharts-sector:focus {
+	outline: none;
+}
+
+.admin-shell .admin-chart-tooltip,
+.admin-shell .bo-chart-tooltip {
+	min-width: 9rem;
+	border: 1px solid var(--bo-line);
+	border-radius: var(--bo-r-md);
+	background: var(--bo-surface);
+	padding: var(--bo-space-2) var(--bo-space-3);
+	font-size: var(--bo-fs-12);
+	color: var(--bo-text);
+	box-shadow: var(--bo-shadow-2);
+}
+
+.admin-shell .admin-chart-tooltip-title,
+.admin-shell .bo-chart-tooltip-title {
+	display: block;
+	margin-bottom: 0.25rem;
+	font-weight: 700;
+	color: var(--bo-text);
+}
+
+.admin-shell .admin-chart-tooltip-row,
+.admin-shell .bo-chart-tooltip-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--bo-space-4);
+	line-height: 1.7;
+}
+
+.admin-shell .admin-chart-tooltip-name,
+.admin-shell .bo-chart-tooltip-name {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .admin-chart-tooltip-value,
+.admin-shell .bo-chart-tooltip-value {
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--bo-text);
+}
+
+.admin-shell .admin-chart-legend,
+.admin-shell .bo-chart-legend {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: var(--bo-space-2) var(--bo-space-4);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: var(--bo-fs-12);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .admin-chart-legend {
+	padding-top: var(--bo-space-3);
+}
+
+.admin-shell .bo-chart-legend.is-start {
+	justify-content: flex-start;
+}
+
+.admin-shell .admin-chart-legend-item,
+.admin-shell .bo-chart-legend > li {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+}
+
+.admin-shell .admin-chart-legend-dot,
+.admin-shell .bo-chart-swatch {
+	display: inline-block;
+	width: 0.625rem;
+	height: 0.625rem;
+	flex-shrink: 0;
+	border-radius: 3px;
+}
+
+.admin-shell .bo-chart-swatch.is-line {
+	width: 0.875rem;
+	height: 3px;
+	border-radius: 2px;
+}
+
+.admin-shell .bo-chart-empty {
+	display: flex;
+	height: 100%;
+	min-height: 8rem;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: var(--bo-space-2);
+	border: 1px dashed var(--bo-line);
+	border-radius: var(--bo-r-md);
+	font-size: var(--bo-fs-13);
+	text-align: center;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-chart-empty > i {
+	font-size: 1.5rem;
+	color: var(--bo-text-faint);
+}
+
+.admin-shell .bo-chart-summary {
+	margin: 0;
+	font-size: var(--bo-fs-12);
+	color: var(--bo-text-soft);
+}
+
+/* Anel: gráfico à esquerda, legenda com valores à direita. */
+.admin-shell .bo-donut {
+	display: grid;
+	grid-template-columns: minmax(8.5rem, 11rem) minmax(0, 1fr);
+	align-items: center;
+	gap: var(--bo-space-5);
+}
+
+.admin-shell .bo-donut-plot {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 1;
+}
+
+.admin-shell .bo-donut-center {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	line-height: 1.2;
+	text-align: center;
+	pointer-events: none;
+}
+
+.admin-shell .bo-donut-center strong {
+	font-size: var(--bo-fs-24);
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: -0.02em;
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-donut-center span {
+	max-width: 5.5rem;
+	font-size: var(--bo-fs-12);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-donut-legend {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	list-style: none;
+	font-size: var(--bo-fs-13);
+}
+
+.admin-shell .bo-donut-legend > li {
+	display: flex;
+	min-width: 0;
+	align-items: center;
+	gap: var(--bo-space-2);
+	border-bottom: 1px solid var(--bo-line-soft);
+	padding: 0.4375rem 0;
+}
+
+.admin-shell .bo-donut-legend > li:last-child {
+	border-bottom: 0;
+}
+
+.admin-shell .bo-donut-legend-label {
+	min-width: 0;
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-donut-legend-value {
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-donut-legend-share {
+	min-width: 2.75rem;
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+	color: var(--bo-text-soft);
+}
+
+/* Num painel estreito (um terço da página, telemóvel) o anel fica por cima da legenda,
+   para os nomes das partes não serem cortados. Decide a largura do painel, não a do ecrã. */
+.admin-shell .bo-chart:has(> .bo-donut) {
+	container-type: inline-size;
+}
+
+@container (max-width: 27.99rem) {
+	.admin-shell .bo-donut {
+		grid-template-columns: minmax(0, 1fr);
+		justify-items: center;
+		gap: var(--bo-space-4);
+	}
+
+	.admin-shell .bo-donut-plot {
+		max-width: 11rem;
+	}
+
+	.admin-shell .bo-donut-legend {
+		width: 100%;
+	}
+}
+
+/* Funil em barras simples. */
+.admin-shell .bo-funnel {
+	display: flex;
+	flex-direction: column;
+	gap: var(--bo-space-4);
+	list-style: none;
+}
+
+.admin-shell .bo-funnel-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--bo-space-3);
+	margin-bottom: 0.375rem;
+}
+
+.admin-shell .bo-funnel-label {
+	min-width: 0;
+	font-size: var(--bo-fs-13);
+	font-weight: 600;
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-funnel-value {
+	font-size: var(--bo-fs-16);
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-funnel-track {
+	height: 1.25rem;
+	overflow: hidden;
+	border-radius: 4px;
+	background: var(--bo-chart-track);
+}
+
+.admin-shell .bo-funnel-bar {
+	height: 100%;
+	min-width: 2px;
+	border-radius: 0 4px 4px 0;
+	background: var(--bo-chart-1);
+}
+
+.admin-shell .bo-funnel-step:nth-child(2) .bo-funnel-bar { background: color-mix(in srgb, var(--bo-chart-1) 82%, var(--bo-surface)); }
+.admin-shell .bo-funnel-step:nth-child(3) .bo-funnel-bar { background: color-mix(in srgb, var(--bo-chart-1) 64%, var(--bo-surface)); }
+.admin-shell .bo-funnel-step:nth-child(n + 4) .bo-funnel-bar { background: color-mix(in srgb, var(--bo-chart-1) 48%, var(--bo-surface)); }
+.admin-shell .bo-funnel-step.is-final .bo-funnel-bar { background: var(--bo-chart-2); }
+
+.admin-shell .bo-funnel-rate {
+	margin: 0.25rem 0 0;
+	font-size: var(--bo-fs-12);
+	font-variant-numeric: tabular-nums;
+	color: var(--bo-text-soft);
+}
+
+/* Ranking em barras simples: rótulo por cima, barra fina por baixo. */
+.admin-shell .bo-barlist {
+	display: flex;
+	flex-direction: column;
+	gap: var(--bo-space-3);
+	list-style: none;
+}
+
+.admin-shell .bo-barlist .bo-funnel-head {
+	margin-bottom: 0.3125rem;
+}
+
+.admin-shell .bo-barlist .bo-funnel-label {
+	font-weight: 500;
+	overflow-wrap: anywhere;
+}
+
+.admin-shell .bo-barlist a.bo-funnel-label:hover {
+	color: var(--bo-link-hover);
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+
+.admin-shell .bo-barlist-value {
+	font-size: var(--bo-fs-13);
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-barlist-track {
+	height: 0.5rem;
+	overflow: hidden;
+	border-radius: var(--bo-r-pill);
+	background: var(--bo-chart-track);
+}
+
+.admin-shell .bo-barlist-bar {
+	height: 100%;
+	min-width: 2px;
+	border-radius: var(--bo-r-pill);
+	background: var(--bo-chart-1);
+}
+
+/* Linha miniatura nos indicadores. */
+.admin-shell .bo-spark {
+	display: block;
+	flex-shrink: 0;
+	overflow: visible;
+	color: var(--bo-chart-6);
+}
+
+.admin-shell .bo-spark.is-brand { color: var(--bo-chart-1); }
+.admin-shell .bo-spark.is-good { color: var(--bo-chart-2); }
+.admin-shell .bo-spark.is-bad { color: var(--bo-chart-lost); }
+
+.admin-shell .bo-spark-line {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	vector-effect: non-scaling-stroke;
+}
+
+.admin-shell .bo-spark-area {
+	fill: currentColor;
+	opacity: 0.12;
+	stroke: none;
+}
+
+.admin-shell .bo-spark-dot {
+	fill: currentColor;
+	stroke: var(--bo-surface);
+	stroke-width: 2;
+}
+
+/* Mapa de calor dia da semana × hora. */
+.admin-shell .bo-heat {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	gap: var(--bo-space-3);
+}
+
+.admin-shell .bo-heat-scroll {
+	overflow-x: auto;
+}
+
+.admin-shell .bo-heat-grid {
+	display: grid;
+	min-width: 30rem;
+	grid-template-columns: 2.5rem repeat(var(--bo-heat-cols, 24), minmax(0, 1fr));
+	gap: 2px;
+	font-size: 0.6875rem;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-heat-day {
+	display: flex;
+	align-items: center;
+	font-weight: 600;
+}
+
+.admin-shell .bo-heat-hour {
+	padding-top: 2px;
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+}
+
+.admin-shell .bo-heat-cell {
+	height: 1.375rem;
+	border-radius: 3px;
+	background: var(--bo-chart-track);
+}
+
+.admin-shell .bo-heat-cell.is-l1 { background: color-mix(in srgb, var(--bo-chart-heat) 22%, var(--bo-chart-track)); }
+.admin-shell .bo-heat-cell.is-l2 { background: color-mix(in srgb, var(--bo-chart-heat) 45%, var(--bo-chart-track)); }
+.admin-shell .bo-heat-cell.is-l3 { background: color-mix(in srgb, var(--bo-chart-heat) 70%, var(--bo-chart-track)); }
+.admin-shell .bo-heat-cell.is-l4 { background: var(--bo-chart-heat); }
+
+.admin-shell .bo-heat-cell:hover {
+	outline: 2px solid var(--bo-text);
+	outline-offset: 1px;
+}
+
+.admin-shell .bo-heat-legend {
+	display: flex;
+	align-items: center;
+	gap: 0.375rem;
+	font-size: var(--bo-fs-12);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-heat-legend .bo-heat-cell {
+	width: 1.125rem;
+	height: 0.75rem;
+}
+
+/* --------------------------------------------------------------------------
+   17. Entrada (login) e "sem acesso"
+   -------------------------------------------------------------------------- */
+
+.admin-shell.admin-auth {
+	min-height: 100vh;
+	min-height: 100dvh;
+	background: var(--bo-bg);
+}
+
+.admin-shell .admin-login-wrap {
+	display: grid;
+	min-height: 100vh;
+	min-height: 100dvh;
+	grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 992px) {
+	.admin-shell .admin-login-wrap {
+		grid-template-columns: minmax(24rem, 5fr) minmax(0, 6fr);
+	}
+}
+
+/* Painel da marca: Midnight com o logótipo negativo e a linha do trajecto. */
+.admin-shell .admin-login-brand {
+	--bo-focus: #ffffff;
+	position: relative;
+	display: none;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: var(--bo-space-8);
+	overflow: hidden;
+	background: var(--bo-side-bg);
+	padding: var(--bo-space-10) var(--bo-space-12);
+	color: #ffffff;
+}
+
+@media (min-width: 992px) {
+	.admin-shell .admin-login-brand {
+		display: flex;
+	}
+}
+
+.admin-shell .admin-login-brand .admin-logo img {
+	display: block;
+}
+
+.admin-shell .admin-login-brand-copy {
+	position: relative;
+	z-index: 1;
+	max-width: 26rem;
+}
+
+.admin-shell .admin-login-kicker {
+	margin: 0 0 var(--bo-space-3);
+	font-size: var(--bo-fs-12);
+	font-weight: 700;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: var(--bo-side-kicker);
+}
+
+.admin-shell .admin-login-brand-title {
+	margin: 0;
+	font-size: var(--bo-fs-32);
+	font-weight: 700;
+	line-height: 1.15;
+	letter-spacing: -0.02em;
+	color: #ffffff;
+}
+
+.admin-shell .admin-login-brand-text {
+	margin: var(--bo-space-4) 0 0;
+	font-size: var(--bo-fs-16);
+	line-height: 1.55;
+	color: var(--bo-side-text-soft);
+}
+
+.admin-shell .admin-login-line {
+	display: block;
+	width: 100%;
+	height: auto;
+	margin-top: var(--bo-space-8);
+	overflow: visible;
+}
+
+.admin-shell .admin-login-steps {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: var(--bo-space-3);
+	margin-top: var(--bo-space-3);
+	list-style: none;
+	font-size: var(--bo-fs-13);
+	color: var(--bo-side-text-soft);
+}
+
+.admin-shell .admin-login-steps strong {
+	display: block;
+	font-size: var(--bo-fs-14);
+	color: #ffffff;
+}
+
+.admin-shell .admin-login-brand-foot {
+	margin: 0;
+	font-size: var(--bo-fs-12);
+	color: var(--bo-side-text-soft);
+}
+
+.admin-shell .admin-login-panel {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding: var(--bo-space-8) var(--bo-space-4);
+}
+
+.admin-shell .admin-login-card {
+	width: 100%;
+	max-width: 26rem;
+	border: 1px solid var(--bo-line);
+	border-radius: var(--bo-r-lg);
+	background: var(--bo-surface);
+	padding: var(--bo-space-8);
+	box-shadow: var(--bo-shadow-2);
+}
+
+/* Logótipo no cartão: só quando o painel da marca não está visível. */
+.admin-shell .admin-login-mobile-brand {
+	display: flex;
+	justify-content: center;
+	margin: calc(var(--bo-space-8) * -1) calc(var(--bo-space-8) * -1) var(--bo-space-6);
+	border-radius: calc(var(--bo-r-lg) - 1px) calc(var(--bo-r-lg) - 1px) 0 0;
+	background: var(--bo-side-bg);
+	padding: var(--bo-space-6);
+}
+
+@media (min-width: 992px) {
+	.admin-shell .admin-login-mobile-brand {
+		display: none;
+	}
+}
+
+.admin-shell .admin-login-head {
+	margin-bottom: var(--bo-space-6);
+}
+
+.admin-shell .admin-login-head::before {
+	content: "";
+	display: block;
+	width: 2.5rem;
+	height: 3px;
+	margin-bottom: var(--bo-space-4);
+	border-radius: 3px;
+	background: var(--bo-trajecto);
+}
+
+.admin-shell .admin-login-title {
+	margin: 0;
+	font-size: var(--bo-fs-24);
+	font-weight: 700;
+	letter-spacing: -0.015em;
+	color: var(--bo-heading);
+}
+
+.admin-shell .admin-login-subtitle {
+	margin: var(--bo-space-2) 0 0;
+	font-size: var(--bo-fs-14);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .admin-login-foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--bo-space-2) var(--bo-space-4);
+	width: 100%;
+	max-width: 26rem;
+	margin: var(--bo-space-5) 0 0;
+	font-size: var(--bo-fs-13);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .admin-login-foot a {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	font-weight: 600;
+}
+
+.admin-shell .admin-login-foot .theme-toggle {
+	width: 2.25rem;
+	height: 2.25rem;
+	border: 1px solid var(--bo-line);
+	border-radius: var(--bo-r-md);
+	background: var(--bo-surface);
+	font-size: 1.125rem;
+	color: var(--bo-text-soft);
+	transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.admin-shell .admin-login-foot .theme-toggle:hover {
+	border-color: var(--bo-line);
+	background: var(--bo-surface-2);
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-password {
+	position: relative;
+}
+
+.admin-shell .bo-password .admin-input {
+	padding-right: 2.75rem;
+}
+
+.admin-shell .bo-password-toggle {
+	position: absolute;
+	top: 0.25rem;
+	right: 0.25rem;
+	display: inline-flex;
+	width: 2rem;
+	height: 2rem;
+	align-items: center;
+	justify-content: center;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	font-size: 1.125rem;
+	color: var(--bo-text-soft);
+	cursor: pointer;
+}
+
+.admin-shell .bo-password-toggle:hover {
+	background: var(--bo-hover);
+	color: var(--bo-text);
+}
+
+@media (max-width: 479.98px) {
+	.admin-shell .admin-login-card {
+		padding: var(--bo-space-6) var(--bo-space-5);
+	}
+
+	.admin-shell .admin-login-mobile-brand {
+		margin: calc(var(--bo-space-6) * -1) calc(var(--bo-space-5) * -1) var(--bo-space-5);
+	}
+}
+
+/* Página "sem acesso" e outros avisos de página inteira dentro do painel. */
+.admin-shell .bo-notice-page {
+	display: flex;
+	min-height: min(34rem, calc(100dvh - 14rem));
+	align-items: center;
+	justify-content: center;
+}
+
+.admin-shell .bo-notice {
+	width: 100%;
+	max-width: 34rem;
+	border: 1px solid var(--bo-line);
+	border-radius: var(--bo-r-lg);
+	background: var(--bo-surface);
+	padding: var(--bo-space-8);
+	text-align: center;
+	box-shadow: var(--bo-shadow-1);
+}
+
+.admin-shell .bo-notice-icon {
+	display: inline-flex;
+	width: 3.5rem;
+	height: 3.5rem;
+	align-items: center;
+	justify-content: center;
+	margin-bottom: var(--bo-space-4);
+	border-radius: 50%;
+	background: var(--bo-warning-bg);
+	font-size: 1.75rem;
+	color: var(--bo-warning-text);
+}
+
+.admin-shell .bo-notice-title {
+	margin: 0 0 var(--bo-space-2);
+	font-size: var(--bo-fs-24);
+}
+
+.admin-shell .bo-notice-text {
+	margin: 0 auto;
+	max-width: 28rem;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-notice-box {
+	margin-top: var(--bo-space-5);
+	border-radius: var(--bo-r-md);
+	background: var(--bo-surface-2);
+	padding: var(--bo-space-4);
+	text-align: left;
+}
+
+.admin-shell .bo-notice-box ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--bo-space-2);
+	margin-top: var(--bo-space-3);
+	list-style: none;
+}
+
+.admin-shell .bo-notice-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: var(--bo-space-2);
+	margin-top: var(--bo-space-6);
+}
+
+/* --------------------------------------------------------------------------
+   18. Editor de texto e imagens
+   -------------------------------------------------------------------------- */
+
+.admin-shell .admin-media-field {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--bo-space-3);
+}
+
+.admin-shell .admin-media-preview {
+	display: flex;
+	width: 5.5rem;
+	height: 5.5rem;
+	flex: 0 0 5.5rem;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+	border: 1px dashed var(--bo-field-border);
+	border-radius: var(--bo-r-md);
+	background: var(--bo-surface-2);
+	font-size: 1.5rem;
+	color: var(--bo-text-faint);
+}
+
+.admin-shell .admin-media-preview:has(img:not(.is-fallback)) {
+	border-style: solid;
+	border-color: var(--bo-line);
+}
+
+.admin-shell .admin-media-preview img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.admin-shell .admin-media-preview img.is-fallback {
+	opacity: 0.45;
+}
+
+.admin-shell .admin-media-controls {
+	display: flex;
+	min-width: 0;
+	flex: 1;
+	flex-direction: column;
+	gap: var(--bo-space-2);
+}
+
+.admin-shell .admin-media-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+	gap: var(--bo-space-3);
+}
+
+.admin-shell .admin-media-item {
+	aspect-ratio: 1;
+	overflow: hidden;
+	border: 2px solid transparent;
+	border-radius: var(--bo-r-md);
+	background: var(--bo-surface-2);
+	padding: 0;
+	cursor: pointer;
+	transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.admin-shell .admin-media-item:hover {
+	border-color: var(--bo-field-border);
+}
+
+.admin-shell .admin-media-item.is-selected {
+	border-color: var(--bo-primary);
+	box-shadow: 0 0 0 2px color-mix(in srgb, var(--bo-primary) 25%, transparent);
+}
+
+.admin-shell .admin-media-item img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+@media (max-width: 479.98px) {
+	.admin-shell .admin-media-preview {
+		width: 4rem;
+		height: 4rem;
+		flex-basis: 4rem;
+	}
+}
+
+.admin-shell .admin-rte {
+	border: 1px solid var(--bo-field-border);
+	border-radius: var(--bo-r-md);
+	background: var(--bo-field-bg);
+	transition: border-color 0.12s ease;
+}
+
+.admin-shell .admin-rte:focus-within {
+	border-color: var(--bo-focus);
+	outline: 3px solid var(--bo-focus);
+	outline-offset: 0;
+}
+
+.admin-shell .admin-rte-toolbar {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px;
+	border-bottom: 1px solid var(--bo-line);
+	border-radius: calc(var(--bo-r-md) - 1px) calc(var(--bo-r-md) - 1px) 0 0;
+	background: var(--bo-surface-2);
+	padding: 0.375rem;
+}
+
+.admin-shell .admin-rte-btn {
+	display: inline-flex;
+	width: 2.25rem;
+	height: 2.25rem;
+	align-items: center;
+	justify-content: center;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	font-size: 1.125rem;
+	color: var(--bo-text-soft);
+	cursor: pointer;
+}
+
+.admin-shell .admin-rte-btn:hover:not(:disabled) {
+	background: var(--bo-hover);
+	color: var(--bo-text);
+}
+
+.admin-shell .admin-rte-btn.is-active {
+	background: var(--bo-info-bg);
+	color: var(--bo-info-text);
+}
+
+.admin-shell .admin-rte-btn:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+
+.admin-shell .admin-rte-content {
+	min-height: 14rem;
+	padding: var(--bo-space-4);
+	font-size: var(--bo-fs-16);
+	line-height: 1.65;
+	color: var(--bo-text);
+	outline: none;
+}
+
+.admin-shell .admin-rte-content :where(p, ul, ol, blockquote, h2, h3, h4) {
+	margin: 0 0 0.75em;
+}
+
+.admin-shell .admin-rte-content :where(ul, ol) {
+	padding-left: 1.5rem;
+}
+
+.admin-shell .admin-rte-content :where(ul) { list-style: disc; }
+.admin-shell .admin-rte-content :where(ol) { list-style: decimal; }
+
+.admin-shell .admin-rte-content :where(li) {
+	list-style: inherit;
+}
+
+.admin-shell .admin-rte-content :where(blockquote) {
+	border-left: 3px solid var(--bo-green);
+	padding-left: var(--bo-space-4);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .admin-rte-content :where(a) {
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+
+.admin-shell .admin-rte-content img {
+	height: auto;
+	border-radius: var(--bo-r-sm);
+}
+
+.admin-shell .admin-rte-content p.is-editor-empty:first-child::before {
+	content: attr(data-placeholder);
+	float: left;
+	height: 0;
+	color: var(--bo-text-faint);
+	pointer-events: none;
+}
+
+.admin-shell .admin-rte-content img.ProseMirror-selectednode {
+	outline: 3px solid var(--bo-focus);
+}
+
+/* --------------------------------------------------------------------------
+   19. Construtor de páginas
+   -------------------------------------------------------------------------- */
+
+.admin-shell .pb-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-items: start;
+	gap: var(--bo-space-6);
+}
+
+.admin-shell .pb-editor {
+	min-width: 0;
+}
+
+@media (min-width: 1400px) {
+	.admin-shell .pb-layout {
+		grid-template-columns: minmax(26rem, 1fr) minmax(0, 1.15fr);
+	}
+
+	.admin-shell .pb-preview {
+		position: sticky;
+		top: 0;
+	}
+}
+
+.admin-shell .pb-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--bo-space-3);
+	margin-bottom: var(--bo-space-4);
+	border: 1px solid var(--bo-line);
+	border-radius: var(--bo-r-lg);
+	background: var(--bo-surface);
+	padding: var(--bo-space-3) var(--bo-space-4);
+	box-shadow: var(--bo-shadow-1);
+}
+
+.admin-shell .pb-editor > .admin-alert-error,
+.admin-shell .pb-editor > .pb-alert-ok {
+	margin-bottom: var(--bo-space-4);
+}
+
+.admin-shell .pb-blocks {
+	display: flex;
+	flex-direction: column;
+	gap: var(--bo-space-2);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.admin-shell .pb-block {
+	border: 1px solid var(--bo-line);
+	border-radius: 12px;
+	background: var(--bo-surface);
+	box-shadow: var(--bo-shadow-1);
+	transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.admin-shell .pb-block:hover {
+	border-color: var(--bo-field-border);
+}
+
+.admin-shell .pb-block.is-dragging {
+	position: relative;
+	z-index: 2;
+	opacity: 0.96;
+	box-shadow: var(--bo-shadow-3);
+}
+
+.admin-shell .pb-block.is-hidden .pb-block-title {
+	opacity: 0.6;
+}
+
+.admin-shell .pb-block.is-expanded {
+	border-color: var(--bo-primary);
+	box-shadow: 0 0 0 1px var(--bo-primary), var(--bo-shadow-2);
+}
+
+.admin-shell .pb-block-head {
+	display: flex;
+	align-items: center;
+	gap: var(--bo-space-1);
+	padding: var(--bo-space-2);
+}
+
+.admin-shell .pb-drag {
+	display: inline-flex;
+	width: 2rem;
+	height: 2.5rem;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	font-size: 1.25rem;
+	color: var(--bo-text-faint);
+	cursor: grab;
+	touch-action: none;
+}
+
+.admin-shell .pb-drag:active {
+	cursor: grabbing;
+}
+
+.admin-shell .pb-drag:hover {
+	background: var(--bo-hover);
+	color: var(--bo-text);
+}
+
+.admin-shell .pb-drag-sm {
+	width: 1.5rem;
+	height: 2rem;
+	font-size: 1rem;
+}
+
+.admin-shell .pb-block-title {
+	display: flex;
+	min-width: 0;
+	flex: 1;
+	align-items: center;
+	gap: var(--bo-space-3);
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	padding: var(--bo-space-1);
+	text-align: left;
+	color: var(--bo-text);
+	cursor: pointer;
+}
+
+.admin-shell .pb-block-title > i:first-child {
+	display: inline-flex;
+	width: 2.25rem;
+	height: 2.25rem;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--bo-r-md);
+	background: var(--bo-info-bg);
+	font-size: 1.25rem;
+	color: var(--bo-info-text);
+}
+
+.admin-shell .pb-block-title > span:first-of-type {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	line-height: 1.35;
+}
+
+.admin-shell .pb-block-title strong {
+	font-size: var(--bo-fs-14);
+	font-weight: 600;
+}
+
+.admin-shell .pb-block-title small {
+	overflow: hidden;
+	font-size: var(--bo-fs-12);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .pb-icon-actions {
+	display: flex;
+	flex: 0 0 auto;
+	gap: 2px;
+}
+
+.admin-shell .pb-icon-actions button {
+	display: inline-flex;
+	width: 2.25rem;
+	height: 2.25rem;
+	align-items: center;
+	justify-content: center;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	font-size: 1.125rem;
+	color: var(--bo-text-soft);
+	cursor: pointer;
+}
+
+.admin-shell .pb-icon-actions button:hover:not(:disabled) {
+	background: var(--bo-hover);
+	color: var(--bo-text);
+}
+
+.admin-shell .pb-icon-actions button.is-danger:hover:not(:disabled) {
+	background: var(--bo-danger-bg);
+	color: var(--bo-danger-text);
+}
+
+.admin-shell .pb-icon-actions button:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+
+/* Em ecrãs estreitos as acções do bloco passam para uma segunda linha. */
+@media (max-width: 575.98px) {
+	.admin-shell .pb-block-head {
+		flex-wrap: wrap;
+	}
+
+	.admin-shell .pb-block-head .pb-icon-actions {
+		width: 100%;
+		justify-content: flex-end;
+		border-top: 1px solid var(--bo-line-soft);
+		padding-top: var(--bo-space-1);
+	}
+}
+
+.admin-shell .pb-block-body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--bo-space-5);
+	border-top: 1px solid var(--bo-line-soft);
+	padding: var(--bo-space-4);
+}
+
+.admin-shell .pb-fields {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
+	gap: var(--bo-space-4);
+}
+
+.admin-shell .pb-fields > * {
+	min-width: 0;
+}
+
+.admin-shell .pb-field-wide {
+	grid-column: 1 / -1;
+}
+
+.admin-shell .pb-localized {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr));
+	gap: var(--bo-space-2);
+}
+
+.admin-shell .pb-localized-input {
+	position: relative;
+	min-width: 0;
+}
+
+.admin-shell .pb-localized-input .admin-input {
+	padding-left: 2.75rem;
+}
+
+.admin-shell .pb-locale-tag {
+	position: absolute;
+	top: 0.5625rem;
+	left: 0.5rem;
+	border-radius: 5px;
+	background: var(--bo-surface-3);
+	padding: 0.0625rem 0.375rem;
+	font-size: 0.6875rem;
+	font-weight: 700;
+	color: var(--bo-text-soft);
+	pointer-events: none;
+}
+
+.admin-shell .pb-locale-switch {
+	display: inline-flex;
+	border: 1px solid var(--bo-line);
+	border-radius: 8px;
+	background: var(--bo-surface);
+	padding: 2px;
+}
+
+.admin-shell .pb-locale-switch button {
+	display: inline-flex;
+	min-width: 2rem;
+	min-height: 1.75rem;
+	align-items: center;
+	justify-content: center;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	padding: 0 0.5rem;
+	font-size: var(--bo-fs-12);
+	font-weight: 700;
+	color: var(--bo-text-soft);
+	cursor: pointer;
+}
+
+.admin-shell .pb-locale-switch button:hover {
+	color: var(--bo-text);
+}
+
+.admin-shell .pb-locale-switch button.is-active {
+	background: var(--bo-primary);
+	color: var(--bo-on-primary);
+}
+
+.admin-shell .pb-locale-switch button > i {
+	font-size: 1rem;
+}
+
+.admin-shell .pb-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--bo-space-2);
+	border-top: 1px dashed var(--bo-line);
+	padding-top: var(--bo-space-4);
+}
+
+.admin-shell .pb-list-empty {
+	border-radius: var(--bo-r-md);
+	background: var(--bo-surface-2);
+	padding: var(--bo-space-3) var(--bo-space-4);
+	font-size: var(--bo-fs-14);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .pb-list-items {
+	display: flex;
+	flex-direction: column;
+	gap: var(--bo-space-2);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.admin-shell .pb-list-item {
+	border: 1px solid var(--bo-line);
+	border-radius: var(--bo-r-md);
+	background: var(--bo-surface);
+}
+
+.admin-shell .pb-list-item.is-dragging {
+	position: relative;
+	z-index: 2;
+	box-shadow: var(--bo-shadow-2);
+}
+
+.admin-shell .pb-list-item > .pb-fields {
+	border-top: 1px solid var(--bo-line-soft);
+	padding: var(--bo-space-3);
+}
+
+.admin-shell .pb-list-item-head {
+	display: flex;
+	align-items: center;
+	gap: var(--bo-space-1);
+	padding: var(--bo-space-1) var(--bo-space-1) var(--bo-space-1) var(--bo-space-2);
+}
+
+.admin-shell .pb-list-item-toggle {
+	display: flex;
+	min-width: 0;
+	flex: 1;
+	align-items: center;
+	gap: var(--bo-space-2);
+	overflow: hidden;
+	border: 0;
+	border-radius: var(--bo-r-sm);
+	background: transparent;
+	padding: var(--bo-space-1);
+	font-size: var(--bo-fs-14);
+	font-weight: 500;
+	text-align: left;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--bo-text);
+	cursor: pointer;
+}
+
+.admin-shell .pb-flag {
+	font-size: 1rem !important;
+	color: var(--bo-text-soft) !important;
+}
+
+.admin-shell .pb-anchor-tag {
+	border-radius: var(--bo-r-pill);
+	background: var(--bo-surface-3);
+	padding: 0.0625rem 0.5rem;
+	font-size: 0.6875rem;
+	font-weight: 600;
+	white-space: nowrap;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .pb-advanced {
+	border-top: 1px dashed var(--bo-line);
+	padding-top: var(--bo-space-3);
+}
+
+.admin-shell .pb-advanced summary {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	margin-bottom: var(--bo-space-3);
+	border-radius: var(--bo-r-sm);
+	font-size: var(--bo-fs-13);
+	font-weight: 600;
+	color: var(--bo-text-soft);
+	cursor: pointer;
+}
+
+.admin-shell .pb-advanced summary:hover {
+	color: var(--bo-text);
+}
+
+.admin-shell .pb-versions {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.admin-shell .pb-versions li {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--bo-space-4);
+	border-bottom: 1px solid var(--bo-line-soft);
+	padding: var(--bo-space-3) 0;
+}
+
+.admin-shell .pb-versions li:last-child {
+	border-bottom: 0;
+}
+
+.admin-shell .pb-preview {
+	overflow: hidden;
+	border: 1px solid var(--bo-line);
+	border-radius: var(--bo-r-lg);
+	background: var(--bo-surface);
+	box-shadow: var(--bo-shadow-1);
+}
+
+.admin-shell .pb-preview-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--bo-space-2);
+	border-bottom: 1px solid var(--bo-line);
+	padding: var(--bo-space-2) var(--bo-space-3) var(--bo-space-2) var(--bo-space-4);
+	font-size: var(--bo-fs-14);
+}
+
+.admin-shell .pb-preview-note {
+	margin: 0;
+	background: var(--bo-warning-bg);
+	padding: 0.375rem 0.75rem;
+	color: var(--bo-warning-text);
+}
+
+.admin-shell .pb-preview-frame {
+	height: calc(100dvh - 13rem);
+	min-height: 30rem;
+	overflow: hidden;
+	background: var(--bo-surface-3);
+}
+
+.admin-shell .pb-preview-canvas {
+	height: 100%;
+	transform-origin: top left;
+}
+
+.admin-shell .pb-preview-frame.is-mobile .pb-preview-canvas {
+	width: 390px;
+	max-width: 100%;
+	margin: 0 auto;
+	box-shadow: 0 0 0 1px var(--bo-line);
+}
+
+.admin-shell .pb-preview-canvas iframe {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border: 0;
+	background: #ffffff;
+}
+
+.admin-shell .pb-live-dot {
+	display: inline-block;
+	width: 0.5rem;
+	height: 0.5rem;
+	margin-right: 0.375rem;
+	border-radius: 50%;
+	background: var(--bo-green);
+	box-shadow: 0 0 0 3px rgba(117, 166, 61, 0.25);
+	vertical-align: middle;
+}
+
+/* Janela "Adicionar bloco" */
+.admin-shell .pb-picker {
+	display: grid;
+	height: min(68vh, 35rem);
+	grid-template-columns: 13rem minmax(0, 1fr);
+	grid-template-rows: auto minmax(0, 1fr);
+	gap: var(--bo-space-4) var(--bo-space-5);
+}
+
+.admin-shell .pb-picker-search {
+	position: relative;
+	grid-column: 1 / -1;
+}
+
+.admin-shell .pb-picker-search > i {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 0.75rem;
+	display: flex;
+	align-items: center;
+	line-height: 1;
+	color: var(--bo-text-soft);
+	pointer-events: none;
+}
+
+.admin-shell .pb-picker-search .admin-input {
+	padding-left: 2.25rem;
+}
+
+.admin-shell .pb-picker-tabs {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	overflow-y: auto;
+}
+
+.admin-shell .pb-picker-tabs button {
+	display: flex;
+	min-height: 2.25rem;
+	align-items: center;
+	gap: var(--bo-space-2);
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	padding: 0.375rem var(--bo-space-3);
+	font-size: var(--bo-fs-14);
+	font-weight: 500;
+	text-align: left;
+	color: var(--bo-text);
+	cursor: pointer;
+}
+
+.admin-shell .pb-picker-tabs button span {
+	flex: 1;
+}
+
+.admin-shell .pb-picker-tabs button small {
+	min-width: 1.5rem;
+	border-radius: var(--bo-r-pill);
+	background: var(--bo-surface-3);
+	padding: 0 0.375rem;
+	font-size: 0.6875rem;
+	font-weight: 700;
+	text-align: center;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .pb-picker-tabs button:hover {
+	background: var(--bo-hover);
+}
+
+.admin-shell .pb-picker-tabs button.is-active {
+	background: var(--bo-info-bg);
+	font-weight: 600;
+	color: var(--bo-info-text);
+}
+
+.admin-shell .pb-picker-list {
+	display: flex;
+	min-height: 0;
+	flex-direction: column;
+	gap: var(--bo-space-2);
+	overflow-y: auto;
+	padding: 3px 0.375rem 3px 3px;
+}
+
+.admin-shell .pb-picker-caption {
+	margin: 0 0 var(--bo-space-1);
+	font-size: var(--bo-fs-12);
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .pb-picker-item {
+	display: flex;
+	width: 100%;
+	align-items: center;
+	gap: var(--bo-space-3);
+	border: 1px solid var(--bo-line);
+	border-radius: 12px;
+	background: var(--bo-surface);
+	padding: 0.625rem 0.875rem;
+	text-align: left;
+	color: var(--bo-text);
+	cursor: pointer;
+	transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.admin-shell .pb-picker-item:hover {
+	border-color: var(--bo-primary);
+	background: var(--bo-surface-2);
+}
+
+.admin-shell .pb-picker-item.is-paste {
+	border-style: dashed;
+	border-color: var(--bo-field-border);
+	background: var(--bo-surface-2);
+}
+
+.admin-shell .pb-picker-icon {
+	display: inline-flex;
+	height: 2.5rem;
+	flex: 0 0 2.5rem;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--bo-r-md);
+	background: var(--bo-info-bg);
+	font-size: 1.25rem;
+	color: var(--bo-info-text);
+}
+
+.admin-shell .pb-picker-text {
+	display: flex;
+	min-width: 0;
+	flex: 1;
+	flex-direction: column;
+}
+
+.admin-shell .pb-picker-text strong {
+	font-size: var(--bo-fs-14);
+}
+
+.admin-shell .pb-picker-text em {
+	margin-left: 0.5rem;
+	border-radius: var(--bo-r-pill);
+	background: var(--bo-surface-3);
+	padding: 0.0625rem 0.5rem;
+	font-size: 0.6875rem;
+	font-style: normal;
+	font-weight: 600;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .pb-picker-text small {
+	overflow: hidden;
+	font-size: var(--bo-fs-13);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .pb-picker-add {
+	font-size: 1rem;
+	color: var(--bo-text-soft);
+	opacity: 0;
+	transition: opacity 0.12s ease;
+}
+
+.admin-shell .pb-picker-item:hover .pb-picker-add,
+.admin-shell .pb-picker-item:focus-visible .pb-picker-add {
+	color: var(--bo-link);
+	opacity: 1;
+}
+
+@media (max-width: 767.98px) {
+	.admin-shell .pb-picker {
+		height: 70vh;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto auto minmax(0, 1fr);
+	}
+
+	.admin-shell .pb-picker-tabs {
+		flex-direction: row;
+		overflow-x: auto;
+		padding-bottom: 2px;
+	}
+
+	.admin-shell .pb-picker-tabs button {
+		flex: 0 0 auto;
+	}
+}
+
+/* --------------------------------------------------------------------------
+   20. Relatórios e pedidos
+   -------------------------------------------------------------------------- */
+
+.admin-shell .reports-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+	align-items: start;
+	gap: var(--bo-space-6);
+}
+
+@media (max-width: 1199.98px) {
+	.admin-shell .reports-layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+.admin-shell .reports-types {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
+	gap: var(--bo-space-3);
+}
+
+.admin-shell .reports-type {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--bo-space-3);
+	border: 1px solid var(--bo-line);
+	border-radius: 12px;
+	background: var(--bo-surface);
+	padding: var(--bo-space-3) var(--bo-space-4);
+	text-align: left;
+	color: var(--bo-text);
+	cursor: pointer;
+	transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.admin-shell .reports-type i {
+	font-size: 1.5rem;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .reports-type span {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	font-weight: 600;
+}
+
+.admin-shell .reports-type small {
+	font-size: var(--bo-fs-13);
+	font-weight: 400;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .reports-type:hover {
+	border-color: var(--bo-field-border);
+	background: var(--bo-surface-2);
+}
+
+.admin-shell .reports-type.is-active {
+	border-color: var(--bo-primary);
+	background: var(--bo-info-bg);
+	box-shadow: 0 0 0 1px var(--bo-primary);
+}
+
+.admin-shell .reports-type.is-active i {
+	color: var(--bo-info-text);
+}
+
+.admin-shell .reports-recent {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.admin-shell .reports-recent li {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--bo-space-4);
+	border-bottom: 1px solid var(--bo-line-soft);
+	padding: var(--bo-space-3) 0;
+}
+
+.admin-shell .reports-recent li:last-child {
+	border-bottom: 0;
+	padding-bottom: 0;
+}
+
+/* Quadro (kanban) por estado. */
+.admin-shell .bo-board {
+	display: grid;
+	grid-auto-columns: minmax(17rem, 1fr);
+	grid-auto-flow: column;
+	align-items: start;
+	gap: var(--bo-space-4);
+	overflow-x: auto;
+	padding-bottom: var(--bo-space-2);
+}
+
+.admin-shell .bo-board-column {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	gap: var(--bo-space-2);
+	border-radius: var(--bo-r-lg);
+	background: var(--bo-surface-3);
+	padding: var(--bo-space-3);
+}
+
+.admin-shell .bo-board-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--bo-space-2);
+	padding: 0 var(--bo-space-1) var(--bo-space-1);
+	font-size: var(--bo-fs-13);
+	font-weight: 700;
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-board-card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--bo-space-2);
+	border: 1px solid var(--bo-line);
+	border-radius: 12px;
+	background: var(--bo-surface);
+	padding: var(--bo-space-3);
+	color: inherit;
+	box-shadow: var(--bo-shadow-1);
+}
+
+.admin-shell a.bo-board-card:hover {
+	border-color: var(--bo-field-border);
+	color: inherit;
+	box-shadow: var(--bo-shadow-2);
+}
+
+/* --------------------------------------------------------------------------
+   21. Área do aluno (usa a mesma casca)
+   -------------------------------------------------------------------------- */
+
+.admin-shell .admin-my-courses-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--bo-space-4);
+}
+
+.admin-shell .admin-my-courses-grid-wide {
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 767.98px) {
+	.admin-shell .admin-my-courses-grid,
+	.admin-shell .admin-my-courses-grid-wide {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (min-width: 768px) and (max-width: 1199.98px) {
+	.admin-shell .admin-my-courses-grid-wide {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+.admin-shell .admin-my-course-card {
+	display: block;
+	overflow: hidden;
+	border: 1px solid var(--bo-line);
+	border-radius: var(--bo-r-lg);
+	background: var(--bo-surface);
+	box-shadow: var(--bo-shadow-1);
+	transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-shell .admin-my-course-card:hover {
+	border-color: var(--bo-field-border);
+	box-shadow: var(--bo-shadow-2);
+}
+
+.admin-shell .admin-my-course-card > a {
+	display: block;
+	color: inherit;
+	text-decoration: none;
+}
+
+.admin-shell .admin-my-course-thumb {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	background: var(--bo-surface-3);
+}
+
+.admin-shell .admin-my-course-thumb img {
+	object-fit: cover;
+}
+
+.admin-shell .admin-my-course-body {
+	padding: var(--bo-space-3) var(--bo-space-4);
+}
+
+.admin-shell .admin-my-course-title {
+	margin: 0;
+	font-size: var(--bo-fs-14);
+	font-weight: 600;
+	color: var(--bo-text);
+}
+
+.admin-shell .admin-my-course-meta {
+	margin: var(--bo-space-1) 0 0;
+	font-size: var(--bo-fs-12);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .admin-enrollment-progress {
+	border-top: 1px solid var(--bo-line-soft);
+	padding: var(--bo-space-3) var(--bo-space-4) var(--bo-space-4);
+}
+
+.admin-shell .admin-enrollment-progress-meta {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--bo-space-2);
+	font-size: var(--bo-fs-13);
+	color: var(--bo-text-soft);
+}
+
+/* --------------------------------------------------------------------------
+   22. Guia visual
+   -------------------------------------------------------------------------- */
+
+.admin-shell .bo-guide-nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--bo-space-2);
+	margin-bottom: var(--bo-space-6);
+}
+
+.admin-shell .bo-guide-swatches {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+	gap: var(--bo-space-3);
+}
+
+.admin-shell .bo-guide-swatch {
+	overflow: hidden;
+	border: 1px solid var(--bo-line);
+	border-radius: 12px;
+	background: var(--bo-surface);
+	font-size: var(--bo-fs-12);
+}
+
+.admin-shell .bo-guide-swatch > span {
+	display: block;
+	height: 3.5rem;
+	border-bottom: 1px solid var(--bo-line-soft);
+}
+
+.admin-shell .bo-guide-swatch > div {
+	padding: var(--bo-space-2) var(--bo-space-3);
+}
+
+.admin-shell .bo-guide-swatch strong {
+	display: block;
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-guide-swatch code,
+.admin-shell .bo-code {
+	font-family: ui-monospace, "Cascadia Code", "Segoe UI Mono", Menlo, Consolas, monospace;
+	font-size: 0.6875rem;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-guide-type > div {
+	display: flex;
+	align-items: baseline;
+	gap: var(--bo-space-4);
+	border-bottom: 1px solid var(--bo-line-soft);
+	padding: var(--bo-space-2) 0;
+}
+
+.admin-shell .bo-guide-type > div:last-child {
+	border-bottom: 0;
+}
+
+.admin-shell .bo-guide-type code {
+	width: 5.5rem;
+	flex-shrink: 0;
+}
+
+.admin-shell .bo-guide-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--bo-space-3);
+}
+
+.admin-shell .bo-guide-row + .bo-guide-row {
+	margin-top: var(--bo-space-4);
+}
+
+.admin-shell .bo-guide-line {
+	height: 3px;
+	border-radius: 3px;
+	background: var(--bo-trajecto);
+}
+
+.admin-shell .bo-guide-gap {
+	margin-top: var(--bo-space-5);
+}
+
+.admin-shell .bo-guide-tiles {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+	gap: var(--bo-space-4);
+}
+
+.admin-shell .bo-guide-tile {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	border: 1px solid var(--bo-line-soft);
+	border-radius: var(--bo-r-lg);
+	background: var(--bo-surface);
+	padding: var(--bo-space-4);
+	font-size: var(--bo-fs-12);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-guide-tile strong {
+	font-size: var(--bo-fs-14);
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-guide-space {
+	display: inline-flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: flex-end;
+	gap: var(--bo-space-1);
+	min-height: 3.25rem;
+	font-size: 0.6875rem;
+	font-variant-numeric: tabular-nums;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-guide-space > span {
+	display: block;
+	border-radius: 3px;
+	background: var(--bo-info-line);
+}
+
+.admin-shell .bo-guide-box {
+	display: flex;
+	min-height: 3.5rem;
+	align-items: center;
+	justify-content: center;
+	border: 1px dashed var(--bo-field-border);
+	border-radius: var(--bo-r-md);
+	background: var(--bo-surface-2);
+	padding: var(--bo-space-3);
+	font-size: var(--bo-fs-12);
+	text-align: center;
+	color: var(--bo-text-soft);
+}
+
+/* --------------------------------------------------------------------------
+   23. Movimento reduzido e impressão
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+	.admin-shell *,
+	.admin-shell *::before,
+	.admin-shell *::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		scroll-behavior: auto !important;
+		transition-duration: 0.01ms !important;
+	}
+
+	.admin-shell a.admin-stat-card:hover,
+	.admin-shell a.bo-kpi:hover {
+		transform: none;
+	}
+}
+
+@media (forced-colors: active) {
+	.admin-shell .admin-nav-link.is-active,
+	.admin-shell .admin-tab.is-active,
+	.admin-shell .bo-page.is-current,
+	.admin-shell .bo-segmented > .is-active {
+		outline: 2px solid CanvasText;
+		outline-offset: -2px;
+	}
+
+	.admin-shell .bo-funnel-bar,
+	.admin-shell .bo-progress-fill,
+	.admin-shell .admin-progress-bar-fill {
+		background: CanvasText;
+	}
+}
+
+@media print {
+	body:has(.admin-shell) {
+		background: #ffffff;
+	}
+
+	.admin-shell.admin-layout {
+		display: block;
+		height: auto;
+		overflow: visible;
+		background: #ffffff;
+	}
+
+	.admin-shell .admin-sidebar,
+	.admin-shell .admin-sidebar-backdrop,
+	.admin-shell .admin-header,
+	.admin-shell .admin-page-actions,
+	.admin-shell .admin-filter-wrap,
+	.admin-shell .bo-toolbar,
+	.admin-shell .bo-period,
+	.admin-shell .bo-pagination-pages,
+	.admin-shell .bo-skip-link,
+	.admin-shell .bo-guide-nav,
+	.admin-shell .admin-dropdown,
+	.admin-shell .bo-cell-actions > *,
+	.admin-shell #admin-portal-root {
+		display: none !important;
+	}
+
+	.admin-shell .admin-main,
+	.admin-shell .admin-content {
+		display: block;
+		overflow: visible;
+		padding: 0;
+	}
+
+	.admin-shell .admin-table-wrap,
+	.admin-shell .bo-table-scroll,
+	.admin-shell .bo-table-scroll.is-sticky {
+		max-height: none;
+		overflow: visible;
+	}
+
+	.admin-shell .admin-table thead th,
+	.admin-shell .admin-table th:first-child,
+	.admin-shell .admin-table td:first-child {
+		position: static;
+	}
+
+	.admin-shell .admin-card,
+	.admin-shell .bo-panel,
+	.admin-shell .bo-kpi,
+	.admin-shell .admin-stat-card,
+	.admin-shell .admin-table-wrap,
+	.admin-shell .bo-table-card,
+	.admin-shell .admin-form-panel {
+		box-shadow: none;
+		break-inside: avoid;
+	}
+
+	.admin-shell .admin-table tr {
+		break-inside: avoid;
+	}
+
+	.admin-shell a {
+		color: inherit;
+	}
+}

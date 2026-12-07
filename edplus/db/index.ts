@@ -17,6 +17,9 @@ function getClient() {
 			max: 10,
 			connect_timeout: 5,
 			idle_timeout: 20,
+			// As colunas são "timestamp" sem fuso e a aplicação escreve em UTC: a sessão fica
+			// em UTC para os valores por omissão (now()) não saírem no fuso do servidor.
+			connection: { TimeZone: "UTC" },
 		});
 	}
 

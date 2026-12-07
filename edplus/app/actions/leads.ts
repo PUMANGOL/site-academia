@@ -171,7 +171,8 @@ async function addressLimited(tx: Transaction, email: string) {
 // O programa só volta no email a quem fez o pedido se for o título (pt ou en) de um
 // curso publicado. Outro contexto (tema pesquisado, página...) é texto vindo do
 // navegador: fica no backoffice e no aviso interno, nunca no email ao requerente.
-async function publishedCourseTitle(programme: string) {
+// Devolve também o id do curso, que liga o pedido ao programa (course_id).
+async function publishedCourse(programme: string) {
 	if (!programme) return null;
 	const [course] = await db
 		.select({ id: courses.id })
@@ -183,7 +184,7 @@ async function publishedCourseTitle(programme: string) {
 			)
 		)
 		.limit(1);
-	return course ? programme : null;
+	return course ? { id: course.id, title: programme } : null;
 }
 
 // Dia em Luanda (aaaa-mm-dd), para a chave diária do catálogo.
@@ -257,7 +258,7 @@ export async function submitLead(input: LeadInput): Promise<LeadResult> {
 		.join("\n");
 
 	try {
-		const courseTitle = await publishedCourseTitle(data.programme);
+		const course = await publishedCourse(data.programme);
 
 		// Pedido e emails na mesma transacção (outbox): ou fica tudo gravado, ou nada.
 		const queued = await db.transaction(async (tx) => {
@@ -267,6 +268,7 @@ export async function submitLead(input: LeadInput): Promise<LeadResult> {
 				.values({
 					kind,
 					programme: data.programme || null,
+					courseId: course?.id ?? null,
 					origin: data.origin || null,
 					// O perfil da conversa ("Uma empresa"...) fica só na mensagem.
 					companyName: data.companyName || LEAD_NO_COMPANY,
@@ -318,7 +320,7 @@ export async function submitLead(input: LeadInput): Promise<LeadResult> {
 							name: request.contactName,
 							companyName: request.companyName,
 							kind,
-							programme: courseTitle,
+							programme: course?.title ?? null,
 						},
 						priority: EMAIL_PRIORITY.normal,
 						dedupeKey: `company_request_received:${request.id}`,
