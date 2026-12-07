@@ -1,11 +1,11 @@
 // Relatórios em Excel pedidos no backoffice. O pedido fica em email_jobs (template
-// "admin_report") e o worker gera o ficheiro e envia-o por email ao administrador.
+// "admin_report") e o worker gera o ficheiro e envia-o por email a quem o pediu.
 
-import { isLeadKind, leadKindLabels } from "./leads";
+import { isLeadKind, isLeadOutcome, leadKindLabels, leadOutcomeLabels } from "./leads";
 import { ROLE_LABELS, can, type Permission } from "./permissions";
 import type { UserRole } from "./roles";
 
-export type ReportType = "enrollments" | "courses" | "users" | "companyRequests";
+export type ReportType = "enrollments" | "courses" | "users" | "companyRequests" | "posts";
 
 export type ReportFilters = {
 	// yyyy-mm-dd, inclusivo. Vazio = sem limite.
@@ -21,6 +21,10 @@ export type ReportFilters = {
 	assignee?: string;
 };
 
+// Filtros que cada relatório aceita (os campos de ReportFilters que lhes correspondem:
+// period -> from/to, course -> courseId, os outros com o mesmo nome).
+export type ReportFilterKey = "period" | "course" | "status" | "role" | "kind" | "outcome" | "assignee";
+
 export type ReportDefinition = {
 	type: ReportType;
 	// Permissão de consulta exigida para pedir este relatório, além de reports.export.
@@ -30,8 +34,11 @@ export type ReportDefinition = {
 	icon: string;
 	// Que data o período filtra.
 	periodLabel: string;
-	filters: ("period" | "course" | "status" | "role" | "kind")[];
+	filters: ReportFilterKey[];
 	statusOptions?: { value: string; label: string }[];
+	// O que o ficheiro traz, para quem o pede: uma linha por quê, e os grupos de colunas.
+	rowLabel: string;
+	contents: string[];
 };
 
 export const enrollmentStatusLabels: Record<string, string> = {
@@ -46,6 +53,13 @@ export const companyRequestStatusLabels: Record<string, string> = {
 	closed: "Fechado",
 };
 
+// Estado das notícias (posts.status).
+export const postStatusLabels: Record<string, string> = {
+	published: "Publicada",
+	draft: "Rascunho",
+	archived: "Arquivada",
+};
+
 export const trainingModalityLabels: Record<string, string> = {
 	in_person: "Presencial",
 	online: "Online",
@@ -56,6 +70,19 @@ export const trainingModalityLabels: Record<string, string> = {
 // Os sete perfis de acesso (lib/permissions.ts).
 export const roleLabels: Record<string, string> = ROLE_LABELS;
 
+// Pedidos: estado "em aberto" = novo ou em tratamento (o mesmo valor da lista de pedidos).
+export const OPEN_REQUEST_STATUS = "open";
+
+// Pedidos: o filtro de resultado aceita os três resultados e "none" (sem resultado registado).
+export const NO_OUTCOME = "none";
+export const reportOutcomeOptions: { value: string; label: string }[] = [
+	...Object.entries(leadOutcomeLabels).map(([value, label]) => ({ value, label })),
+	{ value: NO_OUTCOME, label: "Sem resultado registado" },
+];
+
+// Pedidos: o filtro de responsável aceita o id de uma conta ou "none" (sem responsável).
+export const NO_ASSIGNEE = "none";
+
 // Exportar um relatório exige reports.export e, além disso, poder consultar os dados
 // que ele contém. Quem não vê utilizadores não os recebe em Excel.
 export const REPORT_EXPORT_PERMISSION: Permission = "reports.export";
@@ -65,6 +92,7 @@ export const reportPermissions: Record<ReportType, Permission> = {
 	courses: "courses.view",
 	users: "users.view",
 	companyRequests: "leads.view",
+	posts: "content.view",
 };
 
 export function isReportType(value: unknown): value is ReportType {
@@ -89,6 +117,14 @@ export const reportDefinitions: ReportDefinition[] = [
 		periodLabel: "Data de inscrição",
 		filters: ["period", "course", "status"],
 		statusOptions: toOptions(enrollmentStatusLabels),
+		rowLabel: "Uma linha por inscrição",
+		contents: [
+			"Formando e e-mail",
+			"Programa, categorias e modalidade",
+			"Datas da edição",
+			"Estado, progresso e data de conclusão",
+			"Valor, pagamento e referência",
+		],
 	},
 	{
 		type: "courses",
@@ -98,6 +134,14 @@ export const reportDefinitions: ReportDefinition[] = [
 		icon: "ph-chart-bar",
 		periodLabel: "Inscrições feitas entre",
 		filters: ["period"],
+		rowLabel: "Uma linha por programa, de todos os estados",
+		contents: [
+			"Estado, categorias e formadores",
+			"Modalidade e datas da edição",
+			"Preço e vagas",
+			"Inscritos no período e no total, ocupação e conclusões",
+			"Receita recebida no período",
+		],
 	},
 	{
 		type: "users",
@@ -107,6 +151,13 @@ export const reportDefinitions: ReportDefinition[] = [
 		icon: "ph-users",
 		periodLabel: "Data de registo",
 		filters: ["period", "role"],
+		rowLabel: "Uma linha por conta",
+		contents: [
+			"Nome, e-mail e nome de utilizador",
+			"Perfil, e-mail verificado e bloqueio",
+			"Data de registo e último acesso",
+			"Inscrições e programas concluídos",
+		],
 	},
 	{
 		type: "companyRequests",
@@ -115,8 +166,38 @@ export const reportDefinitions: ReportDefinition[] = [
 		description: "Propostas, conversas, brochuras, catálogo, avisos de edição e pedidos de inscrição recebidos pelo site.",
 		icon: "ph-buildings",
 		periodLabel: "Data do pedido",
-		filters: ["period", "kind", "status"],
-		statusOptions: toOptions(companyRequestStatusLabels),
+		filters: ["period", "kind", "status", "outcome", "assignee"],
+		statusOptions: [
+			{ value: OPEN_REQUEST_STATUS, label: "Em aberto (novo ou em tratamento)" },
+			...toOptions(companyRequestStatusLabels),
+		],
+		rowLabel: "Uma linha por pedido",
+		contents: [
+			"Data, tipo e classificação do pedido",
+			"Programa ou tema e página de origem",
+			"Empresa, contacto, cargo, e-mail e telefone",
+			"Sector, participantes, modalidade e necessidade",
+			"Estado, responsável, primeira resposta e fecho",
+			"Resultado, motivo e notas internas",
+		],
+	},
+	{
+		type: "posts",
+		permission: reportPermissions.posts,
+		label: "Notícias",
+		description: "Notícias do site com estado, categoria, autor, datas e o que lhes falta (capa, versão inglesa).",
+		icon: "ph-newspaper",
+		periodLabel: "Data de publicação (nos rascunhos, de criação)",
+		filters: ["period", "status"],
+		statusOptions: toOptions(postStatusLabels),
+		rowLabel: "Uma linha por notícia",
+		contents: [
+			"Título em português e em inglês",
+			"Categoria, estado e destaque",
+			"Autor",
+			"Datas de criação, publicação e última alteração",
+			"Imagem de capa e endereço no site",
+		],
 	},
 ];
 
@@ -129,6 +210,14 @@ export function reportDefinitionsFor(role: UserRole | string | null | undefined)
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f-]{36}$/i;
+// Ids do better-auth: texto sem espaços (letras, algarismos, "-" e "_").
+const USER_ID = /^[A-Za-z0-9_-]{1,80}$/;
+
+// O dia existe no calendário (2026-02-30 não passa).
+function isRealDay(value: string) {
+	const date = new Date(`${value}T00:00:00Z`);
+	return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
 
 // Valida os filtros (no pedido e outra vez no worker). Lança Error com mensagem para o utilizador.
 export function cleanReportFilters(type: ReportType, input: ReportFilters): ReportFilters {
@@ -140,7 +229,7 @@ export function cleanReportFilters(type: ReportType, input: ReportFilters): Repo
 		for (const key of ["from", "to"] as const) {
 			const value = input[key]?.trim();
 			if (!value) continue;
-			if (!DATE.test(value)) throw new Error("Indique datas válidas.");
+			if (!DATE.test(value) || !isRealDay(value)) throw new Error("Indique datas válidas.");
 			filters[key] = value;
 		}
 		if (filters.from && filters.to && filters.to < filters.from) {
@@ -165,12 +254,34 @@ export function cleanReportFilters(type: ReportType, input: ReportFilters): Repo
 		if (!isLeadKind(input.kind)) throw new Error("Tipo de pedido inválido.");
 		filters.kind = input.kind;
 	}
+	if (def.filters.includes("outcome") && input.outcome) {
+		if (input.outcome !== NO_OUTCOME && !isLeadOutcome(input.outcome)) throw new Error("Resultado inválido.");
+		filters.outcome = input.outcome;
+	}
+	if (def.filters.includes("assignee") && input.assignee) {
+		if (input.assignee !== NO_ASSIGNEE && !USER_ID.test(input.assignee)) throw new Error("Responsável inválido.");
+		filters.assignee = input.assignee;
+	}
 	return filters;
 }
 
 // Descrição do filtro de tipo de pedido, para o email, a folha e a lista de pedidos.
 export function describeKindFilter(kind: string | undefined) {
 	return kind && isLeadKind(kind) ? `Tipo de pedido: ${leadKindLabels[kind]}` : null;
+}
+
+// Descrição do filtro de resultado ("Resultado: Ganho", "Resultado: Sem resultado registado").
+export function describeOutcomeFilter(outcome: string | undefined) {
+	if (!outcome) return null;
+	const label = reportOutcomeOptions.find((option) => option.value === outcome)?.label;
+	return label ? `Resultado: ${label}` : null;
+}
+
+// Descrição do filtro de estado com os nomes de cada relatório.
+export function describeStatusFilter(type: ReportType, status: string | undefined) {
+	if (!status) return null;
+	const label = reportDefinitionMap.get(type)?.statusOptions?.find((option) => option.value === status)?.label;
+	return label ? `Estado: ${label}` : null;
 }
 
 export function formatReportDay(value: string) {

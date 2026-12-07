@@ -6,16 +6,35 @@ import { sql, type SQL } from "drizzle-orm";
 import ExcelJS from "exceljs";
 import { db } from "@/db";
 import type { LeadKind } from "@/db/schema/types";
-import { isLeadKind, LEAD_KINDS, leadCompany, leadHeadcountRange, leadKindClass, leadKindLabels } from "@/lib/leads";
+import {
+	isLeadKind,
+	isLeadOutcome,
+	LEAD_KINDS,
+	LEAD_OUTCOMES,
+	leadCompany,
+	leadHeadcountRange,
+	leadKindClass,
+	leadKindLabels,
+	leadOutcomeLabels,
+} from "@/lib/leads";
+import {
+	FIRST_RESPONSE_SLA_BUSINESS_HOURS,
+	FIRST_RESPONSE_SLA_LABEL,
+	businessHoursBetween,
+} from "@/lib/backoffice-period";
 import { formatLongDateTime } from "@/lib/i18n-content";
 import type { EmailJobPayloads } from "@/lib/mail/jobs";
 import type { MailAttachment } from "@/lib/mail/templates";
 import {
+	NO_ASSIGNEE,
+	NO_OUTCOME,
+	OPEN_REQUEST_STATUS,
 	cleanReportFilters,
 	companyRequestStatusLabels,
 	describeKindFilter,
 	describePeriod,
 	enrollmentStatusLabels,
+	postStatusLabels,
 	reportDefinitionMap,
 	roleLabels,
 	trainingModalityLabels,
@@ -38,7 +57,7 @@ const LOGO_SIZE = { width: 200, height: 56 };
 // Linhas do cabeçalho: 1–3 logótipo, 4 título, 5 emissão, 6 filtros, 7 filete, 8 cabeçalhos da tabela.
 const HEADER_ROW = 8;
 
-type Format = "text" | "int" | "money" | "percent" | "date" | "datetime";
+type Format = "text" | "int" | "decimal" | "money" | "percent" | "date" | "datetime";
 
 type Column = { header: string; key: string; width: number; format?: Format };
 
@@ -58,6 +77,7 @@ type Report = {
 const numFmt: Record<Format, string | undefined> = {
 	text: undefined,
 	int: "#,##0",
+	decimal: "#,##0.0",
 	money: '#,##0 "Kz"',
 	percent: "0.0%",
 	date: "dd/mm/yyyy",
@@ -70,6 +90,8 @@ const numFmt: Record<Format, string | undefined> = {
 // convertido depois em Date "UTC" para o Excel mostrar a hora local exacta.
 const localTs = (column: SQL) =>
 	sql`to_char((${column} at time zone 'UTC') at time zone ${TIME_ZONE}, 'YYYY-MM-DD"T"HH24:MI:SS')`;
+// Instante em UTC, em texto ISO com "Z" (para as contas de horas úteis).
+const utcIso = (column: SQL) => sql`to_char(${column}, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
 const localDay = (column: SQL) => sql`((${column} at time zone 'UTC') at time zone ${TIME_ZONE})::date`;
 
 function periodWhere(column: SQL, filters: ReportFilters) {
@@ -328,18 +350,39 @@ async function usersReport(filters: ReportFilters): Promise<Report> {
 async function companyRequestsReport(filters: ReportFilters): Promise<Report> {
 	const parts = periodWhere(sql`r.created_at`, filters);
 	if (filters.kind) parts.push(sql`r.kind = ${filters.kind}`);
-	if (filters.status) parts.push(sql`r.status = ${filters.status}`);
+	// "Em aberto" = novo ou em tratamento (o mesmo valor da lista de pedidos).
+	if (filters.status === OPEN_REQUEST_STATUS) parts.push(sql`r.status <> 'closed'`);
+	else if (filters.status) parts.push(sql`r.status = ${filters.status}`);
+	if (filters.outcome === NO_OUTCOME) parts.push(sql`r.outcome is null`);
+	else if (filters.outcome) parts.push(sql`r.outcome = ${filters.outcome}`);
+	if (filters.assignee === NO_ASSIGNEE) parts.push(sql`r.assigned_to is null`);
+	else if (filters.assignee) parts.push(sql`r.assigned_to = ${filters.assignee}`);
 
 	const data = await rows<Record<string, unknown>>(sql`
-		select r.*, ${localTs(sql`r.created_at`)} as created_local, h.name as handled_by_name
+		select r.*,
+			${localTs(sql`r.created_at`)} as created_local,
+			${localTs(sql`r.first_response_at`)} as first_response_local,
+			${localTs(sql`r.closed_at`)} as closed_local,
+			${utcIso(sql`r.created_at`)} as created_utc,
+			${utcIso(sql`r.first_response_at`)} as first_response_utc,
+			h.name as handled_by_name,
+			a.name as assigned_to_name
 		from company_requests r
 		left join "user" h on h.id = r.handled_by
+		left join "user" a on a.id = r.assigned_to
 		${where(parts)}
 		order by r.created_at desc`);
 
+	const now = new Date();
 	const mapped: Row[] = data.map((row) => {
 		const kind = String(row.kind);
+		const outcome = row.outcome ? String(row.outcome) : null;
 		const request = { participants: asNumber(row.participants), message: (row.message as string | null) ?? null };
+		const createdUtc = row.created_utc as string;
+		const respondedUtc = (row.first_response_utc as string | null) ?? null;
+		// Horas úteis (seg–sex, 08:00–17:00 de Luanda) até à primeira resposta, como no backoffice.
+		const businessHours = respondedUtc ? businessHoursBetween(createdUtc, respondedUtc) : null;
+		const deadlinePassed = businessHoursBetween(createdUtc, now) > FIRST_RESPONSE_SLA_BUSINESS_HOURS;
 		return {
 			createdAt: asDate(row.created_local),
 			kind: isLeadKind(kind) ? leadKindLabels[kind] : kind,
@@ -358,6 +401,20 @@ async function companyRequestsReport(filters: ReportFilters): Promise<Report> {
 			areas: String(row.training_areas),
 			message: (row.message as string) ?? "",
 			status: companyRequestStatusLabels[String(row.status)] ?? String(row.status),
+			assignee: (row.assigned_to_name as string) ?? "",
+			firstResponseAt: asDate(row.first_response_local),
+			businessHours: businessHours === null ? null : Math.round(businessHours * 10) / 10,
+			withinSla:
+				businessHours !== null
+					? businessHours <= FIRST_RESPONSE_SLA_BUSINESS_HOURS
+						? "Sim"
+						: "Não"
+					: deadlinePassed
+						? "Não (sem resposta)"
+						: "Ainda no prazo",
+			closedAt: asDate(row.closed_local),
+			outcome: outcome && isLeadOutcome(outcome) ? leadOutcomeLabels[outcome] : "",
+			outcomeReason: (row.outcome_reason as string) ?? "",
 			handledBy: (row.handled_by_name as string) ?? "",
 			notes: (row.internal_notes as string) ?? "",
 		};
@@ -365,6 +422,9 @@ async function companyRequestsReport(filters: ReportFilters): Promise<Report> {
 
 	const byStatus = (status: string) => data.filter((row) => row.status === status).length;
 	const byKind = (kind: LeadKind) => data.filter((row) => row.kind === kind).length;
+	const byOutcome = (outcome: string | null) => data.filter((row) => (row.outcome ?? null) === outcome).length;
+	const within = mapped.filter((row) => row.withinSla === "Sim").length;
+	const eligible = mapped.filter((row) => row.withinSla !== "Ainda no prazo").length;
 
 	return {
 		sheetName: "Pedidos do site",
@@ -385,7 +445,14 @@ async function companyRequestsReport(filters: ReportFilters): Promise<Report> {
 			{ header: "Necessidade ou tema", key: "areas", width: 40 },
 			{ header: "Mensagem", key: "message", width: 50 },
 			{ header: "Estado", key: "status", width: 14 },
-			{ header: "Tratado por", key: "handledBy", width: 22 },
+			{ header: "Responsável", key: "assignee", width: 22 },
+			{ header: "Primeira resposta", key: "firstResponseAt", width: 18, format: "datetime" },
+			{ header: "Horas úteis até à primeira resposta", key: "businessHours", width: 14, format: "decimal" },
+			{ header: `Respondido em ${FIRST_RESPONSE_SLA_LABEL}`, key: "withinSla", width: 16 },
+			{ header: "Fechado em", key: "closedAt", width: 18, format: "datetime" },
+			{ header: "Resultado", key: "outcome", width: 16 },
+			{ header: "Motivo do resultado", key: "outcomeReason", width: 36 },
+			{ header: "Última alteração por", key: "handledBy", width: 22 },
 			{ header: "Notas internas", key: "notes", width: 40 },
 		],
 		rows: mapped,
@@ -403,6 +470,19 @@ async function companyRequestsReport(filters: ReportFilters): Promise<Report> {
 			{ label: "Novos", value: byStatus("new"), format: "int" },
 			{ label: "Em tratamento", value: byStatus("in_progress"), format: "int" },
 			{ label: "Fechados", value: byStatus("closed"), format: "int" },
+			...LEAD_OUTCOMES.map((outcome) => ({
+				label: `Resultado: ${leadOutcomeLabels[outcome]}`,
+				value: byOutcome(outcome),
+				format: "int" as const,
+			})),
+			{ label: "Sem resultado registado", value: byOutcome(null), format: "int" },
+			{ label: "Sem responsável", value: data.filter((row) => !row.assigned_to).length, format: "int" },
+			{
+				// Como no backoffice: sobre os respondidos e os que já passaram o prazo sem resposta.
+				label: `Respondidos em ${FIRST_RESPONSE_SLA_LABEL} (dos que já se podem avaliar)`,
+				value: eligible ? within / eligible : "—",
+				format: eligible ? "percent" : "text",
+			},
 			{
 				// Os intervalos da proposta ("Mais de 30") não entram: só os números exactos.
 				label: "Participantes indicados (números exactos)",
@@ -413,11 +493,77 @@ async function companyRequestsReport(filters: ReportFilters): Promise<Report> {
 	};
 }
 
+async function postsReport(filters: ReportFilters): Promise<Report> {
+	// Publicadas e arquivadas contam pela data de publicação; rascunhos (sem ela) pela de criação.
+	const parts = periodWhere(sql`coalesce(p.published_at, p.created_at)`, filters);
+	if (filters.status) parts.push(sql`p.status = ${filters.status}`);
+
+	const data = await rows<Record<string, unknown>>(sql`
+		select p.slug, p.status, p.is_featured, p.cover_image_url,
+			p.title->>'pt' as title, p.title->>'en' as title_en,
+			p.category->>'pt' as category,
+			u.name as author,
+			${localTs(sql`p.created_at`)} as created_at,
+			${localTs(sql`p.published_at`)} as published_at,
+			${localTs(sql`p.updated_at`)} as updated_at
+		from posts p
+		left join "user" u on u.id = p.author_id
+		${where(parts)}
+		order by coalesce(p.published_at, p.created_at) desc, p.title->>'pt'`);
+
+	const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+	const mapped: Row[] = data.map((row) => ({
+		title: text(row.title),
+		titleEn: text(row.title_en),
+		category: text(row.category),
+		status: postStatusLabels[String(row.status)] ?? String(row.status),
+		featured: row.is_featured ? "Sim" : "Não",
+		author: text(row.author),
+		createdAt: asDate(row.created_at),
+		publishedAt: asDate(row.published_at),
+		updatedAt: asDate(row.updated_at),
+		cover: text(row.cover_image_url) ? "Sim" : "Não",
+		// Só as publicadas têm endereço visível no site.
+		address: row.status === "published" ? `/noticias/${String(row.slug)}` : "",
+	}));
+
+	const byStatus = (status: string) => data.filter((row) => row.status === status).length;
+	const published = data.filter((row) => row.status === "published");
+
+	return {
+		sheetName: "Notícias",
+		columns: [
+			{ header: "Título", key: "title", width: 44 },
+			{ header: "Título em inglês", key: "titleEn", width: 40 },
+			{ header: "Categoria", key: "category", width: 18 },
+			{ header: "Estado", key: "status", width: 12 },
+			{ header: "Destaque", key: "featured", width: 10 },
+			{ header: "Autor", key: "author", width: 24 },
+			{ header: "Criada em", key: "createdAt", width: 18, format: "datetime" },
+			{ header: "Publicada em", key: "publishedAt", width: 18, format: "datetime" },
+			{ header: "Última alteração", key: "updatedAt", width: 18, format: "datetime" },
+			{ header: "Imagem de capa", key: "cover", width: 10 },
+			{ header: "Endereço no site", key: "address", width: 36 },
+		],
+		rows: mapped,
+		summary: [
+			{ label: "Notícias", value: data.length, format: "int" },
+			{ label: "Publicadas", value: byStatus("published"), format: "int" },
+			{ label: "Rascunhos", value: byStatus("draft"), format: "int" },
+			{ label: "Arquivadas", value: byStatus("archived"), format: "int" },
+			{ label: "Em destaque", value: data.filter((row) => row.is_featured).length, format: "int" },
+			{ label: "Publicadas sem imagem de capa", value: published.filter((row) => !text(row.cover_image_url)).length, format: "int" },
+			{ label: "Publicadas sem título em inglês", value: published.filter((row) => !text(row.title_en)).length, format: "int" },
+		],
+	};
+}
+
 const builders: Record<ReportType, (filters: ReportFilters) => Promise<Report>> = {
 	enrollments: enrollmentsReport,
 	courses: coursesReport,
 	users: usersReport,
 	companyRequests: companyRequestsReport,
+	posts: postsReport,
 };
 
 // ---------- Livro Excel ----------
@@ -618,9 +764,14 @@ export async function renderReport(input: EmailJobPayloads["admin_report"], issu
 export async function reportAttachment(payload: EmailJobPayloads["admin_report"]): Promise<MailAttachment> {
 	const issuedAt = new Date();
 	const stamp = new Intl.DateTimeFormat("sv-SE", { timeZone: TIME_ZONE }).format(issuedAt);
-	const slug = { enrollments: "inscricoes", courses: "cursos", users: "utilizadores", companyRequests: "pedidos-site" }[
-		payload.report
-	];
+	const slugs: Record<ReportType, string> = {
+		enrollments: "inscricoes",
+		courses: "cursos",
+		users: "utilizadores",
+		companyRequests: "pedidos-site",
+		posts: "noticias",
+	};
+	const slug = slugs[payload.report];
 	return {
 		filename: `relatorio-${slug}-${stamp}.xlsx`,
 		content: await renderReport(payload, issuedAt),

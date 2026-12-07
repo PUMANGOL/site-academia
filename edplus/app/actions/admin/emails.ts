@@ -3,11 +3,12 @@
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
+import { emailTemplateLabel } from "@/db/queries/backoffice/emails";
 import { emailJobs } from "@/db/schema";
 import { assertPermission } from "@/lib/admin-auth";
 import { logAudit } from "@/lib/audit";
 import { dispatchEmails } from "@/lib/mail/queue";
-import { ActionError, actionFailure, isUuid, type ActionResult } from "./shared";
+import { ActionError, actionFailure, isUuid, quoted, type ActionResult } from "./shared";
 
 // Volta a pôr na fila um e-mail que falhou todas as tentativas: o estado passa a
 // "pendente", as tentativas voltam a zero e a mensagem é publicada de novo no RabbitMQ.
@@ -40,7 +41,8 @@ export async function retryEmailJob(id: string): Promise<ActionResult> {
 			action: "email.retry",
 			entityType: "email",
 			entityId: job.id,
-			summary: `Repetiu o envio do e-mail "${job.template}" para ${job.to}.`,
+			// O nome do modelo em português (a chave interna fica nos metadados).
+			summary: `Repetiu o envio do e-mail ${quoted(emailTemplateLabel(job.template))} para ${job.to}.`,
 			metadata: { template: job.template, to: job.to },
 		});
 

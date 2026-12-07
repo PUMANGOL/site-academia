@@ -1,2 +1,278 @@
 /* Backoffice — estilos próprios do módulo "relatorios".
    Só tokens --bo-* (definidos em ../backoffice.css) e classes com o prefixo .bo-relatorios-. */
+
+/* ---------- Separadores e período ---------- */
+
+/* Separadores por cima, o período por baixo: o período vale para todo o separador. */
+.admin-shell .bo-relatorios-controls {
+	display: flex;
+	flex-direction: column;
+	gap: var(--bo-space-3);
+	margin-bottom: var(--bo-space-6);
+}
+
+.admin-shell .bo-relatorios-controls > * {
+	min-width: 0;
+	max-width: 100%;
+}
+
+/* A linha dos separadores já separa do período: sem a margem por baixo do kit. */
+.admin-shell .bo-relatorios-controls .admin-tabs.bo-tabs {
+	margin-bottom: 0;
+}
+
+/* Indicadores e secções de um separador. As secções trazem a sua própria margem de topo. */
+.admin-shell .bo-relatorios-tab > .bo-kpi-grid + .bo-section {
+	margin-top: var(--bo-space-8);
+}
+
+/* "Os meus pedidos" fica sempre separado do conteúdo do separador. */
+.admin-shell .bo-relatorios > .bo-section:last-child {
+	margin-top: var(--bo-space-10);
+	border-top: 1px solid var(--bo-line);
+	padding-top: var(--bo-space-6);
+}
+
+/* ---------- Painéis com gráficos de séries ---------- */
+
+/* Os gráficos trazem uma tabela com os dados só para leitores de ecrã. Por ser tabela, cresce
+   até à largura do conteúdo e, posicionada em absoluto, alargava a área deslocável do ecrã
+   (via-se em telemóvel e a 1024px). O painel passa a ser a referência dela e corta o excesso;
+   continua a ser lida pelos leitores de ecrã. */
+.admin-shell .bo-relatorios-chart-panel {
+	position: relative;
+	overflow: clip;
+}
+
+/* ---------- Resultados e motivos ---------- */
+
+/* Donut à esquerda e motivos à direita quando o painel é largo; um por baixo do outro quando não. */
+.admin-shell .bo-relatorios-split {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--bo-space-6);
+}
+
+@media (min-width: 768px) {
+	.admin-shell .bo-relatorios-split {
+		grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+		align-items: start;
+	}
+}
+
+.admin-shell .bo-relatorios-reasons {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	gap: var(--bo-space-5);
+}
+
+.admin-shell .bo-relatorios-reason-group {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	gap: var(--bo-space-2);
+}
+
+.admin-shell .bo-relatorios-reason-group + .bo-relatorios-reason-group {
+	border-top: 1px solid var(--bo-line-soft);
+	padding-top: var(--bo-space-4);
+}
+
+.admin-shell .bo-relatorios-reason-title {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--bo-space-2);
+	margin: 0;
+	font-size: var(--bo-fs-14);
+	font-weight: 700;
+	color: var(--bo-heading);
+}
+
+.admin-shell .bo-relatorios-reason-title a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.admin-shell .bo-relatorios-reason-title a:hover {
+	color: var(--bo-link-hover);
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+
+.admin-shell .bo-relatorios-prev {
+	font-weight: 500;
+}
+
+/* ---------- Listas com barra de progresso (ocupação, conclusão) ---------- */
+
+.admin-shell .bo-relatorios-rows > li {
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--bo-space-2) var(--bo-space-4);
+}
+
+.admin-shell .bo-relatorios-rows .bo-list-main {
+	flex: 1 1 14rem;
+}
+
+.admin-shell .bo-relatorios-row-bar {
+	min-width: 0;
+	flex: 0 1 13rem;
+}
+
+.admin-shell .bo-relatorios-row-bar p {
+	margin: 0;
+}
+
+/* Num telemóvel a barra passa para a linha de baixo, a toda a largura. */
+@media (max-width: 575.98px) {
+	.admin-shell .bo-relatorios-row-bar {
+		flex-basis: 100%;
+	}
+}
+
+.admin-shell .bo-relatorios-inline-badge {
+	margin-right: var(--bo-space-2);
+	vertical-align: middle;
+}
+
+/* ---------- Exportações ---------- */
+
+.admin-shell .bo-relatorios-export-title {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--bo-space-2);
+}
+
+.admin-shell .bo-relatorios-export-title .ph {
+	font-size: 1.25em;
+	color: var(--bo-link);
+}
+
+/* O que o ficheiro traz e os filtros: lado a lado quando o painel tem largura para isso. */
+.admin-shell .bo-relatorios-export .bo-panel-body {
+	container-type: inline-size;
+}
+
+.admin-shell .bo-relatorios-export-body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--bo-space-5);
+}
+
+@container (min-width: 46rem) {
+	.admin-shell .bo-relatorios-export-body {
+		grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+		gap: var(--bo-space-8);
+	}
+}
+
+.admin-shell .bo-relatorios-export-contents,
+.admin-shell .bo-relatorios-export-form {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	gap: var(--bo-space-3);
+}
+
+.admin-shell .bo-relatorios-export-contents > p,
+.admin-shell .bo-relatorios-export-form > p {
+	margin: 0;
+}
+
+.admin-shell .bo-relatorios-checklist {
+	display: flex;
+	flex-direction: column;
+	gap: var(--bo-space-2);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: var(--bo-fs-13);
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-relatorios-checklist li {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--bo-space-2);
+}
+
+.admin-shell .bo-relatorios-checklist .ph {
+	flex-shrink: 0;
+	margin-top: 0.15em;
+	color: var(--bo-success-text);
+}
+
+.admin-shell .bo-relatorios-dates {
+	min-width: 0;
+	margin: 0;
+	border: 0;
+	padding: 0;
+}
+
+.admin-shell .bo-relatorios-dates legend {
+	float: none;
+	width: auto;
+	margin-bottom: var(--bo-space-2);
+	padding: 0;
+}
+
+.admin-shell .bo-relatorios-dates-row {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--bo-space-3);
+}
+
+.admin-shell .bo-relatorios-dates-row > div {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	gap: var(--bo-space-1);
+}
+
+.admin-shell .bo-relatorios-dates .admin-help {
+	margin: var(--bo-space-2) 0 0;
+}
+
+.admin-shell .bo-relatorios-export-fields {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--bo-space-3);
+}
+
+.admin-shell .bo-relatorios-export-fields:empty {
+	display: none;
+}
+
+@container (min-width: 30rem) {
+	.admin-shell .bo-relatorios-export-fields {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+.admin-shell .bo-relatorios-export-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--bo-space-2) var(--bo-space-4);
+	border-top: 1px solid var(--bo-line-soft);
+	padding-top: var(--bo-space-4);
+}
+
+/* ---------- Os meus pedidos ---------- */
+
+.admin-shell .bo-relatorios-again {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: var(--bo-space-1);
+	font-size: var(--bo-fs-12);
+}
+
+.admin-shell .bo-relatorios-again-error {
+	max-width: 16rem;
+	color: var(--bo-danger-text);
+	text-align: right;
+}

@@ -1,2 +1,891 @@
 /* Backoffice — estilos próprios do módulo "sistema".
-   Só tokens --bo-* (definidos em ../backoffice.css) e classes com o prefixo .bo-sistema-. */
+   Só tokens --bo-* (definidos em ../backoffice.css) e classes com o prefixo .bo-sistema-.
+   Utilizadores, perfis e permissões, e-mails, actividade e o meu perfil. */
+
+/* --------------------------------------------------------------------------
+   1. Peças comuns
+   -------------------------------------------------------------------------- */
+
+.admin-shell .bo-sistema-work {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	gap: var(--bo-space-3);
+}
+
+.admin-shell .bo-sistema-viewbar {
+	display: flex;
+	min-width: 0;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: var(--bo-space-2) var(--bo-space-4);
+}
+
+/* Os separadores ocupam a largura que precisam; deslocam-se dentro de si num ecrã estreito. */
+.admin-shell .bo-sistema-viewbar > .admin-tabs {
+	min-width: 0;
+	max-width: 100%;
+}
+
+.admin-shell .bo-sistema-total {
+	margin: 0;
+	padding-bottom: var(--bo-space-2);
+	font-size: var(--bo-fs-13);
+	font-variant-numeric: tabular-nums;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-sistema-total strong {
+	font-weight: 700;
+	color: var(--bo-text);
+}
+
+/* O texto só para leitores de ecrã (.sr-only, posição absoluta) dentro de tabelas largas e
+   da tabela de dados dos gráficos ficava posicionado em relação a .admin-content e alargava-a:
+   num ecrã estreito a área de conteúdo deslocava-se para o lado. Aqui fica contido. */
+.admin-shell .bo-sistema .bo-table-scroll {
+	position: relative;
+}
+
+.admin-shell .bo-sistema .bo-chart {
+	position: relative;
+	overflow-x: clip;
+	overflow-clip-margin: var(--bo-space-2);
+}
+
+/* Aviso das acções feitas nas linhas: a região existe sempre, mas só ocupa espaço com conteúdo. */
+.admin-shell .bo-sistema-feedback:empty {
+	display: none;
+}
+
+.admin-shell .bo-sistema-feedback {
+	margin-bottom: var(--bo-space-3);
+}
+
+.admin-shell .bo-sistema-notice {
+	align-items: center;
+}
+
+.admin-shell .bo-sistema-notice > .admin-btn {
+	margin: -0.25rem -0.25rem -0.25rem auto;
+	flex-shrink: 0;
+}
+
+/* Etiqueta pequena ao lado de um nome ("A sua conta", "Perfil actual"). */
+.admin-shell .bo-sistema-tag {
+	display: inline-flex;
+	align-items: center;
+	margin-left: var(--bo-space-2);
+	border: 1px solid var(--bo-info-line);
+	border-radius: var(--bo-r-pill);
+	background: var(--bo-info-bg);
+	padding: 0 0.5rem;
+	font-size: var(--bo-fs-12);
+	font-weight: 600;
+	line-height: 1.5;
+	white-space: nowrap;
+	vertical-align: 0.1em;
+	color: var(--bo-info-text);
+}
+
+/* Nome do perfil com ícone. */
+.admin-shell .bo-sistema-role {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	font-weight: 600;
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-sistema-role > i {
+	font-size: 1rem;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-sistema-role[data-role="admin"] > i {
+	color: var(--bo-primary);
+}
+
+.admin-shell .bo-sistema-role[data-role="student"] {
+	font-weight: 500;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-sistema-warn {
+	color: var(--bo-warning-text);
+}
+
+/* Motivo do bloqueio numa célula estreita: uma linha, o texto completo no title. */
+.admin-shell .bo-sistema-reason {
+	max-width: 15rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* Conta bloqueada: o nome perde peso, o estado (vermelho, com texto) diz porquê. */
+.admin-shell .admin-table tr.bo-sistema-row-muted .bo-cell-title {
+	color: var(--bo-text-soft);
+}
+
+/* Texto que não pode ser lido mal: palavras-passe, endereços. */
+.admin-shell .bo-sistema-secret {
+	font-family: ui-monospace, "Cascadia Code", "Segoe UI Mono", Menlo, Consolas, monospace;
+	font-size: var(--bo-fs-14);
+	letter-spacing: 0.04em;
+	color: var(--bo-text);
+}
+
+.admin-shell code.bo-sistema-secret {
+	border-radius: var(--bo-r-sm);
+	background: var(--bo-surface-2);
+	padding: 0.125rem 0.375rem;
+	user-select: all;
+}
+
+.admin-shell .bo-sistema-break {
+	overflow-wrap: anywhere;
+}
+
+/* Campo da palavra-passe temporária com os botões "Gerar outra" e "Copiar". */
+.admin-shell .bo-sistema-password {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--bo-space-2);
+}
+
+.admin-shell .bo-sistema-password > .admin-input {
+	flex: 1 1 14rem;
+	min-width: 0;
+}
+
+/* Escolha do perfil (rádios com descrição). */
+.admin-shell .bo-sistema-roles {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	gap: var(--bo-space-2);
+	margin: 0;
+	border: 0;
+	padding: 0;
+}
+
+.admin-shell .bo-sistema-role-option {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--bo-space-3);
+	margin: 0;
+	border: 1px solid var(--bo-line);
+	border-radius: var(--bo-r-md);
+	background: var(--bo-surface);
+	padding: var(--bo-space-3) var(--bo-space-4);
+	cursor: pointer;
+}
+
+.admin-shell .bo-sistema-role-option:hover {
+	background: var(--bo-surface-2);
+}
+
+.admin-shell .bo-sistema-role-option.is-checked {
+	border-color: var(--bo-primary);
+	box-shadow: inset 0 0 0 1px var(--bo-primary);
+}
+
+.admin-shell .bo-sistema-role-option > input {
+	flex-shrink: 0;
+	margin-top: 0.2rem;
+}
+
+.admin-shell .bo-sistema-role-text {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	gap: 0.125rem;
+}
+
+.admin-shell .bo-sistema-role-name {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.375rem;
+	font-size: var(--bo-fs-14);
+	font-weight: 600;
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-sistema-role-name > .bo-sistema-tag {
+	margin-left: 0;
+}
+
+.admin-shell .bo-sistema-role-desc {
+	font-size: var(--bo-fs-13);
+	line-height: 1.45;
+	color: var(--bo-text-soft);
+}
+
+/* --------------------------------------------------------------------------
+   2. Utilizadores
+   -------------------------------------------------------------------------- */
+
+/* E-mail por baixo do nome: uma linha, sem empurrar a tabela. */
+.admin-shell .bo-sistema-email {
+	max-width: 22rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   3. Perfis e permissões
+   -------------------------------------------------------------------------- */
+
+.admin-shell .bo-sistema-role-title {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--bo-space-2);
+}
+
+.admin-shell .bo-sistema-role-title > i {
+	display: inline-flex;
+	width: 2rem;
+	height: 2rem;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--bo-r-md);
+	background: var(--bo-surface-2);
+	font-size: 1.125rem;
+	color: var(--bo-primary);
+}
+
+.admin-shell .bo-sistema-role-card-text {
+	margin: 0 0 var(--bo-space-4);
+	font-size: var(--bo-fs-14);
+	line-height: 1.5;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-sistema-role-count {
+	margin: 0 0 var(--bo-space-3);
+	font-size: var(--bo-fs-14);
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-sistema-role-count strong {
+	font-size: var(--bo-fs-20);
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--bo-heading);
+}
+
+.admin-shell .bo-sistema-people {
+	display: flex;
+	min-width: 0;
+	align-items: center;
+	gap: var(--bo-space-3);
+}
+
+.admin-shell .bo-sistema-people-names {
+	min-width: 0;
+	font-size: var(--bo-fs-13);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-sistema-role-card .bo-panel-foot {
+	justify-content: flex-end;
+}
+
+/* Permissões do perfil, recolhidas por omissão (leitura cómoda num telemóvel). */
+.admin-shell .bo-sistema-role-perms {
+	margin-top: var(--bo-space-4);
+	border-top: 1px solid var(--bo-line-soft);
+	padding-top: var(--bo-space-2);
+}
+
+.admin-shell .bo-sistema-role-perms > summary {
+	display: inline-flex;
+	min-height: 2.5rem;
+	align-items: center;
+	gap: var(--bo-space-2);
+	border-radius: var(--bo-r-sm);
+	font-size: var(--bo-fs-14);
+	font-weight: 600;
+	color: var(--bo-link);
+	cursor: pointer;
+	list-style: none;
+}
+
+.admin-shell .bo-sistema-role-perms > summary::-webkit-details-marker {
+	display: none;
+}
+
+.admin-shell .bo-sistema-role-perms > summary:hover {
+	color: var(--bo-link-hover);
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+
+.admin-shell .bo-sistema-role-perms > summary > i {
+	transition: transform 0.15s ease;
+}
+
+.admin-shell .bo-sistema-role-perms[open] > summary > i {
+	transform: rotate(90deg);
+}
+
+.admin-shell .bo-sistema-role-perms[open] > summary {
+	margin-bottom: var(--bo-space-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.admin-shell .bo-sistema-role-perms > summary > i {
+		transition: none;
+	}
+}
+
+/* Aviso de deslocamento da matriz: só em ecrãs onde a tabela não cabe. */
+.admin-shell .bo-sistema-matrix-hint {
+	display: none;
+	align-items: flex-start;
+	gap: var(--bo-space-2);
+	margin: 0 0 var(--bo-space-3);
+	font-size: var(--bo-fs-13);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-sistema-matrix-hint > i {
+	flex-shrink: 0;
+	margin-top: 0.125rem;
+	font-size: 1rem;
+}
+
+@media (max-width: 991.98px) {
+	.admin-shell .bo-sistema-matrix-hint {
+		display: flex;
+	}
+}
+
+/* O perfil sem acesso ao backoffice: uma faixa por baixo dos cartões. */
+.admin-shell .bo-sistema-student {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--bo-space-3) var(--bo-space-4);
+	margin-top: var(--bo-space-4);
+	border: 1px dashed var(--bo-field-border);
+	border-radius: var(--bo-r-lg);
+	background: var(--bo-surface);
+	padding: var(--bo-space-4) var(--bo-space-5);
+}
+
+.admin-shell .bo-sistema-student-icon {
+	display: inline-flex;
+	width: 2.5rem;
+	height: 2.5rem;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--bo-r-md);
+	background: var(--bo-surface-2);
+	font-size: 1.25rem;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-sistema-student-text {
+	min-width: 0;
+	flex: 1 1 18rem;
+	font-size: var(--bo-fs-14);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-sistema-student-title {
+	margin: 0 0 0.125rem;
+	font-size: var(--bo-fs-16);
+	font-weight: 700;
+	color: var(--bo-heading);
+}
+
+/* Matriz: perfis em colunas (o nome parte em duas linhas), permissões em linhas. */
+.admin-shell .bo-sistema-matrix thead th {
+	min-width: 6.5rem;
+	white-space: normal;
+	vertical-align: bottom;
+}
+
+.admin-shell .bo-sistema-matrix thead th:first-child {
+	min-width: 15rem;
+	vertical-align: bottom;
+}
+
+.admin-shell .bo-sistema-matrix-role {
+	display: inline-flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.25rem;
+	line-height: 1.25;
+}
+
+.admin-shell .bo-sistema-matrix-role > i {
+	font-size: 1rem;
+}
+
+.admin-shell .bo-sistema-matrix tbody th,
+.admin-shell .bo-sistema-matrix tfoot th {
+	background: var(--bo-surface);
+	font-weight: 500;
+	text-align: left;
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-sistema-matrix tbody tr:hover th {
+	background: color-mix(in srgb, var(--bo-surface) 94%, var(--bo-ink));
+}
+
+[data-theme="dark"] .admin-shell .bo-sistema-matrix tbody tr:hover th {
+	background: var(--bo-surface-2);
+}
+
+/* Linha com o nome da área: não acompanha o deslocamento horizontal (ocupa a linha toda). */
+.admin-shell .bo-sistema-matrix tr.bo-sistema-matrix-group th,
+.admin-shell .bo-sistema-matrix tr.bo-sistema-matrix-group:hover th {
+	position: static;
+	max-width: none;
+	height: 2.25rem;
+	border-bottom-color: var(--bo-line);
+	background: var(--bo-surface-2);
+	box-shadow: none;
+	font-size: var(--bo-fs-12);
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-sistema-matrix tbody + tbody tr.bo-sistema-matrix-group th {
+	border-top: 1px solid var(--bo-line);
+}
+
+.admin-shell .bo-sistema-yes {
+	display: inline-flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.125rem;
+	color: var(--bo-success-text);
+}
+
+.admin-shell .bo-sistema-yes > i {
+	font-size: 1.25rem;
+}
+
+.admin-shell .bo-sistema-yes-text {
+	font-size: var(--bo-fs-12);
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.admin-shell .bo-sistema-no {
+	color: var(--bo-text-faint);
+}
+
+.admin-shell .bo-sistema-matrix tfoot th,
+.admin-shell .bo-sistema-matrix tfoot td {
+	border-top: 1px solid var(--bo-line);
+	border-bottom: 0;
+	background: var(--bo-surface-2);
+}
+
+.admin-shell .bo-sistema-matrix tfoot th {
+	font-weight: 600;
+}
+
+.admin-shell .bo-sistema-matrix-count {
+	display: inline-flex;
+	min-width: 2.5rem;
+	min-height: 2.5rem;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--bo-r-md);
+	font-size: var(--bo-fs-16);
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--bo-link);
+}
+
+.admin-shell .bo-sistema-matrix-count:hover {
+	background: var(--bo-hover);
+	color: var(--bo-link-hover);
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+
+.admin-shell .bo-sistema-own {
+	margin-top: var(--bo-space-4);
+}
+
+/* --------------------------------------------------------------------------
+   4. E-mails
+   -------------------------------------------------------------------------- */
+
+/* Listas de falhados e de pendentes: ícone do estado, texto, acção ou idade. */
+.admin-shell .bo-sistema-mail-list > li {
+	align-items: flex-start;
+}
+
+.admin-shell .bo-sistema-mail-list .bo-list-aside {
+	align-self: center;
+}
+
+.admin-shell .bo-sistema-mail-icon {
+	display: inline-flex;
+	width: 2rem;
+	height: 2rem;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--bo-r-md);
+	background: var(--bo-neutral-bg);
+	font-size: 1.125rem;
+	color: var(--bo-neutral-text);
+}
+
+.admin-shell .bo-sistema-mail-icon.is-failed {
+	background: var(--bo-danger-bg);
+	color: var(--bo-danger-text);
+}
+
+.admin-shell .bo-sistema-mail-icon.is-pending {
+	background: var(--bo-warning-bg);
+	color: var(--bo-warning-text);
+}
+
+.admin-shell .bo-sistema-mail-icon.is-processing {
+	background: var(--bo-info-bg);
+	color: var(--bo-info-text);
+}
+
+/* O erro devolvido pelo serviço de envio: até duas linhas, o texto completo no title. */
+.admin-shell .bo-sistema-mail-error {
+	display: -webkit-box;
+	margin: 0.125rem 0;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	border-left: 2px solid var(--bo-danger-line);
+	padding-left: var(--bo-space-2);
+	font-size: var(--bo-fs-13);
+	overflow-wrap: anywhere;
+	color: var(--bo-danger-text);
+}
+
+/* Ligação na segunda linha de uma célula (o pedido do site que gerou o e-mail). */
+.admin-shell a.bo-sistema-sub-link {
+	display: inline-flex;
+	max-width: 100%;
+	align-items: center;
+	gap: 0.25rem;
+	color: var(--bo-link);
+}
+
+.admin-shell a.bo-sistema-sub-link > span:not(.sr-only) {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.admin-shell a.bo-sistema-sub-link:hover {
+	color: var(--bo-link-hover);
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+
+/* Erro na coluna Estado do histórico: mais curto, para a tabela caber a 1440 px. */
+.admin-shell .bo-sistema-mail-reason {
+	max-width: 11rem;
+}
+
+.admin-shell .admin-table .bo-sistema-mail-to {
+	max-width: 14rem;
+}
+
+/* Tabela "Por modelo": o nome do modelo não parte a meio. */
+.admin-shell .admin-table th.bo-sistema-template {
+	min-width: 12rem;
+	font-weight: 400;
+	text-align: left;
+}
+
+.admin-shell .admin-table td.bo-sistema-failed {
+	font-weight: 700;
+	color: var(--bo-danger-text);
+}
+
+/* Num ecrã estreito, o botão "Tentar de novo" desce para baixo do texto. */
+@media (max-width: 575.98px) {
+	.admin-shell .bo-sistema-mail-list > li {
+		flex-wrap: wrap;
+	}
+
+	.admin-shell .bo-sistema-mail-list .bo-list-main {
+		flex-basis: calc(100% - 2rem - var(--bo-space-3));
+	}
+
+	.admin-shell .bo-sistema-mail-list .bo-list-aside {
+		margin-left: calc(2rem + var(--bo-space-3));
+	}
+}
+
+/* --------------------------------------------------------------------------
+   5. Actividade
+   -------------------------------------------------------------------------- */
+
+/* Acções feitas por tarefas automáticas: ícone no lugar das iniciais. */
+.admin-shell .bo-sistema-system-avatar {
+	display: inline-flex;
+	width: 1.75rem;
+	height: 1.75rem;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: var(--bo-neutral-bg);
+	font-size: 1rem;
+	color: var(--bo-neutral-text);
+}
+
+/* "O quê e quando": tipo de acção e hora numa linha pequena, o resumo completo por baixo. */
+.admin-shell .admin-table td.bo-sistema-audit-what {
+	min-width: 18rem;
+	max-width: 40rem;
+}
+
+.admin-shell .admin-table td.bo-sistema-audit-who {
+	min-width: 11rem;
+}
+
+.admin-shell .bo-sistema-audit-action {
+	display: block;
+	font-size: var(--bo-fs-12);
+	font-weight: 600;
+	letter-spacing: 0.01em;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-sistema-audit-action > time {
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
+}
+
+.admin-shell .bo-sistema-audit-summary {
+	display: block;
+	overflow-wrap: anywhere;
+	white-space: normal;
+	color: var(--bo-text);
+}
+
+/* Quem fez a acção, repetido na primeira coluna só quando a coluna "Quem" sai do ecrã. */
+.admin-shell .bo-sistema-audit-by {
+	display: none;
+	margin-top: 0.125rem;
+	font-size: var(--bo-fs-12);
+	color: var(--bo-text-soft);
+}
+
+@media (max-width: 899.98px) {
+	.admin-shell .bo-sistema-audit-by {
+		display: block;
+	}
+
+	/* A primeira coluna ocupa quase o ecrã e não fica presa: quem e registo vêem-se ao deslizar. */
+	.admin-shell .bo-sistema-audit-table .admin-table td:first-child,
+	.admin-shell .bo-sistema-audit-table .admin-table th:first-child {
+		position: static;
+		min-width: min(18rem, 76vw);
+		max-width: none;
+		box-shadow: none;
+	}
+}
+
+.admin-shell .bo-sistema-audit-entity {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.125rem;
+}
+
+.admin-shell .bo-sistema-audit-entity .bo-cluster {
+	flex-wrap: nowrap;
+	gap: var(--bo-space-1);
+	margin-left: calc(-1 * var(--bo-space-3));
+}
+
+/* --------------------------------------------------------------------------
+   6. O meu perfil
+   -------------------------------------------------------------------------- */
+
+.admin-shell .bo-sistema-me {
+	display: flex;
+	min-width: 0;
+	align-items: center;
+	gap: var(--bo-space-4);
+	border: 1px solid var(--bo-line);
+	border-radius: var(--bo-r-lg);
+	background: var(--bo-surface);
+	padding: var(--bo-space-5);
+	box-shadow: var(--bo-shadow-1);
+}
+
+.admin-shell .bo-sistema-me-text {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	gap: var(--bo-space-1);
+}
+
+.admin-shell .bo-sistema-me-name {
+	margin: 0;
+	font-size: var(--bo-fs-20);
+	font-weight: 700;
+	line-height: 1.25;
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-sistema-me-email {
+	margin: 0 0 var(--bo-space-1);
+	color: var(--bo-text-soft);
+}
+
+/* Caixas de escolha com área de toque de 40 px. */
+.admin-shell .bo-sistema-checks {
+	display: flex;
+	flex-direction: column;
+}
+
+.admin-shell .bo-sistema-check {
+	min-height: 2.5rem;
+	align-items: center;
+}
+
+.admin-shell .bo-sistema-check > input {
+	flex-shrink: 0;
+	margin: 0;
+}
+
+.admin-shell .bo-sistema-form-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--bo-space-2);
+}
+
+/* O que o perfil pode fazer: lista por área. */
+.admin-shell .bo-sistema-my-role-heading {
+	margin: 0 0 var(--bo-space-3);
+	font-size: var(--bo-fs-14);
+	font-weight: 700;
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-sistema-can {
+	display: flex;
+	flex-direction: column;
+	gap: var(--bo-space-4);
+}
+
+.admin-shell .bo-sistema-can-title {
+	margin: 0 0 var(--bo-space-2);
+	font-size: var(--bo-fs-12);
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-sistema-can-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--bo-space-2);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.admin-shell .bo-sistema-can-list > li {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--bo-space-2);
+	font-size: var(--bo-fs-14);
+	color: var(--bo-text);
+}
+
+.admin-shell .bo-sistema-can-list > li > i {
+	flex-shrink: 0;
+	margin-top: 0.125rem;
+	font-size: 1.125rem;
+	color: var(--bo-success-text);
+}
+
+.admin-shell .bo-sistema-cannot {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--bo-space-2);
+	margin: var(--bo-space-4) 0 0;
+	border-top: 1px solid var(--bo-line-soft);
+	padding-top: var(--bo-space-4);
+	font-size: var(--bo-fs-13);
+	color: var(--bo-text-soft);
+}
+
+.admin-shell .bo-sistema-cannot > i {
+	flex-shrink: 0;
+	margin-top: 0.125rem;
+	font-size: 1rem;
+}
+
+/* Entradas recentes: o dispositivo, com a sessão actual em destaque. */
+.admin-shell .bo-sistema-device {
+	display: inline-flex;
+	width: 2rem;
+	height: 2rem;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--bo-r-md);
+	background: var(--bo-neutral-bg);
+	font-size: 1.125rem;
+	color: var(--bo-neutral-text);
+}
+
+/* Numa coluna estreita a data e o endereço passam à linha seguinte em vez de se cortarem. */
+.admin-shell .bo-sistema-sessions .bo-list-title,
+.admin-shell .bo-sistema-sessions .bo-list-meta {
+	white-space: normal;
+}
+
+.admin-shell .bo-sistema-device.is-current {
+	background: var(--bo-success-bg);
+	color: var(--bo-success-text);
+}
+
+@media (max-width: 575.98px) {
+	.admin-shell .bo-sistema-me {
+		align-items: flex-start;
+		padding: var(--bo-space-4);
+	}
+
+	.admin-shell .bo-sistema-me > .bo-avatar-xl {
+		width: 3rem;
+		height: 3rem;
+		font-size: var(--bo-fs-16);
+	}
+
+	.admin-shell .bo-sistema-sessions > li {
+		flex-wrap: wrap;
+	}
+
+	.admin-shell .bo-sistema-sessions .bo-list-main {
+		flex-basis: calc(100% - 2rem - var(--bo-space-3));
+	}
+
+	.admin-shell .bo-sistema-sessions .bo-list-aside {
+		margin-left: calc(2rem + var(--bo-space-3));
+	}
+}

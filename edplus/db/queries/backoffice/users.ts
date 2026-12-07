@@ -135,6 +135,8 @@ export type UserFilters = {
 	state?: "active" | "banned" | null;
 	// Data de registo (created_at).
 	period?: Pick<Period, "from" | "to"> | null;
+	// E-mail verificado ("yes") ou por verificar ("no").
+	verified?: "yes" | "no" | null;
 };
 
 export type UserSortKey = "name" | "email" | "role" | "created" | "lastAccess" | "enrolments";
@@ -184,6 +186,8 @@ function userConditions(filters: UserFilters | undefined, now: Date): SQL[] {
 	if (filters.state === "banned") parts.push(bannedNow(now));
 	if (filters.state === "active") parts.push(sql`not ${bannedNow(now)}`);
 	if (filters.period) parts.push(inPeriod(sql`u.created_at`, filters.period));
+	if (filters.verified === "yes") parts.push(sql`u.email_verified`);
+	if (filters.verified === "no") parts.push(sql`not u.email_verified`);
 	const search = searchCondition(filters.search, [sql`u.name`, sql`u.email`, sql`u.username`]);
 	if (search) parts.push(search);
 	return parts;
@@ -335,4 +339,66 @@ export async function getLinkableUsers(
 		])}
 		order by ${sortTextSql(sql`u.name`)}, u.id
 		limit ${Math.max(1, Math.min(500, options.limit ?? 200))}`);
+}
+
+// ---------- Verificação do e-mail ----------
+
+export type UserVerificationCounts = {
+	verified: number;
+	// Contas que ainda não confirmaram o e-mail (todas, e só as da equipa).
+	unverified: number;
+	staffUnverified: number;
+};
+
+// Contas com o e-mail verificado e por verificar, para o indicador da página "Utilizadores".
+export async function getUserVerificationCounts(): Promise<UserVerificationCounts> {
+	const row = await firstRow<Record<string, number | null>>(sql`
+		select
+			count(*) filter (where u.email_verified)::int as verified,
+			count(*) filter (where not u.email_verified)::int as unverified,
+			count(*) filter (where not u.email_verified and u.role = any(${textList(BACKOFFICE_ROLES)}))::int as "staffUnverified"
+		from "user" u`);
+	return {
+		verified: toNumber(row?.verified),
+		unverified: toNumber(row?.unverified),
+		staffUnverified: toNumber(row?.staffUnverified),
+	};
+}
+
+// ---------- Sessões de uma conta ----------
+
+export type UserSessionRow = {
+	id: string;
+	// Início da sessão (entrada) e última renovação guardada pelo better-auth.
+	createdAt: string;
+	updatedAt: string;
+	expiresAt: string;
+	// Já passou a data de validade (a sessão ainda não foi limpa da base de dados).
+	expired: boolean;
+	ipAddress: string | null;
+	userAgent: string | null;
+};
+
+// Sessões guardadas de uma conta, da entrada mais recente para a mais antiga. Ao terminar
+// sessão o registo é apagado: a lista mostra as sessões abertas (e as expiradas por limpar).
+// `currentSessionId` põe a sessão deste browser em primeiro lugar, mesmo que seja antiga.
+export async function getUserSessions(
+	userId: string,
+	limit = 6,
+	now: Date = new Date(),
+	currentSessionId: string | null = null
+): Promise<UserSessionRow[]> {
+	if (!userId) return [];
+	return rows<UserSessionRow>(sql`
+		select s.id,
+			${isoTs(sql`s.created_at`)} as "createdAt",
+			${isoTs(sql`s.updated_at`)} as "updatedAt",
+			${isoTs(sql`s.expires_at`)} as "expiresAt",
+			(s.expires_at <= ${tsParam(now)}) as expired,
+			s.ip_address as "ipAddress",
+			s.user_agent as "userAgent"
+		from session s
+		where s.user_id = ${userId}
+		order by (s.id = ${currentSessionId ?? ""}) desc, s.created_at desc, s.id
+		limit ${Math.max(1, Math.min(50, limit))}`);
 }

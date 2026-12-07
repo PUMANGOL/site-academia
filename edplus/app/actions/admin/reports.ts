@@ -2,19 +2,20 @@
 
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { courses, emailJobs } from "@/db/schema";
+import { courses, emailJobs, user } from "@/db/schema";
 import { assertPermission } from "@/lib/admin-auth";
 import { logAudit } from "@/lib/audit";
 import { EMAIL_PRIORITY } from "@/lib/mail/jobs";
 import { enqueueEmail } from "@/lib/mail/queue";
 import {
+	NO_ASSIGNEE,
 	REPORT_EXPORT_PERMISSION,
 	canRequestReport,
 	cleanReportFilters,
-	companyRequestStatusLabels,
 	describeKindFilter,
+	describeOutcomeFilter,
 	describePeriod,
-	enrollmentStatusLabels,
+	describeStatusFilter,
 	isReportType,
 	reportDefinitionMap,
 	roleLabels,
@@ -47,12 +48,24 @@ async function describeFilters(type: ReportType, filters: ReportFilters) {
 		if (!course) throw new ActionError("Curso não encontrado.", "courseId");
 		summary.push(`Curso: ${course.title.pt}`);
 	}
-	if (filters.status) {
-		const labels = type === "companyRequests" ? companyRequestStatusLabels : enrollmentStatusLabels;
-		summary.push(`Estado: ${labels[filters.status]}`);
-	}
+	const statusLine = describeStatusFilter(type, filters.status);
+	if (statusLine) summary.push(statusLine);
 	const kindLine = describeKindFilter(filters.kind);
 	if (kindLine) summary.push(kindLine);
+	const outcomeLine = describeOutcomeFilter(filters.outcome);
+	if (outcomeLine) summary.push(outcomeLine);
+	if (filters.assignee === NO_ASSIGNEE) {
+		summary.push("Responsável: Sem responsável");
+	} else if (filters.assignee) {
+		// O nome entra no resumo (e-mail, folha, "os meus pedidos"); o id fica nos filtros.
+		const [person] = await db
+			.select({ name: user.name })
+			.from(user)
+			.where(eq(user.id, filters.assignee))
+			.limit(1);
+		if (!person) throw new ActionError("Responsável não encontrado.", "assignee");
+		summary.push(`Responsável: ${person.name}`);
+	}
 	if (filters.role) summary.push(`Perfil: ${roleLabels[filters.role]}`);
 	return summary;
 }
@@ -120,6 +133,8 @@ export type ReportRequestRow = {
 	id: string;
 	report: ReportType;
 	filterSummary: string[];
+	// Filtros tal como foram pedidos (para pedir o mesmo relatório outra vez).
+	filters: ReportFilters;
 	status: "pending" | "processing" | "sent" | "failed";
 	createdAt: string;
 	sentAt: string | null;
@@ -151,6 +166,7 @@ export async function listMyReportRequests(): Promise<ReportRequestRow[]> {
 				...(payload.filters?.from || payload.filters?.to ? [describePeriod(payload.filters)] : []),
 				...(payload.filterSummary ?? []),
 			],
+			filters: payload.filters ?? {},
 			status: row.status,
 			createdAt: row.createdAt.toISOString(),
 			sentAt: row.sentAt?.toISOString() ?? null,
