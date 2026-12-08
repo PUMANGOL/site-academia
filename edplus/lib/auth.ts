@@ -17,10 +17,27 @@ const adminPluginRoles = Object.fromEntries(
 	USER_ROLES.map((role) => [role, role === "admin" ? adminAc : userAc])
 );
 
+// Na Vercel, cada deployment tem o seu endereço (VERCEL_URL), o ramo tem um endereço fixo
+// (VERCEL_BRANCH_URL) e o projecto tem o de produção. O better-auth só confia no baseURL e
+// recusa a entrada vinda dos outros ("Invalid origin"). Juntam-se apenas os endereços deste
+// projecto que a própria Vercel publica, nunca um padrão como *.vercel.app.
+const vercelOrigins = [
+	process.env.VERCEL_URL,
+	process.env.VERCEL_BRANCH_URL,
+	process.env.VERCEL_PROJECT_PRODUCTION_URL,
+]
+	.filter((host): host is string => Boolean(host))
+	.map((host) => `https://${host}`);
+
 export const auth = betterAuth({
 	appName: "Academia Pumangol",
 	secret: process.env.BETTER_AUTH_SECRET,
-	baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3000",
+	// Sem BETTER_AUTH_URL (pré-visualizações), usa o endereço do próprio deployment: as ligações
+	// enviadas por e-mail (repor palavra-passe) deixam de apontar para localhost.
+	baseURL:
+		process.env.BETTER_AUTH_URL ||
+		(process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000"),
+	trustedOrigins: vercelOrigins,
 	database: drizzleAdapter(db, {
 		provider: "pg",
 		schema: {
