@@ -103,8 +103,8 @@ export function OwnProfileForm({
 				{notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
 			</div>
 			<div className="bo-sistema-form-actions">
-				<button type="submit" className="admin-btn admin-btn-primary" disabled={pending || unchanged}>
-					{pending ? "A guardar..." : "Guardar o nome"}
+				<button type="submit" className="admin-btn admin-btn-outline" disabled={pending || unchanged}>
+					{pending ? "A guardar…" : "Guardar o nome"}
 				</button>
 			</div>
 		</form>
@@ -267,7 +267,7 @@ export function OwnPasswordForm() {
 			</div>
 			<div className="bo-sistema-form-actions">
 				<button type="submit" className="admin-btn admin-btn-primary" disabled={pending}>
-					{pending ? "A alterar..." : "Alterar a palavra-passe"}
+					{pending ? "A alterar…" : "Alterar a palavra-passe"}
 				</button>
 			</div>
 		</form>

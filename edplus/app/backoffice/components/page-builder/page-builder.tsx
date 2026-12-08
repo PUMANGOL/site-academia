@@ -408,7 +408,7 @@ export default function PageBuilder({
 							onClick={publish}
 							disabled={pending || (!dirty && !unpublished && publishedAt !== null)}
 						>
-							{pending ? "A processar..." : "Publicar"}
+							{pending ? "A processar…" : "Publicar"}
 						</button>
 						<AdminDropdown
 							label="Mais acções da página"
@@ -537,7 +537,7 @@ export default function PageBuilder({
 				size="lg"
 			>
 				{versions === null ? (
-					<p className="mb-0">A carregar...</p>
+					<p className="mb-0">A carregar…</p>
 				) : versions.length === 0 ? (
 					<p className="mb-0">Ainda não há publicações desta página.</p>
 				) : (

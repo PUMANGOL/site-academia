@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createCourse, updateCourse, type CourseFormInput } from "@/app/actions/admin/courses";
+import { queueFlash } from "@/app/backoffice/components/inscricoes/flash";
 import MediaField from "@/app/backoffice/components/media-field";
 import { Alert, Field, Panel, usePermissions } from "@/app/backoffice/components/ui";
 import type { AudienceLevel, CourseModality, CourseStatus, OfferType, SkillLevel } from "@/db/schema/types";
@@ -20,6 +21,14 @@ import {
 } from "./meta";
 
 type Option = { id: string; label: string };
+
+// Confirmação mostrada na página do programa acabado de criar, conforme o estado escolhido.
+const CREATED_TEXT: Record<CourseStatus, string> = {
+	// O rascunho já tem a nota "só aparece no site depois de publicado" no Resumo: não se repete.
+	draft: "Programa criado como rascunho.",
+	published: "Programa criado e publicado: já aparece no catálogo do site.",
+	archived: "Programa criado e arquivado: não aparece no site.",
+};
 
 // Valores do formulário tal como estão nos campos (números ainda em texto).
 type Values = {
@@ -343,12 +352,15 @@ export default function ProgrammeForm({
 
 		if (mode === "create" && "id" in result) {
 			leaving.current = true;
-			router.push(`/backoffice/cursos/${result.id}`);
+			// A confirmação segue para a página do programa (o formulário desaparece com a navegação).
+			const target = `/backoffice/cursos/${result.id}`;
+			queueFlash(target, { tone: "success", message: CREATED_TEXT[values.status], focus: true });
+			router.push(target);
 			return;
 		}
 
 		setSaved(values);
-		setSavedAt(new Intl.DateTimeFormat("pt-PT", { hour: "2-digit", minute: "2-digit" }).format(new Date()));
+		setSavedAt(new Intl.DateTimeFormat("pt-PT", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Luanda" }).format(new Date()));
 		router.refresh();
 	}
 
@@ -424,7 +436,7 @@ export default function ProgrammeForm({
 								<input {...control("titleEn", true)} {...text("titleEn")} maxLength={200} autoComplete="off" />
 							</Field>
 							<Field
-								label="Endereço no site (slug)"
+								label="Endereço no site"
 								htmlFor={fieldId("slug")}
 								error={errors.slug}
 								hint={
@@ -835,7 +847,7 @@ export default function ProgrammeForm({
 						{dirty ? "Cancelar" : "Voltar"}
 					</Link>
 					<button type="submit" className="admin-btn admin-btn-primary" disabled={pending || (mode === "edit" && !dirty)}>
-						{pending ? "A guardar..." : mode === "create" ? "Criar programa" : "Guardar alterações"}
+						{pending ? "A guardar…" : mode === "create" ? "Criar programa" : "Guardar alterações"}
 					</button>
 				</div>
 			</div>

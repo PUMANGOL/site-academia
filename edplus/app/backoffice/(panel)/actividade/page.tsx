@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ACTIVITY_PATH, plural } from "@/app/backoffice/components/sistema/labels";
 import {
 	Alert,
@@ -95,6 +96,12 @@ export default async function ActivityPage({
 		getAuditActors(),
 		getAuditFacets(),
 	]);
+
+	// Página para lá da última (a lista encolheu depois de uma acção, ou uma ligação antiga):
+	// volta à última página que existe, em vez de uma tabela vazia.
+	if (list.rows.length === 0 && list.total > 0 && list.page > list.pageCount) {
+		redirect(buildHref(ACTIVITY_PATH, params, { pagina: list.pageCount > 1 ? list.pageCount : null }));
+	}
 
 	// Quem escolhido por ligação (por exemplo, a partir de Utilizadores) sem acções registadas:
 	// entra na lista do filtro para o campo mostrar o que está a ser filtrado.
@@ -259,7 +266,6 @@ export default async function ActivityPage({
 			<PageHeader
 				title="Actividade"
 				description="Registo das alterações feitas no backoffice: quem fez o quê, e quando (hora de Luanda)."
-				breadcrumbs={[{ label: "Sistema" }, { label: "Actividade" }]}
 			/>
 
 			<div className="bo-stack">

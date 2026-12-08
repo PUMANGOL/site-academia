@@ -33,7 +33,7 @@ export default function RichTextEditor({
 	const editor = useEditor({
 		extensions: [
 			...baseExtensions,
-			Placeholder.configure({ placeholder: placeholder ?? "Escreva aqui o conteúdo..." }),
+			Placeholder.configure({ placeholder: placeholder ?? "Escreva aqui o conteúdo…" }),
 		],
 		content: value ?? undefined,
 		immediatelyRender: false,
@@ -140,7 +140,7 @@ function Toolbar({ editor }: { editor: Editor }) {
 			))}
 			<button
 				type="button"
-				title={uploading ? "A enviar..." : "Imagem"}
+				title={uploading ? "A enviar…" : "Imagem"}
 				aria-label="Imagem"
 				disabled={uploading}
 				className="admin-rte-btn"

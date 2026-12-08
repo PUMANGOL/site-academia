@@ -24,6 +24,10 @@ export function isReportTab(value: string): value is ReportTab {
 const withPeriod = (path: string, period: Period, extra: Record<string, string | null> = {}) =>
 	buildHref(path, periodSearchParams(period), extra);
 
+const USERS_PATH = "/backoffice/utilizadores";
+// Atalhos de período que o filtro "Data de registo" da lista de utilizadores aceita.
+const SIGNUP_PERIOD_KEYS = ["7d", "30d", "90d", "12m", "ano"] as const;
+
 export const links = {
 	leads: (period: Period, extra?: Record<string, string | null>) => withPeriod("/backoffice/pedidos", period, extra),
 	lead: (id: string) => `/backoffice/pedidos/${id}`,
@@ -39,6 +43,18 @@ export const links = {
 	page: (slug: string) => `/backoffice/paginas/${slug}`,
 	media: "/backoffice/ficheiros",
 	users: "/backoffice/utilizadores",
+	// Contas criadas no período, as mais recentes primeiro, para a lista bater com o
+	// indicador. A lista de utilizadores filtra a data de registo pelos atalhos de período
+	// (?registo=7d … ano); "Desde o início" é a lista toda; um intervalo à medida não tem
+	// filtro na lista e o indicador fica sem ligação.
+	usersSignedUp: (period: Period): string | undefined =>
+		period.key === "tudo"
+			? buildHref(USERS_PATH, { ordenar: "created" })
+			: (SIGNUP_PERIOD_KEYS as readonly string[]).includes(period.key)
+				? buildHref(USERS_PATH, { registo: period.key, ordenar: "created" })
+				: undefined,
+	// Bloqueio em vigor: o filtro "Estado: Bloqueado" da lista de utilizadores.
+	usersBlocked: buildHref(USERS_PATH, { estado: "bloqueado" }),
 	roles: "/backoffice/perfis",
 	emails: "/backoffice/emails?estado=failed",
 } as const;

@@ -241,6 +241,11 @@
 	}
 }
 
+/* Botão e aviso do pedido: a região do aviso fica sempre no DOM (vazia não ocupa espaço). */
+.admin-shell .bo-relatorios-export-feedback:not(:empty) {
+	margin-top: var(--bo-space-3);
+}
+
 .admin-shell .bo-relatorios-export-actions {
 	display: flex;
 	flex-wrap: wrap;

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import EnrolmentActions from "@/app/backoffice/components/inscricoes/enrolment-actions";
 import EnrolmentsExportButton from "@/app/backoffice/components/inscricoes/export-button";
 import { FlashProvider, FlashRegion } from "@/app/backoffice/components/inscricoes/flash";
@@ -126,6 +127,12 @@ export default async function EnrolmentsPage({
 			{ page: parsePage(params) }
 		),
 	]);
+
+	// Página para lá da última (a lista encolheu depois de uma acção, ou uma ligação antiga):
+	// volta à última página que existe, em vez de uma tabela vazia.
+	if (list.rows.length === 0 && list.total > 0 && list.page > list.pageCount) {
+		redirect(buildHref(BASE, params, { pagina: list.pageCount > 1 ? list.pageCount : null }));
+	}
 
 	const hasListFilters = Boolean(search || course || status);
 	const everyPeriod = period.key === "tudo";
@@ -300,7 +307,6 @@ export default async function EnrolmentsPage({
 						? "Os formandos inscritos nos programas que lecciona, com o estado e o progresso de cada um."
 						: "Todas as inscrições nos programas da Academia, com o estado e o progresso de cada formando."
 				}
-				breadcrumbs={[{ label: "Formação" }, { label: "Inscrições" }]}
 				actions={
 					canExport ? (
 						<EnrolmentsExportButton
@@ -328,7 +334,7 @@ export default async function EnrolmentsPage({
 				title="Inscrições do período"
 				description={
 					period.previousLabel
-						? `${period.label}, comparado com ${period.previousLabel.toLowerCase()}.`
+						? `${period.label}, vs. ${period.previousLabel.toLowerCase()}.`
 						: `${period.label}, sem período de comparação.`
 				}
 				className="bo-inscricoes-first"

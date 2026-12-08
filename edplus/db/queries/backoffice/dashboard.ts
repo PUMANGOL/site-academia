@@ -2,7 +2,8 @@
 // pedida só quando o perfil a pode ver; dentro de cada uma as consultas correm
 // em paralelo. Só para o servidor.
 
-import type { Period } from "@/lib/backoffice-period";
+import { sql } from "drizzle-orm";
+import { addDays, luandaDay, type Period } from "@/lib/backoffice-period";
 import { getLatestAudit, type AuditRow } from "./audit";
 import {
 	getLatestPosts,
@@ -45,7 +46,7 @@ import {
 	type LeadProgrammeRow,
 	type LeadTrend,
 } from "./leads";
-import type { SeriesPoint } from "./shared";
+import { firstRow, type SeriesPoint } from "./shared";
 import { getSignUpsTrend, getUserKpis, type UserKpis } from "./users";
 
 // ---------- Comercial ----------
@@ -159,10 +160,38 @@ export async function getInstructorDashboard(
 // fazer as consultas que o perfil tem direito a ver: estas variantes recebem o que
 // o perfil pode ler e devolvem `null` no resto, sem tocar na base de dados.
 
+// Uma edição "em risco": começa dentro de duas semanas com menos de metade das vagas.
+export const EDITION_AT_RISK_DAYS = 14;
+export const EDITION_AT_RISK_OCCUPANCY = 50;
+
+// Edições publicadas em risco, contadas na base de dados e sem limite: a lista de
+// próximas edições do painel só traz as 6 primeiras (as que já decorrem vêm antes),
+// e uma edição em risco para lá delas ficaria fora do alerta. Mesmas regras de
+// courses.ts: edição futura (ainda não começou), ocupação = inscrições / vagas,
+// arredondada a uma casa como na lista.
+export async function countEditionsAtRisk(now: Date = new Date()): Promise<number> {
+	const today = luandaDay(now);
+	const row = await firstRow<{ total: number }>(sql`
+		select count(*)::int as total
+		from courses c
+		left join (
+			select e.course_id, count(*)::int as total from enrollments e group by e.course_id
+		) en on en.course_id = c.id
+		where c.status = 'published'
+			and c.start_date > ${today}::date
+			and coalesce(c.end_date, c.start_date) >= ${today}::date
+			and c.start_date <= ${addDays(today, EDITION_AT_RISK_DAYS)}::date
+			and c.seats > 0
+			and round((coalesce(en.total, 0)::float8 / c.seats * 100)::numeric, 1) < ${EDITION_AT_RISK_OCCUPANCY}`);
+	return row?.total ?? 0;
+}
+
 export type TrainingDashboardView = {
 	courses: CourseKpis;
 	// Próximas edições (a decorrer e futuras), com inscritos e ocupação.
 	upcomingEditions: CourseListRow[];
+	// Edições em risco (todas, não só as da lista acima): ver countEditionsAtRisk.
+	editionsAtRisk: number;
 	// Só com a permissão de ver inscrições.
 	enrolments: EnrolmentKpis | null;
 	enrolmentTrend: EnrolmentTrend | null;
@@ -173,13 +202,14 @@ export async function getTrainingDashboardView(
 	access: { enrolments: boolean },
 	now: Date = new Date()
 ): Promise<TrainingDashboardView> {
-	const [courses, upcomingEditions, enrolments, enrolmentTrend] = await Promise.all([
+	const [courses, upcomingEditions, editionsAtRisk, enrolments, enrolmentTrend] = await Promise.all([
 		getCourseKpis({ now }),
 		getUpcomingEditions({ limit: 6, now }),
+		countEditionsAtRisk(now),
 		access.enrolments ? getEnrolmentKpis(period, { now }) : null,
 		access.enrolments ? getEnrolmentTrend(period, { now }) : null,
 	]);
-	return { courses, upcomingEditions, enrolments, enrolmentTrend };
+	return { courses, upcomingEditions, editionsAtRisk, enrolments, enrolmentTrend };
 }
 
 export type SystemDashboardView = {

@@ -117,7 +117,7 @@ export default function MediaField({
 							disabled={uploading}
 						>
 							<i className="ph ph-upload-simple" aria-hidden />
-							{uploading ? "A enviar..." : "Enviar imagem"}
+							{uploading ? "A enviar…" : "Enviar imagem"}
 						</button>
 						<button
 							type="button"
@@ -169,7 +169,7 @@ export default function MediaField({
 					</p>
 				) : library === null ? (
 					<p className="mb-0" role="status">
-						A carregar...
+						A carregar…
 					</p>
 				) : library.length === 0 ? (
 					<p className="mb-0">Ainda não há imagens. Use &quot;Enviar imagem&quot;.</p>

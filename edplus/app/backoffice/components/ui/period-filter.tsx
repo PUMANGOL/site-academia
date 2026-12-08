@@ -48,7 +48,15 @@ export function PeriodFilter({
 			</nav>
 
 			{custom ? (
-				<form method="get" action={basePath} className="bo-period-custom" aria-label="Intervalo de datas">
+				// A chave recria as datas quando o período muda por um atalho (navegação no cliente):
+				// os campos não são controlados e ficavam com as datas do intervalo anterior.
+				<form
+					key={`${period.key}|${period.de}|${period.ate}`}
+					method="get"
+					action={basePath}
+					className="bo-period-custom"
+					aria-label="Intervalo de datas"
+				>
 					{kept.map(([name, value], index) => (
 						<input key={`${name}-${index}`} type="hidden" name={name} value={value} />
 					))}

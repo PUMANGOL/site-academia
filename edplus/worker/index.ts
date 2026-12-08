@@ -71,7 +71,9 @@ async function handleMessage(ch: ConfirmChannel, msg: ConsumeMessage) {
 		log(`enviado ${job.template} → ${job.to} (${job.id})`);
 	} catch (error) {
 		const reason = errorMessage(error);
-		const final = job.attempts >= job.maxAttempts;
+		// Um erro definitivo (por exemplo, quem pediu o relatório perdeu o acesso aos dados)
+		// falha já: as novas tentativas dariam o mesmo resultado.
+		const final = job.attempts >= job.maxAttempts || (error as { permanent?: boolean } | null)?.permanent === true;
 		await markFailed(job, reason, final);
 		if (final) {
 			await publishFailed(ch, job.id, reason);

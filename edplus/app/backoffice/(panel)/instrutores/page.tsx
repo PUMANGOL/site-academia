@@ -338,7 +338,6 @@ export default async function InstructorsPage({
 				<PageHeader
 					title="Formadores"
 					description="Quem lecciona os programas da Academia: perfil público, programas atribuídos e conta de acesso ao backoffice."
-					breadcrumbs={[{ label: "Formação" }, { label: "Formadores" }]}
 					actions={canManage ? <NewInstructorButton /> : null}
 				/>
 

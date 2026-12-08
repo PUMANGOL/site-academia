@@ -8,6 +8,7 @@ import { emailJobs } from "@/db/schema";
 import { assertPermission } from "@/lib/admin-auth";
 import { logAudit } from "@/lib/audit";
 import { dispatchEmails } from "@/lib/mail/queue";
+import { REPORT_ACCESS_REVOKED_MESSAGE, reportRequesterHasAccess } from "@/lib/mail/report-access";
 import { ActionError, actionFailure, isUuid, quoted, type ActionResult } from "./shared";
 
 // Volta a pôr na fila um e-mail que falhou todas as tentativas: o estado passa a
@@ -18,6 +19,16 @@ export async function retryEmailJob(id: string): Promise<ActionResult> {
 	try {
 		const session = await assertPermission("emails.manage");
 		if (!isUuid(id)) throw new ActionError("E-mail inválido.");
+
+		// Relatório em Excel: só volta à fila se quem o pediu ainda tiver acesso aos dados.
+		const [current] = await db
+			.select({ template: emailJobs.template, to: emailJobs.to, payload: emailJobs.payload })
+			.from(emailJobs)
+			.where(eq(emailJobs.id, id))
+			.limit(1);
+		if (current?.template === "admin_report" && !(await reportRequesterHasAccess(current.payload, current.to))) {
+			throw new ActionError(REPORT_ACCESS_REVOKED_MESSAGE);
+		}
 
 		// A condição no estado garante que dois cliques não repetem o envio duas vezes.
 		const [job] = await db

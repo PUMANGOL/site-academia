@@ -159,8 +159,8 @@ export const blockDefinitions: BlockDef[] = [
 	},
 	{
 		type: "courses",
-		label: "Cursos em destaque",
-		description: "Lista dos cursos publicados, com filtro por área.",
+		label: "Programas por área",
+		description: "Lista dos programas publicados, com filtro por área.",
 		icon: "ph-book-open",
 		needs: "courses",
 		fields: [
@@ -766,7 +766,7 @@ export const blockDefinitions: BlockDef[] = [
 	},
 	{
 		type: "catalog",
-		label: "Catálogo de cursos",
+		label: "Catálogo de programas",
 		description: "Todos os programas publicados, com pesquisa e filtros por oferta, nível e área.",
 		icon: "ph-magnifying-glass",
 		needs: "courses",
@@ -838,7 +838,7 @@ export const blockDefinitionMap = new Map(blockDefinitions.map((def) => [def.typ
 export const paletteGroups: { label: string; types: string[] }[] = [
 	{ label: "Topo da página", types: ["hero", "pageIntro", "pageBanner"] },
 	{ label: "Apresentação", types: ["introStats", "offers", "needs", "about", "imageText", "richText", "video", "features"] },
-	{ label: "Cursos e notícias", types: ["featuredPrograms", "courses", "catalog", "categories", "trainersHighlight", "latestNews", "newsList"] },
+	{ label: "Programas e notícias", types: ["featuredPrograms", "courses", "catalog", "categories", "trainersHighlight", "latestNews", "newsList"] },
 	{ label: "Confiança e conversão", types: ["forCompanies", "catalogMagnet", "ctaPanel", "futureCta", "counter", "testimonials", "logos", "faq", "cta", "companyForm"] },
 ];
 
@@ -954,7 +954,7 @@ export const editablePages: Record<EditablePageSlug, EditablePage> = {
 		],
 	},
 	courses: {
-		title: "Catálogo de cursos",
+		title: "Catálogo de programas",
 		path: "/catalogo",
 		pageKey: "courses",
 		suggested: ["catalogMagnet", "faq", "ctaPanel", "testimonials", "logos"],

@@ -117,7 +117,9 @@ export function OutcomeDialog({
 									if (stored && value !== lead.outcome && reason === stored) setReason("");
 									else if (stored && value === lead.outcome && !reason) setReason(stored);
 								}}
-								data-autofocus={index === 0 ? true : undefined}
+								// O foco abre na opção marcada (o resultado já registado), para o leitor de
+								// ecrã a anunciar e o Espaço não marcar outra sem querer; sem nenhuma, na primeira.
+								data-autofocus={(choice ? value === choice : index === 0) ? true : undefined}
 							/>
 							<span>
 								<strong>{value === "none" ? "Fechar sem resultado" : leadOutcomeLabels[value]}</strong>

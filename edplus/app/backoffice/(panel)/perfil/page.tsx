@@ -59,7 +59,6 @@ export default async function OwnProfilePage() {
 			<PageHeader
 				title="O meu perfil"
 				description="Os seus dados, a palavra-passe e o que o seu perfil de acesso permite fazer no backoffice."
-				breadcrumbs={[{ label: "Conta" }, { label: "O meu perfil" }]}
 			/>
 
 			<div className="bo-stack">

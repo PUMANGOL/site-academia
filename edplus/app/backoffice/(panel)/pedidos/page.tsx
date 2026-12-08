@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { LeadExportButton } from "@/app/backoffice/components/pedidos/export-button";
 import { LeadFeedback } from "@/app/backoffice/components/pedidos/feedback";
 import { LeadBoard } from "@/app/backoffice/components/pedidos/lead-board";
@@ -122,6 +123,13 @@ export default async function LeadsPage({
 		// O filtro "curso" vem da página de um programa: o título serve para o filtro activo.
 		values.curso ? getCourseOptions() : null,
 	]);
+
+	// Página para lá da última (uma acção em massa tirou linhas do filtro, ou uma ligação
+	// antiga): volta à última página que existe, em vez de uma tabela vazia ao lado de
+	// "21–40 de 40 pedidos".
+	if (list && list.rows.length === 0 && list.total > 0 && list.page > list.pageCount) {
+		redirect(buildHref(LEADS_PATH, query, { pagina: list.pageCount > 1 ? list.pageCount : null }));
+	}
 
 	// --- Rótulos dos filtros (para os selects e para os filtros activos) ---
 	const rows = list?.rows ?? board?.flatMap((column) => column.rows) ?? [];
@@ -317,7 +325,6 @@ export default async function LeadsPage({
 			<PageHeader
 				title="Pedidos"
 				description="Propostas, conversas com consultor, brochuras, catálogo, avisos de edição e pedidos de inscrição enviados pelo site."
-				breadcrumbs={[{ label: "Comercial" }, { label: "Pedidos" }]}
 				actions={
 					<>
 						{canManage ? (
@@ -373,8 +380,8 @@ export default async function LeadsPage({
 							kpis.backlog.new === 0
 								? "Nenhum pedido novo à espera."
 								: kpis.backlog.overdue > 0
-									? `${count(kpis.backlog.overdue, "já passou", "já passaram")} o prazo de ${response.slaLabel}. De qualquer data.`
-									: `Todos dentro do prazo de ${response.slaLabel}. De qualquer data.`
+									? `${count(kpis.backlog.overdue, "já passou", "já passaram")} o prazo de ${response.slaLabel} sem primeira resposta. De qualquer data.`
+									: `Nenhum passou o prazo de ${response.slaLabel} sem primeira resposta. De qualquer data.`
 						}
 					/>
 					<KpiCard
@@ -391,7 +398,7 @@ export default async function LeadsPage({
 						hint="Pedidos novos ou em tratamento que ninguém acompanha. De qualquer data."
 					/>
 					<KpiCard
-						label="Tempo até à primeira resposta"
+						label="Tempo médio até à primeira resposta"
 						{...businessDurationKpi(response.avgBusinessHours.value)}
 						icon="ph-timer"
 						tone="teal"

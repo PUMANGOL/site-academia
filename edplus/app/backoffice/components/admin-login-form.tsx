@@ -262,7 +262,7 @@ export default function AdminLoginForm({
 						) : null}
 
 						<button type="submit" className="admin-btn admin-btn-primary admin-btn-lg admin-btn-block" disabled={pending}>
-							{pending ? "A entrar..." : "Entrar"}
+							{pending ? "A entrar…" : "Entrar"}
 						</button>
 					</form>
 				</div>

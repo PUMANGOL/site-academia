@@ -169,7 +169,10 @@ export default function MediaLibrary({ items, canManage }: { items: readonly Med
 								aria-label={`Copiar endereço de ${item.originalName}`}
 							>
 								<i className="ph ph-copy" aria-hidden />
-								Copiar<span className="bo-conteudos-wide-only"> endereço</span>
+								{/* Um só bloco de texto: a palavra que se esconde em ecrãs estreitos não leva o espaço do botão. */}
+								<span>
+									Copiar<span className="bo-conteudos-wide-only"> endereço</span>
+								</span>
 							</button>
 							<AdminDropdown
 								label={`Mais acções para ${item.originalName}`}
@@ -282,7 +285,7 @@ export default function MediaLibrary({ items, canManage }: { items: readonly Med
 							Cancelar
 						</button>
 						<button type="button" className="admin-btn admin-btn-danger" onClick={confirmDelete} disabled={pending}>
-							{pending ? "A eliminar..." : "Eliminar mesmo assim"}
+							{pending ? "A eliminar…" : "Eliminar mesmo assim"}
 						</button>
 					</>
 				}

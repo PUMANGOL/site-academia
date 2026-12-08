@@ -55,7 +55,7 @@ export function SignOutModal({
 						Cancelar
 					</button>
 					<button type="button" className="admin-btn admin-btn-danger" onClick={onConfirm} disabled={pending}>
-						{pending ? "A terminar..." : "Terminar sessão"}
+						{pending ? "A terminar…" : "Terminar sessão"}
 					</button>
 				</>
 			}

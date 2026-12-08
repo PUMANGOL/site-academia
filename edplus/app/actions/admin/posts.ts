@@ -50,7 +50,7 @@ function parseInput(input: unknown) {
 
 	const slug = text(input.slug);
 	if (!SLUG_PATTERN.test(slug) || slug.length > 180) {
-		throw new ActionError("O slug só pode ter letras minúsculas, números e hífens.", "slug");
+		throw new ActionError("O endereço só pode ter letras minúsculas, números e hífens.", "slug");
 	}
 	const titlePt = text(input.titlePt);
 	if (!titlePt) throw new ActionError("Indique o título em português.", "titlePt");
@@ -85,7 +85,7 @@ function revalidatePosts() {
 	revalidatePath("/");
 }
 
-const DUPLICATE_SLUG = "Já existe uma notícia com este slug.";
+const DUPLICATE_SLUG = "Já existe uma notícia com este endereço.";
 
 export async function createPost(input: PostFormInput): Promise<ActionResult<{ id: string }>> {
 	try {

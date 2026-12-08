@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { requestReport } from "@/app/actions/admin/reports";
-import { Alert, Field, Panel } from "@/app/backoffice/components/ui";
+import { Field, Panel } from "@/app/backoffice/components/ui";
 import type { ReportDefinition, ReportFilters } from "@/lib/reports";
 
 export type ExportOption = { value: string; label: string };
@@ -17,7 +17,8 @@ export type ExportOptions = {
 	roles?: readonly ExportOption[];
 };
 
-type Feedback = { tone: "success" | "danger"; title?: string; text: string } | null;
+// `id` muda a cada resposta: o mesmo aviso repetido volta a entrar na região e é anunciado.
+type Feedback = { id: number; tone: "success" | "danger"; title?: string; text: string } | null;
 
 // Um relatório em Excel: o que traz, os filtros que aceita (com o período da página por
 // omissão) e o pedido. O ficheiro não se descarrega aqui: o pedido entra na fila e o
@@ -28,6 +29,7 @@ export function ExportForm({
 	defaults,
 	email,
 	className,
+	primary = true,
 }: {
 	definition: ReportDefinition;
 	options: ExportOptions;
@@ -36,6 +38,8 @@ export function ExportForm({
 	email: string;
 	// Coluna da grelha (bo-col-6…).
 	className?: string;
+	// Botão principal só quando é o único relatório do ecrã (um botão principal por ecrã).
+	primary?: boolean;
 }) {
 	const router = useRouter();
 	const [pending, startTransition] = useTransition();
@@ -65,17 +69,19 @@ export function ExportForm({
 		startTransition(async () => {
 			const result = await requestReport(type, chosen);
 			if (!result.ok) {
-				setFeedback({ tone: "danger", text: result.error });
+				setFeedback({ id: Date.now(), tone: "danger", text: result.error });
 				return;
 			}
 			setFeedback(
 				result.duplicate
 					? {
+							id: Date.now(),
 							tone: "success",
 							title: "Este ficheiro já tinha sido pedido",
 							text: `Pediu o mesmo relatório há instantes: chega a ${result.email} num só e-mail.`,
 						}
 					: {
+							id: Date.now(),
 							tone: "success",
 							title: "Pedido registado",
 							text: `O Excel segue para ${result.email} dentro de alguns minutos. O envio aparece em «Os meus pedidos de relatório», no fim da página.`,
@@ -194,18 +200,32 @@ export function ExportForm({
 						{accepts("role") ? select("role", "Perfil", options.roles, "Todos os perfis") : null}
 					</div>
 
-					<div className="bo-relatorios-export-actions">
-						<button type="submit" className="admin-btn admin-btn-primary" disabled={pending}>
-							<i className="ph ph-paper-plane-tilt" aria-hidden />
-							{pending ? "A pedir…" : "Enviar para o meu e-mail"}
-						</button>
-						<span className="bo-text-13 bo-muted">Segue para {email}.</span>
+					<div className="bo-relatorios-export-submit">
+						<div className="bo-relatorios-export-actions">
+							<button type="submit" className={`admin-btn ${primary ? "admin-btn-primary" : "admin-btn-outline"}`} disabled={pending}>
+								<i className="ph ph-paper-plane-tilt" aria-hidden />
+								{pending ? "A pedir…" : "Enviar para o meu e-mail"}
+							</button>
+							<span className="bo-text-13 bo-muted">Segue para {email}.</span>
+						</div>
+						{/* A região existe sempre: os leitores de ecrã só anunciam o que entra numa região
+						    já presente (um aviso montado já com o texto passava em silêncio). */}
+						<div className="bo-relatorios-export-feedback" aria-live="polite" aria-atomic="true">
+							{feedback ? (
+								<div
+									key={feedback.id}
+									className={`bo-alert bo-alert-${feedback.tone}`}
+									role={feedback.tone === "danger" ? "alert" : undefined}
+								>
+									<i className={`ph ${feedback.tone === "success" ? "ph-check-circle" : "ph-warning-circle"}`} aria-hidden />
+									<div className="bo-alert-body">
+										{feedback.title ? <strong className="bo-alert-title">{feedback.title}</strong> : null}
+										{feedback.text}
+									</div>
+								</div>
+							) : null}
+						</div>
 					</div>
-					{feedback ? (
-						<Alert tone={feedback.tone} title={feedback.title}>
-							{feedback.text}
-						</Alert>
-					) : null}
 				</form>
 			</div>
 		</Panel>

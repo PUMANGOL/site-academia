@@ -155,7 +155,7 @@ export function LeadActions({
 				<div className="bo-cluster">
 					<button
 						type="button"
-						className="admin-btn admin-btn-primary admin-btn-sm"
+						className="admin-btn admin-btn-outline admin-btn-sm"
 						onClick={() => assign(chosen === NOBODY ? null : chosen)}
 						disabled={pending || !assignChanged}
 					>
@@ -349,7 +349,7 @@ export function LeadNoteForm({ leadId }: { leadId: string }) {
 				/>
 			</Field>
 			<div className="bo-cluster">
-				<button type="submit" className="admin-btn admin-btn-primary admin-btn-sm" disabled={pending}>
+				<button type="submit" className="admin-btn admin-btn-outline admin-btn-sm" disabled={pending}>
 					<i className="ph ph-note-pencil" aria-hidden />
 					{pending ? "A guardar…" : "Guardar nota"}
 				</button>

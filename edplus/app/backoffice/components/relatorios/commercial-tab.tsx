@@ -162,8 +162,10 @@ export async function CommercialTab({
 				) : (
 					<>
 						{formatBusinessDuration(row.sla.medianBusinessHours)}
+						{/* Unidades diferentes lado a lado: a mediana conta só horas úteis, a média conta
+						    noites e fins-de-semana. Sem o dizer, a média parecia várias vezes mais lenta. */}
 						{row.avgFirstResponseHours !== null ? (
-							<span className="bo-cell-sub">média {formatDuration(row.avgFirstResponseHours)}</span>
+							<span className="bo-cell-sub">média em tempo corrido: {formatDuration(row.avgFirstResponseHours)}</span>
 						) : null}
 					</>
 				),
@@ -533,7 +535,7 @@ export async function CommercialTab({
 							stickyHeader={false}
 							compact
 							title="Carga e tempo de resposta por pessoa"
-							description={`«Em aberto agora» é o estado de hoje. As outras colunas contam os pedidos recebidos (ou fechados) no período, pelo responsável actual; «No prazo» é a parte respondida em ${slaLabel}.`}
+							description={`«Em aberto agora» é o estado de hoje. As outras colunas contam os pedidos recebidos (ou fechados) no período, pelo responsável actual. «1.ª resposta» mostra a mediana em horas úteis e, por baixo, a média em tempo corrido (conta noites e fins-de-semana); «No prazo» é a parte respondida em ${slaLabel}.`}
 							headingLevel={3}
 							emptyTitle="Sem pedidos atribuídos"
 							emptyDescription="Ninguém tem pedidos em aberto nem pedidos recebidos no período."

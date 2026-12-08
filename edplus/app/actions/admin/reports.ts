@@ -45,8 +45,8 @@ async function describeFilters(type: ReportType, filters: ReportFilters) {
 			.from(courses)
 			.where(eq(courses.id, filters.courseId))
 			.limit(1);
-		if (!course) throw new ActionError("Curso não encontrado.", "courseId");
-		summary.push(`Curso: ${course.title.pt}`);
+		if (!course) throw new ActionError("Programa não encontrado.", "courseId");
+		summary.push(`Programa: ${course.title.pt}`);
 	}
 	const statusLine = describeStatusFilter(type, filters.status);
 	if (statusLine) summary.push(statusLine);
@@ -106,6 +106,8 @@ export async function requestReport(
 				filters,
 				filterSummary,
 				requestedAt: requestedAt.toISOString(),
+				// O worker e a repetição do envio voltam a verificar o acesso desta conta.
+				requestedBy: session.user.id,
 			},
 			priority: EMAIL_PRIORITY.normal,
 			dedupeKey: `admin_report:${session.user.id}:${type}:${JSON.stringify(filters)}:${minute}`,

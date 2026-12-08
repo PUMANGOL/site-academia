@@ -37,6 +37,10 @@ export type EmailJobPayloads = {
 		// Descrição legível dos filtros (curso, estado...) para o email e para a folha.
 		filterSummary: string[];
 		requestedAt: string;
+		// Id da conta que pediu: o acesso é verificado de novo quando o ficheiro é gerado
+		// e quando o envio é repetido (lib/mail/report-access.ts). Ausente em jobs antigos,
+		// que por isso são recusados.
+		requestedBy?: string;
 	};
 };
 

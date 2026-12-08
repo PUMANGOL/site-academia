@@ -158,7 +158,7 @@ export function CreateUserButton() {
 								Cancelar
 							</button>
 							<button type="submit" form={formId} className="admin-btn admin-btn-primary" disabled={pending}>
-								{pending ? "A criar..." : "Criar conta"}
+								{pending ? "A criar…" : "Criar conta"}
 							</button>
 						</>
 					)

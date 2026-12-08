@@ -494,7 +494,7 @@ export function adminReportEmail(input: {
 
 const REPORT_LABELS: Record<string, string> = {
 	enrollments: "Inscrições",
-	courses: "Cursos e ocupação",
+	courses: "Programas e ocupação",
 	users: "Utilizadores",
 	companyRequests: "Pedidos do site",
 	posts: "Notícias",

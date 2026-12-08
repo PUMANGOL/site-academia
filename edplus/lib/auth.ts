@@ -9,8 +9,8 @@ import { EMAIL_PRIORITY } from "@/lib/mail/jobs";
 import { enqueueEmail } from "@/lib/mail/queue";
 import { DEFAULT_USER_ROLE, USER_ROLES } from "@/lib/roles";
 
-// Papéis do plugin de administração do better-auth (banir, desbloquear, endpoints
-// /api/auth/admin/*): só o perfil "admin" os pode usar. Os outros perfis ficam
+// Papéis do plugin de administração do better-auth (criar, banir e desbloquear contas a partir
+// das acções do servidor): só o perfil "admin" os pode usar. Os outros perfis ficam
 // declarados sem permissões, para o plugin recusar valores de perfil desconhecidos.
 // O que cada perfil faz no backoffice decide-se em lib/permissions.ts, não aqui.
 const adminPluginRoles = Object.fromEntries(
@@ -29,6 +29,26 @@ const vercelOrigins = [
 	.filter((host): host is string => Boolean(host))
 	.map((host) => `https://${host}`);
 
+const adminPlugin = admin({
+	defaultRole: DEFAULT_USER_ROLE,
+	adminRoles: ["admin"],
+	roles: adminPluginRoles,
+	bannedUserMessage:
+		"A sua conta foi suspensa. Contacte a Academia Pumangol para mais informações.",
+});
+
+// O backoffice usa o plugin de administração só no servidor (auth.api.createUser, banUser e
+// unbanUser em app/actions/admin/users.ts), onde as regras da Academia são verificadas e cada
+// alteração fica no registo de actividade. Os mesmos endpoints publicados em /api/auth/admin/*
+// deixavam um administrador saltar essas regras (mudar o próprio perfil, deixar o backoffice
+// sem administradores, dar o perfil Formador sem ficha de formador, apagar contas), sem
+// deixar rasto, e entrar como outra pessoa. Ficam todos desligados por HTTP (respondem 404):
+// as chamadas auth.api.* no servidor não passam pelo router e continuam a funcionar.
+// A lista sai do próprio plugin, para incluir também endpoints que versões futuras acrescentem.
+const adminHttpPaths = Object.values(adminPlugin.endpoints)
+	.map((endpoint): string => endpoint.path)
+	.filter((path) => path.startsWith("/admin/"));
+
 export const auth = betterAuth({
 	appName: "Academia Pumangol",
 	secret: process.env.BETTER_AUTH_SECRET,
@@ -38,6 +58,7 @@ export const auth = betterAuth({
 		process.env.BETTER_AUTH_URL ||
 		(process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000"),
 	trustedOrigins: vercelOrigins,
+	disabledPaths: adminHttpPaths,
 	database: drizzleAdapter(db, {
 		provider: "pg",
 		schema: {
@@ -73,13 +94,7 @@ export const auth = betterAuth({
 	},
 	plugins: [
 		username(),
-		admin({
-			defaultRole: DEFAULT_USER_ROLE,
-			adminRoles: ["admin"],
-			roles: adminPluginRoles,
-			bannedUserMessage:
-				"A sua conta foi suspensa. Contacte a Academia Pumangol para mais informações.",
-		}),
+		adminPlugin,
 		nextCookies(),
 	],
 });

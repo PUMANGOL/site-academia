@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FlashProvider, FlashRegion } from "@/app/backoffice/components/inscricoes/flash";
 import {
 	CategoryActions,
 	CategoryCreateButton,
@@ -74,7 +75,7 @@ export default async function CategoriesPage() {
 		},
 		{
 			key: "slug",
-			header: "Slug",
+			header: "Identificador",
 			cell: (row) => (
 				<>
 					<code className="bo-code">{row.slug}</code>
@@ -117,79 +118,86 @@ export default async function CategoriesPage() {
 		},
 	];
 
+	// O FlashProvider abrange o cabeçalho ("Nova categoria") e as linhas: as confirmações de
+	// criar, editar, activar e eliminar aparecem na faixa por cima da tabela.
 	return (
-		<div>
-			<PageHeader
-				title="Categorias"
-				description="As áreas em que os programas se arrumam no catálogo e nos filtros."
-				actions={<CategoryCreateButton nextSortOrder={nextSortOrder} />}
-			/>
-
-			<div className="bo-stack">
-				<KpiGrid columns={4} label="Indicadores das categorias">
-					<KpiCard
-						label="Categorias activas"
-						value={active}
-						icon="ph-tag"
-						hint={
-							inactive === 0
-								? "Todas podem ser escolhidas nos programas"
-								: `${formatNumber(inactive)} ${inactive === 1 ? "inactiva" : "inactivas"}`
-						}
-						highlight
-					/>
-					<KpiCard
-						label="Áreas do catálogo do site"
-						value={areas}
-						icon="ph-squares-four"
-						tone="green"
-						hint="Categorias que o site usa no filtro por área e nas capas dos programas"
-					/>
-					<KpiCard
-						label="Categorias sem programas"
-						value={empty}
-						icon="ph-tray"
-						tone="yellow"
-						hint={empty === 0 ? "Todas têm pelo menos um programa" : "Sem nenhum programa ligado"}
-					/>
-					<KpiCard
-						label="Programas sem categoria"
-						value={kpis.withoutCategory}
-						icon="ph-warning"
-						tone="orange"
-						hint={
-							kpis.withoutCategory === 0
-								? "Todos os programas publicados têm área"
-								: "Publicados que não aparecem em nenhuma área do catálogo"
-						}
-					/>
-				</KpiGrid>
-
-				<DataTable
-					caption="Categorias de programas"
-					columns={columns}
-					rows={categories}
-					rowKey={(row) => row.id}
-					stickyHeader={false}
-					footer={
-						<Pagination
-							page={1}
-							pageSize={Math.max(1, categories.length)}
-							total={categories.length}
-							basePath={BASE}
-							itemLabel={["categoria", "categorias"]}
-						/>
-					}
-					empty={
-						<EmptyState
-							plain
-							icon="ph-tag"
-							title="Ainda não há categorias"
-							description="Crie a primeira categoria para arrumar os programas por área."
-						/>
-					}
+		<FlashProvider>
+			<div>
+				<PageHeader
+					title="Categorias"
+					description="As áreas em que os programas se arrumam no catálogo e nos filtros."
+					actions={<CategoryCreateButton nextSortOrder={nextSortOrder} />}
 				/>
+
+				<div className="bo-stack">
+					<KpiGrid columns={4} label="Indicadores das categorias">
+						<KpiCard
+							label="Categorias activas"
+							value={active}
+							icon="ph-tag"
+							hint={
+								inactive === 0
+									? "Todas podem ser escolhidas nos programas"
+									: `${formatNumber(inactive)} ${inactive === 1 ? "inactiva" : "inactivas"}`
+							}
+							highlight
+						/>
+						<KpiCard
+							label="Áreas do catálogo do site"
+							value={areas}
+							icon="ph-squares-four"
+							tone="green"
+							hint="Categorias que o site usa no filtro por área e nas capas dos programas"
+						/>
+						<KpiCard
+							label="Categorias sem programas"
+							value={empty}
+							icon="ph-tray"
+							tone="yellow"
+							hint={empty === 0 ? "Todas têm pelo menos um programa" : "Sem nenhum programa ligado"}
+						/>
+						<KpiCard
+							label="Programas sem categoria"
+							value={kpis.withoutCategory}
+							icon="ph-warning"
+							tone="orange"
+							hint={
+								kpis.withoutCategory === 0
+									? "Todos os programas publicados têm área"
+									: "Publicados que não aparecem em nenhuma área do catálogo"
+							}
+						/>
+					</KpiGrid>
+
+					<div>
+						<FlashRegion />
+						<DataTable
+							caption="Categorias de programas"
+							columns={columns}
+							rows={categories}
+							rowKey={(row) => row.id}
+							stickyHeader={false}
+							footer={
+								<Pagination
+									page={1}
+									pageSize={Math.max(1, categories.length)}
+									total={categories.length}
+									basePath={BASE}
+									itemLabel={["categoria", "categorias"]}
+								/>
+							}
+							empty={
+								<EmptyState
+									plain
+									icon="ph-tag"
+									title="Ainda não há categorias"
+									description="Crie a primeira categoria para arrumar os programas por área."
+								/>
+							}
+						/>
+					</div>
+				</div>
 			</div>
-		</div>
+		</FlashProvider>
 	);
 }

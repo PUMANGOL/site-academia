@@ -146,8 +146,11 @@ export function resolvePeriod(
 
 	if (key === "12m") {
 		const from = luandaDayStart({ year: today.year, month: today.month - 11, day: 1 });
-		const previousFrom = luandaDayStart({ year: today.year, month: today.month - 23, day: 1 });
-		return build("12m", from, tomorrow, { from: previousFrom, to: from });
+		// Compara com os mesmos dias um ano antes (como em lib/backoffice-period): com os 12 meses
+		// completos anteriores, a comparação seria até um mês mais longa.
+		const previousFrom = luandaDayStart({ year: today.year - 1, month: today.month - 11, day: 1 });
+		const previousTo = luandaDayStart({ year: today.year - 1, month: today.month, day: today.day + 1 });
+		return build("12m", from, tomorrow, { from: previousFrom, to: previousTo });
 	}
 
 	if (key === "ano") {

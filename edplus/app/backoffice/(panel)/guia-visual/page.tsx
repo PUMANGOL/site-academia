@@ -383,7 +383,6 @@ export default async function BackofficeStyleGuidePage({
 			<PageHeader
 				title="Guia visual"
 				description="Todas as peças do backoffice com dados de exemplo. Serve de referência a quem constrói ecrãs: se uma peça existe aqui, usa-se esta."
-				breadcrumbs={[{ label: "Sistema" }, { label: "Guia visual" }]}
 				badge={<StatusBadge tone="info">Referência interna</StatusBadge>}
 				actions={
 					<>
@@ -608,7 +607,7 @@ export default async function BackofficeStyleGuidePage({
 							<Field label="Pesquisa com ícone" htmlFor="guia-pesquisa">
 								<div className="bo-input-icon">
 									<i className="ph ph-magnifying-glass" aria-hidden />
-									<input id="guia-pesquisa" className="admin-input" type="search" placeholder="Procurar formador..." />
+									<input id="guia-pesquisa" className="admin-input" type="search" placeholder="Procurar formador…" />
 								</div>
 							</Field>
 							<Field label="Resumo" htmlFor="guia-resumo" className="admin-form-grid-span-all">

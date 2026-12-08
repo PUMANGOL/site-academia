@@ -9,6 +9,8 @@ import { sql, type SQL } from "drizzle-orm";
 import type { LeadKind, LeadOutcome, RequestEventType } from "@/db/schema/types";
 import type { CompanyRequestStatus } from "@/db/schema/requests";
 import {
+	BUSINESS_DAY_END_HOUR,
+	BUSINESS_DAY_START_HOUR,
 	FIRST_RESPONSE_SLA_BUSINESS_HOURS,
 	FIRST_RESPONSE_SLA_LABEL,
 	businessHoursBetween,
@@ -37,6 +39,7 @@ import {
 	isoTs,
 	luandaBucket,
 	luandaHour,
+	luandaTs,
 	luandaWeekday,
 	median,
 	metric,
@@ -79,9 +82,24 @@ const ORIGIN_PAGES: [prefix: string, label: string][] = [
 	["/instructors", "Formadores"],
 ];
 
-// Nome da página de origem de um pedido, para mostrar no backoffice.
+export const UNKNOWN_ORIGIN_LABEL = "Origem desconhecida";
+
+// O formulário público envia o caminho da página (location.pathname), mas a server action
+// aceita qualquer texto. Só um caminho do próprio site conta como página de origem: começa
+// por "/", não por "//" nem "/\" (o browser lê-os como outro domínio) e não tem espaços nem
+// caracteres de controlo (o browser retira tabulações e mudanças de linha de um endereço,
+// e "/\t/outro.site" passaria a "//outro.site").
+const SITE_PATH = /^\/(?![/\\])[^\s\\\u0000-\u001f\u007f]*$/;
+
+export function isSiteOriginPath(origin: string | null | undefined): origin is string {
+	return typeof origin === "string" && SITE_PATH.test(origin);
+}
+
+// Nome da página de origem de um pedido, para mostrar no backoffice. Um valor que não é
+// um caminho do site (enviado à mão para a server action) nunca aparece como nome de página.
 export function leadOriginLabel(origin: string | null | undefined, courseTitle?: string | null): string {
 	if (!origin) return "Sem origem registada";
+	if (!isSiteOriginPath(origin)) return UNKNOWN_ORIGIN_LABEL;
 	if (origin === "/") return "Página inicial";
 	if (origin.startsWith("/courses/") && courseTitle) return `Ficha: ${courseTitle}`;
 	const page = ORIGIN_PAGES.find(([prefix]) => origin === prefix || origin.startsWith(`${prefix}/`));
@@ -171,7 +189,8 @@ export type LeadKpis = {
 		inProgress: number;
 		// Pedidos não fechados e sem responsável.
 		unassigned: number;
-		// Pedidos "novos" que já passaram o prazo de primeira resposta.
+		// Pedidos "novos" ainda sem primeira resposta e já fora do prazo dela. Uma atribuição
+		// conta como primeira resposta sem mudar o estado: esses não entram.
 		overdue: number;
 		oldestNewAt: string | null;
 	};
@@ -261,10 +280,11 @@ export async function getLeadKpis(period: Period, now: Date = new Date()): Promi
 				(${current}) as "current"
 			from company_requests r
 			where ${current} or ${previous}`),
+		// Novos ainda sem primeira resposta (a mesma regra de responseState na lista).
 		rows<{ createdAt: string }>(sql`
 			select ${isoTs(sql`r.created_at`)} as "createdAt"
 			from company_requests r
-			where r.status = 'new'`),
+			where r.status = 'new' and r.first_response_at is null`),
 	]);
 
 	const total = (key: string) => toNumber(totals?.[key]);
@@ -678,6 +698,9 @@ export type LeadListRow = {
 	status: CompanyRequestStatus;
 	statusLabel: string;
 	outcome: LeadOutcome | null;
+	// Motivo do resultado: as acções rápidas da lista e do quadro precisam dele para não
+	// o apagar quando se altera só o resultado.
+	outcomeReason: string | null;
 	programme: string | null;
 	courseId: string | null;
 	courseSlug: string | null;
@@ -711,7 +734,7 @@ type LeadRawRow = Omit<LeadListRow, "kindLabel" | "statusLabel" | "originLabel" 
 };
 
 const leadSelect = sql`
-	r.id, r.kind, r.status, r.outcome, r.programme,
+	r.id, r.kind, r.status, r.outcome, r.outcome_reason as "outcomeReason", r.programme,
 	r.course_id as "courseId", c.slug as "courseSlug", c.title->>'pt' as "courseTitle",
 	r.origin, oc.title->>'pt' as "originCourseTitle",
 	r.company_name as "companyName", r.contact_name as "contactName", r.job_title as "jobTitle",
@@ -742,6 +765,24 @@ function toLeadRow(row: LeadRawRow): LeadListRow {
 	};
 }
 
+// Horas úteis entre dois instantes, em SQL, com a regra de businessHoursBetween
+// (Segunda a Sexta, 08:00–17:00 de Luanda; feriados não contam): soma, dia a dia, a parte
+// do intervalo que cai dentro do horário. 0 quando `to` não é posterior a `from`.
+function businessHoursSql(from: SQL, to: SQL): SQL {
+	const a = luandaTs(from);
+	const b = luandaTs(to);
+	const open = sql.raw(String(BUSINESS_DAY_START_HOUR));
+	const close = sql.raw(String(BUSINESS_DAY_END_HOUR));
+	return sql`(
+		select coalesce(sum(greatest(0, extract(epoch from (
+			least(${b}, d + make_interval(hours => ${close}))
+			- greatest(${a}, d + make_interval(hours => ${open}))
+		)))), 0) / 3600.0
+		from generate_series(date_trunc('day', ${a}), date_trunc('day', ${b}), interval '1 day') as d
+		where extract(isodow from d) < 6
+	)`;
+}
+
 const leadSortColumns: Record<LeadSortKey, SQL> = {
 	created: sql`r.created_at`,
 	updated: sql`r.updated_at`,
@@ -751,7 +792,12 @@ const leadSortColumns: Record<LeadSortKey, SQL> = {
 	status: sql`r.status`,
 	assignee: sql`${sortTextSql(sql`a.name`)}`,
 	programme: sql`${sortTextSql(sql`coalesce(c.title->>'pt', r.programme)`)}`,
-	firstResponse: sql`r.first_response_at`,
+	// Pela duração que a coluna mostra (horas úteis até à primeira resposta), não pela data
+	// da resposta. Os pedidos ainda sem resposta ficam no fim (nulls last em orderBy).
+	firstResponse: sql`case when r.first_response_at is null then null else ${businessHoursSql(
+		sql`r.created_at`,
+		sql`r.first_response_at`
+	)} end`,
 };
 
 export async function listLeads(
@@ -876,14 +922,15 @@ export async function getLeadsForExport(
 	const data = await rows<Raw>(sql`
 		select ${leadSelect},
 			r.sector, r.modality, r.training_areas as "trainingAreas",
-			r.internal_notes as "internalNotes", r.outcome_reason as "outcomeReason"
+			r.internal_notes as "internalNotes"
 		from company_requests r
 		${leadJoins}
 		${whereAll(leadConditions(filters))}
 		${orderBy(sort, leadSortColumns, { by: "created", direction: "desc" }, sql`r.created_at desc, r.id`)}
 		limit ${Math.max(1, Math.min(20000, limit))}`);
 	return data.map((row) => {
-		const { sector, modality, trainingAreas, internalNotes, outcomeReason, ...raw } = row;
+		// O motivo do resultado já vem nas colunas comuns (leadSelect).
+		const { sector, modality, trainingAreas, internalNotes, ...raw } = row;
 		return {
 			...toLeadRow(raw),
 			sector,
@@ -891,7 +938,6 @@ export async function getLeadsForExport(
 			trainingAreas,
 			message: row.message,
 			internalNotes,
-			outcomeReason,
 		};
 	});
 }
@@ -1003,7 +1049,7 @@ export async function getLead(id: string): Promise<LeadDetail | null> {
 		select ${leadSelect},
 			r.sector, r.modality, r.training_areas as "trainingAreas",
 			r.privacy_consent as "privacyConsent", r.internal_notes as "internalNotes",
-			r.outcome_reason as "outcomeReason", r.handled_by as "handledById"
+			r.handled_by as "handledById"
 		from company_requests r
 		${leadJoins}
 		where r.id = ${id}::uuid`);
@@ -1034,7 +1080,7 @@ export async function getLead(id: string): Promise<LeadDetail | null> {
 			select u.id, u.name, u.role from "user" u where lower(u.email) = ${row.email.toLowerCase()} limit 1`),
 	]);
 
-	const { sector, modality, trainingAreas, privacyConsent, internalNotes, outcomeReason, handledById, ...raw } = row;
+	const { sector, modality, trainingAreas, privacyConsent, internalNotes, handledById, ...raw } = row;
 	return {
 		...toLeadRow(raw),
 		companyName: row.companyName,
@@ -1045,7 +1091,6 @@ export async function getLead(id: string): Promise<LeadDetail | null> {
 		messageParts: parseLeadMessage(row.message),
 		privacyConsent,
 		internalNotes,
-		outcomeReason,
 		handledBy: handledById ? { id: handledById, name: row.handledByName ?? "Conta removida" } : null,
 		events,
 		related: related.map((item) => ({

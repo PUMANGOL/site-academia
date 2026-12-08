@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { SistemaFeedback } from "@/app/backoffice/components/sistema/feedback";
 import { EMAILS_PATH, plural } from "@/app/backoffice/components/sistema/labels";
 import { RetryEmailButton } from "@/app/backoffice/components/sistema/retry-email";
@@ -122,6 +123,11 @@ export default async function EmailsPage({
 		{ by: sort.key, direction: sort.direction },
 		{ page, pageSize: PAGE_SIZE }
 	);
+	// Página para lá da última (a lista encolheu depois de uma acção, ou uma ligação antiga):
+	// volta à última página que existe, em vez de uma tabela vazia.
+	if (list.rows.length === 0 && list.total > 0 && list.page > list.pageCount) {
+		redirect(buildHref(EMAILS_PATH, params, { pagina: list.pageCount > 1 ? list.pageCount : null }));
+	}
 	const hasFilters = Boolean(status || template || q);
 	const query = { ...params, modelo: template ?? undefined, estado: status ?? undefined };
 
@@ -273,7 +279,6 @@ export default async function EmailsPage({
 			<PageHeader
 				title="E-mails"
 				description="Fila de envio dos e-mails do site e do backoffice: o que está à espera, o que falhou e o histórico dos últimos 90 dias."
-				breadcrumbs={[{ label: "Sistema" }, { label: "E-mails" }]}
 			/>
 
 			<div className="bo-stack">
@@ -298,6 +303,7 @@ export default async function EmailsPage({
 						value={kpis.pending}
 						icon="ph-hourglass-medium"
 						tone="yellow"
+						highlight
 						href={historyHref({ estado: "pending" })}
 						hint={
 							kpis.pending === 0
@@ -316,24 +322,25 @@ export default async function EmailsPage({
 					<KpiCard
 						label="Falhados"
 						value={kpis.failed}
-						icon="ph-warning-octagon"
-						tone="orange"
-						highlight
+						icon={kpis.failed > 0 ? "ph-warning-octagon" : "ph-check-circle"}
+						tone="green"
+						alert={kpis.failed > 0 ? "danger" : undefined}
 						href={historyHref({ estado: "failed" })}
-						hint={
+						hint={`${kpis.failed > 0 ? "Precisam de nova tentativa. " : "Nenhum envio por resolver. "}${
 							kpis.failureRate7d === null
 								? "Sem envios nos últimos 7 dias."
 								: `${plural(kpis.failed7d, "falha", "falhas")} nos últimos 7 dias (${formatPercent(kpis.failureRate7d)} dos envios).`
-						}
+						}`}
 					/>
 					<KpiCard
 						label="Espera mais longa"
 						value={oldestWait}
 						icon="ph-timer"
 						tone="teal"
+						alert={stale ? "warning" : undefined}
 						hint={
 							kpis.oldestPendingAt
-								? `E-mail gerado em ${formatDateTime(kpis.oldestPendingAt)}.`
+								? `${stale ? `Mais de ${STALE_MINUTES} minutos à espera. ` : ""}E-mail gerado em ${formatDateTime(kpis.oldestPendingAt)}.`
 								: "Nenhum e-mail à espera."
 						}
 					/>
@@ -373,16 +380,18 @@ export default async function EmailsPage({
 							) : undefined
 						}
 					>
-						{failed.length === 0 ? (
-							<EmptyState
-								plain
-								compact
-								icon="ph-check-circle"
-								title="Nenhum e-mail falhado"
-								description="Quando um envio esgotar as tentativas, aparece aqui com o erro."
-							/>
-						) : (
-							<SistemaFeedback>
+						{/* O aviso envolve a secção inteira, também o estado vazio: ao repetir o último
+						    falhado, a lista dá lugar ao estado vazio e a confirmação tem de ficar visível. */}
+						<SistemaFeedback>
+							{failed.length === 0 ? (
+								<EmptyState
+									plain
+									compact
+									icon="ph-check-circle"
+									title="Nenhum e-mail falhado"
+									description="Quando um envio esgotar as tentativas, aparece aqui com o erro."
+								/>
+							) : (
 								<ul className="bo-list bo-sistema-mail-list">
 									{failed.map((row) => (
 										<li key={row.id}>
@@ -411,8 +420,8 @@ export default async function EmailsPage({
 										</li>
 									))}
 								</ul>
-							</SistemaFeedback>
-						)}
+							)}
+						</SistemaFeedback>
 					</Panel>
 
 					<Panel

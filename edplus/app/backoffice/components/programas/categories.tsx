@@ -16,6 +16,7 @@ import {
 	AdminDropdownSeparator,
 } from "@/app/backoffice/components/admin-dropdown";
 import AdminModal from "@/app/backoffice/components/admin-modal";
+import { useFlash } from "@/app/backoffice/components/inscricoes/flash";
 import { Alert, Field } from "@/app/backoffice/components/ui";
 import { SLUG_PATTERN, slugify } from "@/lib/content";
 
@@ -81,6 +82,7 @@ function CategoryDialog({
 	onClose: () => void;
 }) {
 	const router = useRouter();
+	const flash = useFlash();
 	const [pending, startTransition] = useTransition();
 	const [values, setValues] = useState<FormValues>(() => initialValues(category, nextSortOrder));
 	const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
@@ -104,7 +106,7 @@ function CategoryDialog({
 		const found: Partial<Record<FieldName, string>> = {};
 		if (!values.namePt.trim()) found.namePt = "Indique o nome em português.";
 		const slug = values.slug.trim();
-		if (!slug) found.slug = "Indique o slug.";
+		if (!slug) found.slug = "Indique o identificador.";
 		else if (!SLUG_PATTERN.test(slug)) found.slug = "Use só letras minúsculas sem acentos, números e hífens.";
 		if (!/^\d{1,6}$/.test(values.sortOrder.trim())) found.sortOrder = "Indique a ordem com um número inteiro (0 ou mais).";
 		if (Object.keys(found).length) {
@@ -127,6 +129,7 @@ function CategoryDialog({
 			if (values.isActive !== category.isActive) input.isActive = values.isActive;
 			if (Object.keys(input).length === 0) {
 				onClose();
+				flash.show({ tone: "success", message: `Não havia alterações a guardar em «${category.namePt}».` });
 				return;
 			}
 		} else {
@@ -157,6 +160,12 @@ function CategoryDialog({
 				return;
 			}
 			onClose();
+			// O nome mostrado é o que ficou gravado (pode ter mudado nesta edição).
+			const name = values.namePt.trim();
+			flash.show({
+				tone: "success",
+				message: category ? `Alterações à categoria «${name}» guardadas.` : `Categoria «${name}» criada.`,
+			});
 			router.refresh();
 		});
 	}
@@ -184,7 +193,7 @@ function CategoryDialog({
 						Cancelar
 					</button>
 					<button type="submit" form={formId} className="admin-btn admin-btn-primary" disabled={pending}>
-						{pending ? "A guardar..." : category ? "Guardar alterações" : "Criar categoria"}
+						{pending ? "A guardar…" : category ? "Guardar alterações" : "Criar categoria"}
 					</button>
 				</>
 			}
@@ -221,12 +230,12 @@ function CategoryDialog({
 						/>
 					</Field>
 					<Field
-						label="Slug"
+						label="Identificador nos endereços"
 						htmlFor={`${formId}-slug`}
 						error={errors.slug}
 						hint={
 							slugLocked
-								? "É uma das áreas do catálogo do site, reconhecida por este slug: não pode ser alterado."
+								? "É uma das áreas do catálogo do site, reconhecida por este identificador: não pode ser alterado."
 								: "Identificador da categoria nos endereços: letras minúsculas, números e hífens."
 						}
 						required
@@ -343,12 +352,12 @@ type Confirm = "deactivate" | "delete" | null;
 // Acções de uma linha: editar, activar ou desactivar e eliminar (só quando é seguro).
 export function CategoryActions({ category }: { category: CategoryData }) {
 	const router = useRouter();
+	const flash = useFlash();
 	const [pending, startTransition] = useTransition();
 	const [editing, setEditing] = useState(false);
 	const [confirm, setConfirm] = useState<Confirm>(null);
 	const [modalError, setModalError] = useState("");
 	const [rowError, setRowError] = useState("");
-	const [done, setDone] = useState("");
 
 	function closeConfirm() {
 		if (pending) return;
@@ -359,7 +368,6 @@ export function CategoryActions({ category }: { category: CategoryData }) {
 	function setActive(active: boolean, fromModal: boolean) {
 		setRowError("");
 		setModalError("");
-		setDone("");
 		startTransition(async () => {
 			const result = await toggleCategoryActive(category.id, active);
 			if (!result.ok) {
@@ -368,7 +376,10 @@ export function CategoryActions({ category }: { category: CategoryData }) {
 				return;
 			}
 			setConfirm(null);
-			setDone(active ? `Categoria ${category.namePt} activada.` : `Categoria ${category.namePt} desactivada.`);
+			flash.show({
+				tone: "success",
+				message: active ? `Categoria «${category.namePt}» activada.` : `Categoria «${category.namePt}» desactivada.`,
+			});
 			router.refresh();
 		});
 	}
@@ -382,6 +393,8 @@ export function CategoryActions({ category }: { category: CategoryData }) {
 				return;
 			}
 			setConfirm(null);
+			// A linha (e o botão que abriu a confirmação) desaparece: o foco vai para o aviso.
+			flash.show({ tone: "success", message: `Categoria «${category.namePt}» eliminada.`, focus: true });
 			router.refresh();
 		});
 	}
@@ -446,9 +459,6 @@ export function CategoryActions({ category }: { category: CategoryData }) {
 					{rowError}
 				</p>
 			) : null}
-			<span className="sr-only" role="status" aria-live="polite">
-				{done}
-			</span>
 
 			{editing ? <CategoryDialog category={category} onClose={() => setEditing(false)} /> : null}
 
@@ -469,7 +479,7 @@ export function CategoryActions({ category }: { category: CategoryData }) {
 							onClick={() => setActive(false, true)}
 							disabled={pending}
 						>
-							{pending ? "A desactivar..." : "Desactivar"}
+							{pending ? "A desactivar…" : "Desactivar"}
 						</button>
 					</>
 				}
@@ -508,7 +518,7 @@ export function CategoryActions({ category }: { category: CategoryData }) {
 								Cancelar
 							</button>
 							<button type="button" className="admin-btn admin-btn-danger" onClick={remove} disabled={pending}>
-								{pending ? "A eliminar..." : "Eliminar"}
+								{pending ? "A eliminar…" : "Eliminar"}
 							</button>
 						</>
 					)

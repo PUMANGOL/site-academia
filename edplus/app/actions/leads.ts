@@ -5,6 +5,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { db } from "@/db";
+import { isSiteOriginPath } from "@/db/queries/backoffice/leads";
 import { companyRequests, courses, emailJobs } from "@/db/schema";
 import { reportDbError } from "@/lib/content";
 import { LEAD_KINDS, LEAD_NO_COMPANY, leadHeadcountLine, leadHeadcounts, leadKindLabels } from "@/lib/leads";
@@ -269,7 +270,8 @@ export async function submitLead(input: LeadInput): Promise<LeadResult> {
 					kind,
 					programme: data.programme || null,
 					courseId: course?.id ?? null,
-					origin: data.origin || null,
+					// Só um caminho do site: outro valor (enviado à mão para a action) não é gravado.
+					origin: isSiteOriginPath(data.origin) ? data.origin : null,
 					// O perfil da conversa ("Uma empresa"...) fica só na mensagem.
 					companyName: data.companyName || LEAD_NO_COMPANY,
 					// contact_name tem 180 caracteres; o email pode ter até 320.

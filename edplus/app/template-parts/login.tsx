@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useI18n } from "@/app/i18n/I18nProvider";
 import { authClient } from "@/lib/auth-client";
+import { safeLocalPath } from "@/lib/safe-redirect";
 import {
 	createLoginSchema,
 	fieldErrors,
@@ -15,7 +16,8 @@ export default function Login() {
 	const { t } = useI18n();
 	const router = useRouter();
 	const searchParams = useSearchParams();
-	const redirectTo = searchParams.get("redirect") || "/";
+	// Só caminhos deste site: um ?redirect= para outro endereço levaria quem entra para fora.
+	const redirectTo = safeLocalPath(searchParams.get("redirect"), "/");
 	const schema = useMemo(() => createLoginSchema(t), [t]);
 	const [errors, setErrors] = useState<Record<string, string[] | undefined>>(
 		{}

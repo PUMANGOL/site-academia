@@ -150,7 +150,7 @@ export default function MediaUploader({
 	const done = uploads.filter((item) => item.state === "done").length;
 	const failed = uploads.filter((item) => item.state === "error").length;
 	const summary = busy
-		? `A carregar ${uploads.length - done - failed} de ${uploads.length}...`
+		? `A carregar ${uploads.length - done - failed} de ${uploads.length}…`
 		: uploads.length
 			? [
 					done ? `${done} ${done === 1 ? "ficheiro carregado" : "ficheiros carregados"}` : "",
@@ -182,7 +182,7 @@ export default function MediaUploader({
 						{typesLabel}, até {formatBytes(maxBytes)} cada. Pode carregar várias de uma vez.
 					</p>
 				</div>
-				<button type="button" className="admin-btn admin-btn-secondary" onClick={() => inputRef.current?.click()}>
+				<button type="button" className="admin-btn admin-btn-primary" onClick={() => inputRef.current?.click()}>
 					<i className="ph ph-upload-simple" aria-hidden />
 					Escolher ficheiros
 				</button>

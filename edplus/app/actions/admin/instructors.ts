@@ -40,7 +40,7 @@ export type InstructorFormInput = {
 // vazio ("") limpa o campo: o formulário só deve enviar os campos que mostra preenchidos.
 export type InstructorUpdateInput = Partial<InstructorFormInput>;
 
-const DUPLICATE_SLUG = "Já existe um formador com este slug.";
+const DUPLICATE_SLUG = "Já existe um formador com este endereço.";
 
 type CleanInstructor = {
 	slug?: string;
@@ -68,7 +68,7 @@ function cleanInput(input: unknown): CleanInstructor {
 	};
 
 	if (clean.slug !== undefined && !SLUG_PATTERN.test(clean.slug)) {
-		throw new ActionError("O slug só pode ter letras minúsculas, números e hífens.", "slug");
+		throw new ActionError("O endereço só pode ter letras minúsculas, números e hífens.", "slug");
 	}
 	if (clean.name !== undefined && !clean.name) {
 		throw new ActionError("Indique o nome do formador.", "name");
@@ -81,7 +81,7 @@ function cleanInput(input: unknown): CleanInstructor {
 
 // Campos obrigatórios para criar um perfil de formador.
 function requireCreateFields(clean: CleanInstructor) {
-	if (clean.slug === undefined) throw new ActionError("Indique o slug.", "slug");
+	if (clean.slug === undefined) throw new ActionError("Indique o endereço.", "slug");
 	if (clean.name === undefined) throw new ActionError("Indique o nome do formador.", "name");
 	return {
 		slug: clean.slug,

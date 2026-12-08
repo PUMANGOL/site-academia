@@ -40,7 +40,6 @@ export default async function RolesPage() {
 			<PageHeader
 				title="Perfis e permissões"
 				description="O que cada perfil de acesso pode ver e fazer no backoffice, e quantas contas o têm."
-				breadcrumbs={[{ label: "Sistema" }, { label: "Perfis e permissões" }]}
 				actions={
 					<Link href={USERS_PATH} className="admin-btn admin-btn-outline">
 						<i className="ph ph-users" aria-hidden />

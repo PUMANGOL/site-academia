@@ -152,6 +152,7 @@ export function LeadTable({
 								kindLabel: row.kindLabel,
 								status: row.status,
 								outcome: row.outcome,
+								outcomeReason: row.outcomeReason,
 								assigneeId: row.assignee?.id ?? null,
 							}}
 						/>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { FlashProvider, FlashRegion } from "@/app/backoffice/components/inscricoes/flash";
 import { CourseStatusBadge } from "@/app/backoffice/components/programas/cells";
 import EnroleesTab from "@/app/backoffice/components/programas/enrolees-tab";
 import { OFFER_TYPE_LABEL } from "@/app/backoffice/components/programas/meta";
@@ -63,84 +64,89 @@ export default async function ProgrammePage({
 	const activity =
 		tab === "resumo" && (canManage || can(role, "audit.view")) ? await getEntityAudit("course", course.id, 5) : null;
 
+	// O FlashProvider recebe o aviso deixado pelo formulário ao criar o programa (ver queueFlash).
 	return (
-		<div>
-			<PageHeader
-				title={course.title}
-				description={[OFFER_TYPE_LABEL[course.offerType], area?.name].filter(Boolean).join(" · ")}
-				breadcrumbs={[
-					{ label: ownOnly ? "Os meus programas" : "Programas", href: "/backoffice/cursos" },
-					{ label: course.title },
-				]}
-				badge={<CourseStatusBadge status={course.status} />}
-				actions={
-					<>
-						{course.status === "published" && (tab === "editar" || !canManage) ? (
-							<a
-								href={`/courses/${course.slug}`}
-								target="_blank"
-								rel="noopener noreferrer"
-								className="admin-btn admin-btn-outline"
-							>
-								<i className="ph ph-arrow-square-out" aria-hidden />
-								Ver no site
-								<span className="sr-only"> (abre noutro separador)</span>
-							</a>
-						) : null}
-						{/* No separador "Editar" o estado muda-se no próprio formulário. */}
-						{tab === "editar" ? null : (
-							<ProgrammeActions
-								id={course.id}
-								title={course.title}
-								slug={course.slug}
-								status={course.status}
-								enrolled={course.enrolled}
-								variant="header"
-							/>
-						)}
-					</>
-				}
-			/>
-
-			{tabs.length > 1 ? (
-				<Tabs
-					items={tabs}
-					current={tab}
-					basePath={base}
-					searchParams={query}
-					defaultValue="resumo"
-					reset={["pagina", "q", "estado", "ordenar", "dir"]}
-					label="Secções do programa"
+		<FlashProvider>
+			<div>
+				<PageHeader
+					title={course.title}
+					description={[OFFER_TYPE_LABEL[course.offerType], area?.name].filter(Boolean).join(" · ")}
+					breadcrumbs={[
+						{ label: ownOnly ? "Os meus programas" : "Programas", href: "/backoffice/cursos" },
+						{ label: course.title },
+					]}
+					badge={<CourseStatusBadge status={course.status} />}
+					actions={
+						<>
+							{course.status === "published" && (tab === "editar" || !canManage) ? (
+								<a
+									href={`/courses/${course.slug}`}
+									target="_blank"
+									rel="noopener noreferrer"
+									className="admin-btn admin-btn-outline"
+								>
+									<i className="ph ph-arrow-square-out" aria-hidden />
+									Ver no site
+									<span className="sr-only"> (abre noutro separador)</span>
+								</a>
+							) : null}
+							{/* No separador "Editar" o estado muda-se no próprio formulário. */}
+							{tab === "editar" ? null : (
+								<ProgrammeActions
+									id={course.id}
+									title={course.title}
+									slug={course.slug}
+									status={course.status}
+									enrolled={course.enrolled}
+									variant="header"
+								/>
+							)}
+						</>
+					}
 				/>
-			) : null}
 
-			{tab === "resumo" && canManage && course.status === "draft" ? (
-				<p className="bo-programas-note">
-					<i className="ph ph-info" aria-hidden />
-					<span>
-						Este programa está em rascunho: só aparece no site depois de publicado.{" "}
-						<Link href={`${base}?separador=editar`}>Rever os dados</Link>
-					</span>
-				</p>
-			) : null}
+				<FlashRegion />
 
-			{tab === "resumo" ? (
-				<OverviewTab
-					overview={overview}
-					activity={activity}
-					canManage={canManage}
-					canSeeRequests={can(role, "leads.view")}
-					canSeeEnrolees={canSeeEnrolees}
-					canSeeInstructors={can(role, "instructors.view")}
-				/>
-			) : null}
+				{tabs.length > 1 ? (
+					<Tabs
+						items={tabs}
+						current={tab}
+						basePath={base}
+						searchParams={query}
+						defaultValue="resumo"
+						reset={["pagina", "q", "estado", "ordenar", "dir"]}
+						label="Secções do programa"
+					/>
+				) : null}
 
-			{tab === "editar" ? <EditTab id={course.id} enrolled={course.enrolled} /> : null}
+				{tab === "resumo" && canManage && course.status === "draft" ? (
+					<p className="bo-programas-note">
+						<i className="ph ph-info" aria-hidden />
+						<span>
+							Este programa está em rascunho: só aparece no site depois de publicado.{" "}
+							<Link href={`${base}?separador=editar`}>Rever os dados</Link>
+						</span>
+					</p>
+				) : null}
 
-			{tab === "inscritos" ? (
-				<EnroleesTab overview={overview} params={query} canManage={can(role, "enrolments.manage")} />
-			) : null}
-		</div>
+				{tab === "resumo" ? (
+					<OverviewTab
+						overview={overview}
+						activity={activity}
+						canManage={canManage}
+						canSeeRequests={can(role, "leads.view")}
+						canSeeEnrolees={canSeeEnrolees}
+						canSeeInstructors={can(role, "instructors.view")}
+					/>
+				) : null}
+
+				{tab === "editar" ? <EditTab id={course.id} enrolled={course.enrolled} /> : null}
+
+				{tab === "inscritos" ? (
+					<EnroleesTab overview={overview} params={query} canManage={can(role, "enrolments.manage")} />
+				) : null}
+			</div>
+		</FlashProvider>
 	);
 }
 

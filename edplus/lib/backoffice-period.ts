@@ -301,10 +301,12 @@ export function presetPeriod(key: PeriodPresetKey, now: Date = new Date()): Peri
 	}
 
 	if (key === "12m") {
-		// Doze meses de calendário, com o mês corrente incluído.
+		// Doze meses de calendário, com o mês corrente incluído (só até hoje). Compara com os
+		// mesmos dias um ano antes: com os 12 meses completos anteriores, o período de
+		// comparação seria até um mês mais longo e todas as variações sairiam por baixo.
 		const fromDay = addMonths(`${today.slice(0, 7)}-01`, -11);
-		const previous = { fromDay: addMonths(fromDay, -12), toDay: addDays(fromDay, -1) };
-		return build("12m", preset.label, fromDay, today, "month", { ...previous, label: "12 meses anteriores" });
+		const previous = { fromDay: addMonths(fromDay, -12), toDay: addMonths(today, -12) };
+		return build("12m", preset.label, fromDay, today, "month", { ...previous, label: "Mesmo período do ano anterior" });
 	}
 
 	const days = key === "7d" ? 7 : key === "30d" ? 30 : 90;

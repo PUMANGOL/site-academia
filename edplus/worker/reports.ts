@@ -23,7 +23,9 @@ import {
 	businessHoursBetween,
 } from "@/lib/backoffice-period";
 import { formatLongDateTime } from "@/lib/i18n-content";
+import { USER_ROLES, isUserRole } from "@/lib/roles";
 import type { EmailJobPayloads } from "@/lib/mail/jobs";
+import { assertReportRequesterAccess } from "@/lib/mail/report-access";
 import type { MailAttachment } from "@/lib/mail/templates";
 import {
 	NO_ASSIGNEE,
@@ -176,8 +178,8 @@ async function enrollmentsReport(filters: ReportFilters): Promise<Report> {
 		columns: [
 			{ header: "Data de inscrição", key: "enrolledAt", width: 18, format: "datetime" },
 			{ header: "Formando", key: "name", width: 28 },
-			{ header: "Email", key: "email", width: 32 },
-			{ header: "Curso", key: "course", width: 40 },
+			{ header: "E-mail", key: "email", width: 32 },
+			{ header: "Programa", key: "course", width: 40 },
 			{ header: "Categorias", key: "categories", width: 26 },
 			{ header: "Modalidade", key: "modality", width: 13 },
 			{ header: "Início", key: "startDate", width: 12, format: "date" },
@@ -261,9 +263,9 @@ async function coursesReport(filters: ReportFilters): Promise<Report> {
 		: 0;
 
 	return {
-		sheetName: "Cursos",
+		sheetName: "Programas",
 		columns: [
-			{ header: "Curso", key: "course", width: 40 },
+			{ header: "Programa", key: "course", width: 40 },
 			{ header: "Estado", key: "status", width: 12 },
 			{ header: "Categorias", key: "categories", width: 26 },
 			{ header: "Formadores", key: "instructors", width: 28 },
@@ -281,10 +283,10 @@ async function coursesReport(filters: ReportFilters): Promise<Report> {
 		rows: mapped,
 		totals: ["periodEnrolled", "totalEnrolled", "completed", "revenue"],
 		summary: [
-			{ label: "Cursos", value: mapped.length, format: "int" },
-			{ label: "Cursos publicados", value: data.filter((row) => row.status === "published").length, format: "int" },
+			{ label: "Programas", value: mapped.length, format: "int" },
+			{ label: "Programas publicados", value: data.filter((row) => row.status === "published").length, format: "int" },
 			{ label: "Inscrições no período", value: mapped.reduce((sum, row) => sum + ((row.periodEnrolled as number) ?? 0), 0), format: "int" },
-			{ label: "Ocupação média (cursos com vagas)", value: avgOccupancy, format: "percent" },
+			{ label: "Ocupação média (programas com vagas)", value: avgOccupancy, format: "percent" },
 			{ label: "Receita no período", value: mapped.reduce((sum, row) => sum + ((row.revenue as number) ?? 0), 0), format: "money" },
 		],
 	};
@@ -296,7 +298,7 @@ async function usersReport(filters: ReportFilters): Promise<Report> {
 
 	const data = await rows<Record<string, unknown>>(sql`
 		select
-			u.name, u.email, u.username, u.role, u.email_verified, coalesce(u.banned, false) as banned,
+			u.name, u.email, u.username, u.role, coalesce(u.banned, false) as banned,
 			${localTs(sql`u.created_at`)} as created_at,
 			(select count(*) from enrollments e where e.user_id = u.id) as enrollments,
 			(select count(*) from enrollments e where e.user_id = u.id and e.status = 'completed') as completed,
@@ -310,7 +312,6 @@ async function usersReport(filters: ReportFilters): Promise<Report> {
 		email: String(row.email),
 		username: (row.username as string) ?? "",
 		role: roleLabels[String(row.role)] ?? String(row.role),
-		verified: row.email_verified ? "Sim" : "Não",
 		banned: row.banned ? "Sim" : "Não",
 		createdAt: asDate(row.created_at),
 		enrollments: asNumber(row.enrollments),
@@ -319,29 +320,31 @@ async function usersReport(filters: ReportFilters): Promise<Report> {
 	}));
 
 	const byRole = (role: string) => data.filter((row) => row.role === role).length;
+	// Uma linha por perfil, pela ordem de lib/roles.ts, para a soma bater com o total.
+	// Com o filtro de perfil só interessa esse; um valor que a aplicação não conhece
+	// (conta antiga ou alterada à mão) fica numa linha à parte, só quando existe.
+	const shownRoles = filters.role && isUserRole(filters.role) ? [filters.role] : USER_ROLES;
+	const unknownRole = data.filter((row) => !isUserRole(row.role)).length;
 
 	return {
 		sheetName: "Utilizadores",
 		columns: [
 			{ header: "Nome", key: "name", width: 28 },
-			{ header: "Email", key: "email", width: 32 },
+			{ header: "E-mail", key: "email", width: 32 },
 			{ header: "Utilizador", key: "username", width: 18 },
 			{ header: "Perfil", key: "role", width: 14 },
-			{ header: "Email verificado", key: "verified", width: 11 },
 			{ header: "Bloqueado", key: "banned", width: 11 },
 			{ header: "Registado em", key: "createdAt", width: 18, format: "datetime" },
 			{ header: "Inscrições", key: "enrollments", width: 11, format: "int" },
-			{ header: "Cursos concluídos", key: "completed", width: 11, format: "int" },
+			{ header: "Programas concluídos", key: "completed", width: 11, format: "int" },
 			{ header: "Último acesso", key: "lastSeen", width: 18, format: "datetime" },
 		],
 		rows: mapped,
 		totals: ["enrollments", "completed"],
 		summary: [
 			{ label: "Utilizadores", value: data.length, format: "int" },
-			{ label: "Alunos", value: byRole("student"), format: "int" },
-			{ label: "Formadores", value: byRole("instructor"), format: "int" },
-			{ label: "Administradores", value: byRole("admin"), format: "int" },
-			{ label: "Com email verificado", value: data.filter((row) => row.email_verified).length, format: "int" },
+			...shownRoles.map((role) => ({ label: `Perfil: ${roleLabels[role]}`, value: byRole(role), format: "int" as const })),
+			...(unknownRole ? [{ label: "Perfil não reconhecido", value: unknownRole, format: "int" as const }] : []),
 			{ label: "Bloqueados", value: data.filter((row) => row.banned).length, format: "int" },
 		],
 	};
@@ -437,7 +440,7 @@ async function companyRequestsReport(filters: ReportFilters): Promise<Report> {
 			{ header: "Empresa", key: "company", width: 28 },
 			{ header: "Contacto", key: "contact", width: 24 },
 			{ header: "Cargo", key: "jobTitle", width: 18 },
-			{ header: "Email", key: "email", width: 30 },
+			{ header: "E-mail", key: "email", width: 30 },
 			{ header: "Telefone", key: "phone", width: 16 },
 			{ header: "Sector", key: "sector", width: 18 },
 			{ header: "Participantes", key: "participants", width: 12, format: "int" },
@@ -728,9 +731,13 @@ function addSummarySheet(
 	return sheet;
 }
 
-export async function renderReport(input: EmailJobPayloads["admin_report"], issuedAt = new Date()) {
+// `to`: o endereço do envio (job.to). Antes de ler qualquer dado, confirma-se que a conta
+// que pediu o relatório ainda existe, não está bloqueada, mantém esse e-mail e ainda pode
+// pedir este relatório; caso contrário lança ReportAccessError e o ficheiro não é gerado.
+export async function renderReport(input: EmailJobPayloads["admin_report"], issuedAt = new Date(), to?: string) {
 	const def = reportDefinitionMap.get(input.report);
 	if (!def) throw new Error(`Relatório desconhecido: ${input.report}`);
+	await assertReportRequesterAccess(input, to);
 	const filters = cleanReportFilters(input.report, input.filters);
 	const report = await builders[input.report](filters);
 
@@ -761,12 +768,12 @@ export async function renderReport(input: EmailJobPayloads["admin_report"], issu
 	return Buffer.from(await workbook.xlsx.writeBuffer());
 }
 
-export async function reportAttachment(payload: EmailJobPayloads["admin_report"]): Promise<MailAttachment> {
+export async function reportAttachment(payload: EmailJobPayloads["admin_report"], to?: string): Promise<MailAttachment> {
 	const issuedAt = new Date();
 	const stamp = new Intl.DateTimeFormat("sv-SE", { timeZone: TIME_ZONE }).format(issuedAt);
 	const slugs: Record<ReportType, string> = {
 		enrollments: "inscricoes",
-		courses: "cursos",
+		courses: "programas",
 		users: "utilizadores",
 		companyRequests: "pedidos-site",
 		posts: "noticias",
@@ -774,7 +781,7 @@ export async function reportAttachment(payload: EmailJobPayloads["admin_report"]
 	const slug = slugs[payload.report];
 	return {
 		filename: `relatorio-${slug}-${stamp}.xlsx`,
-		content: await renderReport(payload, issuedAt),
+		content: await renderReport(payload, issuedAt, to),
 		contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 	};
 }

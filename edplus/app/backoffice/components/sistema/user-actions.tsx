@@ -83,10 +83,13 @@ export function UserRowActions({ user, activityHref }: { user: UserActionTarget;
 
 	// "Formador" exige a ficha pública: sem ela a mudança passa por «Promover a formador».
 	const needsPromotion = nextRole === "instructor" && !user.trainerName;
+	// A promoção recusa sempre administradores (promoteUserToInstructor): o caminho fica
+	// fechado aqui e o aviso explica o que fazer, em vez de abrir um formulário que falharia.
+	const promotionBlocked = needsPromotion && user.role === "admin";
 
 	function submitRole(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		if (nextRole === user.role) return;
+		if (nextRole === user.role || promotionBlocked) return;
 		if (needsPromotion) {
 			openDialog("promote");
 			return;
@@ -218,9 +221,13 @@ export function UserRowActions({ user, activityHref }: { user: UserActionTarget;
 							type="submit"
 							form={formRole}
 							className="admin-btn admin-btn-primary"
-							disabled={pending || nextRole === user.role}
+							disabled={pending || nextRole === user.role || promotionBlocked}
 						>
-							{pending ? "A mudar..." : needsPromotion ? "Continuar para «Promover a formador»" : "Mudar perfil"}
+							{pending
+								? "A mudar…"
+								: needsPromotion && !promotionBlocked
+									? "Continuar para «Promover a formador»"
+									: "Mudar perfil"}
 						</button>
 					</>
 				}
@@ -280,7 +287,7 @@ export function UserRowActions({ user, activityHref }: { user: UserActionTarget;
 							Cancelar
 						</button>
 						<button type="button" className="admin-btn admin-btn-danger" onClick={submitBan} disabled={pending}>
-							{pending ? "A bloquear..." : "Bloquear a conta"}
+							{pending ? "A bloquear…" : "Bloquear a conta"}
 						</button>
 					</>
 				}
@@ -319,7 +326,7 @@ export function UserRowActions({ user, activityHref }: { user: UserActionTarget;
 							Cancelar
 						</button>
 						<button type="button" className="admin-btn admin-btn-primary" onClick={submitUnban} disabled={pending}>
-							{pending ? "A desbloquear..." : "Desbloquear a conta"}
+							{pending ? "A desbloquear…" : "Desbloquear a conta"}
 						</button>
 					</>
 				}
@@ -345,7 +352,7 @@ export function UserRowActions({ user, activityHref }: { user: UserActionTarget;
 							Cancelar
 						</button>
 						<button type="submit" form={formPromote} className="admin-btn admin-btn-primary" disabled={pending}>
-							{pending ? "A promover..." : "Promover a formador"}
+							{pending ? "A promover…" : "Promover a formador"}
 						</button>
 					</>
 				}

@@ -544,6 +544,14 @@
 	overflow-wrap: anywhere;
 }
 
+/* Origem que não é uma página do site: texto simples, numa linha própria. */
+.admin-shell .bo-pedidos-origin-raw {
+	display: block;
+	margin-top: var(--bo-space-1);
+	font-size: var(--bo-fs-13);
+	overflow-wrap: anywhere;
+}
+
 .admin-shell .bo-pedidos-links {
 	display: flex;
 	flex-wrap: wrap;
@@ -593,12 +601,13 @@
 	gap: var(--bo-space-2);
 }
 
-.admin-shell .bo-pedidos-contact-actions > .admin-btn-primary {
-	flex: 1 1 100%;
-}
-
 .admin-shell .bo-pedidos-contact-actions > .admin-btn-outline {
 	flex: 1 1 8rem;
+}
+
+/* «Responder por e-mail» ocupa a linha; ligar e WhatsApp dividem a de baixo. */
+.admin-shell .bo-pedidos-contact-actions > :first-child {
+	flex: 1 1 100%;
 }
 
 .admin-shell .bo-pedidos-contact-note {

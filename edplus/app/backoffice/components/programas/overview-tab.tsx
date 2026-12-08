@@ -18,6 +18,7 @@ import type { CourseOverview } from "@/db/queries/backoffice/courses";
 import type { CompanyRequestStatus } from "@/db/schema/requests";
 import { formatAge, formatDate, formatDateTime } from "@/lib/backoffice-period";
 import { formatPrice } from "@/lib/i18n-content";
+import { leadCompany } from "@/lib/leads";
 import { CourseStatusBadge, SeatsMeter } from "./cells";
 import {
 	AUDIENCE_LEVEL_LABEL,
@@ -229,7 +230,7 @@ export default function OverviewTab({
 											<div className="bo-list-main">
 												<Link href={`/backoffice/pedidos/${request.id}`} className="bo-list-title">
 													{request.contactName}
-													{request.companyName ? ` · ${request.companyName}` : ""}
+													{leadCompany(request.companyName) ? ` · ${leadCompany(request.companyName)}` : ""}
 												</Link>
 												<span className="bo-list-meta">
 													{request.kindLabel} · {formatAge(request.createdAt)}

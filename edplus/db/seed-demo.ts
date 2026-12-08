@@ -977,6 +977,8 @@ async function main() {
 					filters: {},
 					filterSummary: [],
 					requestedAt: new Date(NOW.getTime() - hoursAgo * HOUR).toISOString(),
+					// Quem pediu: sem este id, um reenvio seria recusado (lib/mail/report-access.ts).
+					requestedBy: staff.direccao.id,
 				},
 				state: "sent" as const,
 				hoursAgo,

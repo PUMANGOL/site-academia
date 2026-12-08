@@ -103,7 +103,7 @@ export default function EnrolmentEdit({
 							Cancelar
 						</button>
 						<button type="submit" form={formId} className="admin-btn admin-btn-primary" disabled={pending}>
-							{pending ? "A guardar..." : "Guardar"}
+							{pending ? "A guardar…" : "Guardar"}
 						</button>
 					</>
 				}

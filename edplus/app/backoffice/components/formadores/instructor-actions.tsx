@@ -110,7 +110,13 @@ export default function InstructorActions({ instructor }: { instructor: Instruct
 			const result = await deleteInstructor(instructor.id);
 			if (!result.ok) return setError(result.error);
 			setDialog(null);
-			flash.show({ tone: "success", message: `Formador «${instructor.name}» eliminado.`, detail: result.warning });
+			// A linha (e o menu que abriu a confirmação) desaparece: o foco vai para o aviso.
+			flash.show({
+				tone: "success",
+				message: `Formador «${instructor.name}» eliminado.`,
+				detail: result.warning,
+				focus: true,
+			});
 			router.refresh();
 		});
 	}

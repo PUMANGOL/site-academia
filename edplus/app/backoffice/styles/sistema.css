@@ -41,22 +41,17 @@
 	color: var(--bo-text);
 }
 
-/* O texto só para leitores de ecrã (.sr-only, posição absoluta) dentro de tabelas largas e
-   da tabela de dados dos gráficos ficava posicionado em relação a .admin-content e alargava-a:
-   num ecrã estreito a área de conteúdo deslocava-se para o lado. Aqui fica contido. */
-.admin-shell .bo-sistema .bo-table-scroll {
-	position: relative;
-}
-
-.admin-shell .bo-sistema .bo-chart {
-	position: relative;
-	overflow-x: clip;
-	overflow-clip-margin: var(--bo-space-2);
-}
-
 /* Aviso das acções feitas nas linhas: a região existe sempre, mas só ocupa espaço com conteúdo. */
+/* Sem aviso, a região fica invisível e fora do fluxo (não soma o espaço entre blocos), mas
+   continua na árvore de acessibilidade: com display: none os leitores de ecrã deixavam de a
+   acompanhar e o aviso que entra a seguir podia não ser anunciado. */
 .admin-shell .bo-sistema-feedback:empty {
-	display: none;
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
 }
 
 .admin-shell .bo-sistema-feedback {

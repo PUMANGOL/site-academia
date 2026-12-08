@@ -25,9 +25,11 @@ import {
 	type TimelineItem,
 } from "@/app/backoffice/components/ui";
 import {
+	UNKNOWN_ORIGIN_LABEL,
 	getAssignableStaff,
 	getLead,
 	getLeadNeighbours,
+	isSiteOriginPath,
 	type LeadDetail,
 	type LeadEvent,
 } from "@/db/queries/backoffice";
@@ -186,7 +188,10 @@ function requestItems(lead: LeadDetail): DefinitionItem[] {
 		},
 		{
 			label: "Página de origem",
-			value: lead.origin ? (
+			// Só um caminho do próprio site vira ligação. Outro valor (a server action pública
+			// aceita qualquer texto) aparece como texto simples, para ninguém de fora pôr no
+			// backoffice uma ligação à sua escolha com ar de página da Academia.
+			value: isSiteOriginPath(lead.origin) ? (
 				<>
 					{lead.originLabel}
 					<span className="bo-pedidos-links">
@@ -195,6 +200,13 @@ function requestItems(lead: LeadDetail): DefinitionItem[] {
 							{lead.origin}
 							<span className="sr-only"> (abre noutro separador)</span>
 						</a>
+					</span>
+				</>
+			) : lead.origin ? (
+				<>
+					{UNKNOWN_ORIGIN_LABEL}
+					<span className="bo-muted bo-pedidos-origin-raw">
+						Valor recebido, que não é uma página do site: {lead.origin}
 					</span>
 				</>
 			) : (
@@ -273,7 +285,7 @@ export default async function LeadPage({
 					</span>
 				}
 				description={`${lead.kindLabel}${lead.company ? ` · ${lead.company}` : ""} · recebido a ${formatDateTime(lead.createdAt)}`}
-				breadcrumbs={[{ label: "Comercial" }, { label: "Pedidos", href: backHref }, { label: lead.contactName }]}
+				breadcrumbs={[{ label: "Pedidos", href: backHref }, { label: lead.contactName }]}
 				actions={
 					<>
 						{neighbours && neighbours.total > 1 ? (
@@ -365,7 +377,8 @@ export default async function LeadPage({
 								]}
 							/>
 							<div className="bo-pedidos-contact-actions">
-								<a href={mailto} className="admin-btn admin-btn-primary">
+								{/* Um só botão principal por ecrã: o passo seguinte do tratamento (em «Tratamento»). */}
+								<a href={mailto} className="admin-btn admin-btn-outline">
 									<i className="ph ph-envelope-simple" aria-hidden />
 									Responder por e-mail
 								</a>

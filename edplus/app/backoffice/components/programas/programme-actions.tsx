@@ -10,6 +10,7 @@ import {
 	AdminDropdownSeparator,
 } from "@/app/backoffice/components/admin-dropdown";
 import AdminModal from "@/app/backoffice/components/admin-modal";
+import { queueFlash, useFlash } from "@/app/backoffice/components/inscricoes/flash";
 import { Alert, usePermissions } from "@/app/backoffice/components/ui";
 import type { CourseStatus } from "@/db/schema/types";
 import { enrolledLabel } from "./meta";
@@ -47,6 +48,7 @@ export default function ProgrammeActions({
 }) {
 	const router = useRouter();
 	const { can } = usePermissions();
+	const flash = useFlash();
 	const [pending, startTransition] = useTransition();
 	const [confirm, setConfirm] = useState<Confirm>(null);
 	const [modalError, setModalError] = useState("");
@@ -102,8 +104,16 @@ export default function ProgrammeActions({
 				return;
 			}
 			setConfirm(null);
-			if (isRow) router.refresh();
-			else router.push("/backoffice/cursos");
+			// A linha (ou a página do programa) deixa de existir: a confirmação fica na faixa por
+			// cima da lista, que recebe o foco. Do cabeçalho, segue para a lista com a navegação.
+			const done = { tone: "success" as const, message: `Programa «${title}» eliminado.`, focus: true };
+			if (isRow) {
+				flash.show(done);
+				router.refresh();
+			} else {
+				queueFlash("/backoffice/cursos", done);
+				router.push("/backoffice/cursos");
+			}
 		});
 	}
 
@@ -129,7 +139,7 @@ export default function ProgrammeActions({
 						disabled={pending}
 					>
 						<i className="ph ph-paper-plane-tilt" aria-hidden />
-						{pending && !confirm ? "A publicar..." : "Publicar"}
+						{pending && !confirm ? "A publicar…" : "Publicar"}
 					</button>
 				)}
 
@@ -235,7 +245,7 @@ export default function ProgrammeActions({
 							onClick={() => changeStatus("draft", true)}
 							disabled={pending}
 						>
-							{pending ? "A despublicar..." : "Despublicar"}
+							{pending ? "A despublicar…" : "Despublicar"}
 						</button>
 					</>
 				}
@@ -264,7 +274,7 @@ export default function ProgrammeActions({
 							onClick={() => changeStatus("archived", true)}
 							disabled={pending}
 						>
-							{pending ? "A arquivar..." : "Arquivar"}
+							{pending ? "A arquivar…" : "Arquivar"}
 						</button>
 					</>
 				}
@@ -295,7 +305,7 @@ export default function ProgrammeActions({
 									onClick={() => changeStatus("archived", true)}
 									disabled={pending}
 								>
-									{pending ? "A arquivar..." : "Arquivar em vez disso"}
+									{pending ? "A arquivar…" : "Arquivar em vez disso"}
 								</button>
 							) : null}
 						</>
@@ -305,7 +315,7 @@ export default function ProgrammeActions({
 								Cancelar
 							</button>
 							<button type="button" className="admin-btn admin-btn-danger" onClick={remove} disabled={pending}>
-								{pending ? "A eliminar..." : "Eliminar"}
+								{pending ? "A eliminar…" : "Eliminar"}
 							</button>
 						</>
 					)

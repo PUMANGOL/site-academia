@@ -25,9 +25,6 @@ export type AttentionItem = {
 // Quantos pontos se mostram: o painel aponta o essencial, as secções têm o resto.
 const MAX_ITEMS = 3;
 
-// Uma edição "em risco": começa dentro de duas semanas com menos de metade das vagas.
-const LOW_OCCUPANCY_DAYS = 14;
-const LOW_OCCUPANCY_PERCENT = 50;
 
 // E-mails à espera há mais de uma hora sugerem que a fila parou.
 const STALE_QUEUE_MINUTES = 60;
@@ -57,8 +54,8 @@ export function buildAttention(input: {
 						: `${count(backlog.new, "pedido", "pedidos")} por tratar${oldest ? `, o mais antigo ${oldest}` : ""}`,
 				detail:
 					backlog.overdue > 0
-						? `${backlog.overdue === 1 ? "1 já passou" : `${backlog.overdue} já passaram`} o prazo de ${FIRST_RESPONSE_SLA_LABEL} para a primeira resposta.`
-						: `Todos ainda dentro do prazo de ${FIRST_RESPONSE_SLA_LABEL} para a primeira resposta.`,
+						? `${backlog.overdue === 1 ? "1 já passou" : `${backlog.overdue} já passaram`} o prazo de ${FIRST_RESPONSE_SLA_LABEL} sem primeira resposta.`
+						: `Nenhum passou o prazo de ${FIRST_RESPONSE_SLA_LABEL} sem primeira resposta.`,
 				href: links.leadsNew,
 			});
 		}
@@ -75,14 +72,8 @@ export function buildAttention(input: {
 	}
 
 	if (training) {
-		const atRisk = training.upcomingEditions.filter(
-			(edition) =>
-				edition.editionState === "upcoming" &&
-				edition.daysUntilStart !== null &&
-				edition.daysUntilStart <= LOW_OCCUPANCY_DAYS &&
-				edition.occupancy !== null &&
-				edition.occupancy < LOW_OCCUPANCY_PERCENT
-		).length;
+		// Contadas na base de dados (todas), não na lista curta de próximas edições.
+		const atRisk = training.editionsAtRisk;
 		if (atRisk > 0) {
 			items.push({
 				key: "editions-low",
@@ -98,6 +89,10 @@ export function buildAttention(input: {
 		}
 		if (training.courses.withPastEdition > 0) {
 			const past = training.courses.withPastEdition;
+			// A ligação abre o separador "Sem edição marcada", que junta estes programas aos que
+			// nunca tiveram data (não há lista só dos de data passada). O texto diz quantos a
+			// lista tem e como reconhecer os que o alerta conta, para os números baterem.
+			const listed = training.courses.withoutDate;
 			items.push({
 				key: "editions-past",
 				tone: "warning",
@@ -106,7 +101,10 @@ export function buildAttention(input: {
 					past === 1
 						? "1 programa publicado com a data da edição já passada"
 						: `${past} programas publicados com a data da edição já passada`,
-				detail: "Marque a próxima edição ou retire a data, para o site não mostrar uma edição terminada.",
+				detail:
+					listed > past
+						? `Na lista de ${count(listed, "programa", "programas")} sem edição marcada, ${past === 1 ? "é o assinalado" : "são os assinalados"} «Já realizada». Marque a próxima edição ou retire a data, para o site não mostrar uma edição terminada.`
+						: "Marque a próxima edição ou retire a data, para o site não mostrar uma edição terminada.",
 				href: links.editionsUnscheduled,
 			});
 		}

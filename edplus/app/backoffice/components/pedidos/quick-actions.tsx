@@ -24,6 +24,8 @@ export type QuickLead = {
 	kindLabel: string;
 	status: CompanyRequestStatus;
 	outcome: LeadOutcome | null;
+	// Motivo já registado: o diálogo do resultado parte dele (sem ele, guardar apagava-o).
+	outcomeReason: string | null;
 	assigneeId: string | null;
 };
 
@@ -49,6 +51,7 @@ export function LeadQuickActions({
 		contactName: lead.contactName,
 		isClosed: lead.status === "closed",
 		outcome: lead.outcome,
+		outcomeReason: lead.outcomeReason,
 	};
 
 	function done(message: string) {

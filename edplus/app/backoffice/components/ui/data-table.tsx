@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { EmptyState } from "./empty-state";
 import { Pagination } from "./pagination";
 import { SelectAllCheckbox, FormAutoSubmit } from "./table-client";
-import { buildHref, hiddenParams, paramValue, type SearchParamsInput, type SortState } from "./url";
+import { buildHref, hiddenParams, paramValue, toSearchParams, type SearchParamsInput, type SortState } from "./url";
 
 export type DataTableColumn<T> = {
 	key: string;
@@ -278,9 +278,14 @@ export function TableToolbar({
 	const kept = hiddenParams(searchParams, [...controlled, ...reset]);
 	const hasValues = controlled.some((name) => paramValue(searchParams, name) !== "");
 	const clearHref = buildHref(basePath, searchParams, Object.fromEntries([...controlled, ...reset].map((name) => [name, null])));
+	// Os campos não são controlados (defaultValue) e as ligações da página (chips, «Limpar»,
+	// paginação, ordenação) navegam no cliente sem recriar o formulário: sem esta chave, um
+	// select ficava com o valor antigo e o envio seguinte voltava a aplicar um filtro já retirado.
+	// A chave muda com o endereço e o formulário é recriado com os valores actuais.
+	const formKey = toSearchParams(searchParams).toString();
 
 	return (
-		<form method="get" action={basePath} className="bo-toolbar" role="search" aria-label={label}>
+		<form key={formKey} method="get" action={basePath} className="bo-toolbar" role="search" aria-label={label}>
 			<FormAutoSubmit />
 			{kept.map(([name, value], index) => (
 				<input key={`${name}-${index}`} type="hidden" name={name} value={value} />
@@ -297,7 +302,7 @@ export function TableToolbar({
 							type="search"
 							name={searchName}
 							defaultValue={paramValue(searchParams, searchName)}
-							placeholder={search.placeholder ?? "Pesquisar..."}
+							placeholder={search.placeholder ?? "Pesquisar…"}
 							className="admin-input"
 						/>
 					</div>

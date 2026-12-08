@@ -33,6 +33,7 @@ export function ExportsSection({
 					<ExportForm
 						key={`${definition.type}|${defaults.from}|${defaults.to}`}
 						className={definitions.length > 1 ? "bo-col-6" : undefined}
+						primary={definitions.length === 1}
 						definition={definition}
 						options={options}
 						defaults={defaults}

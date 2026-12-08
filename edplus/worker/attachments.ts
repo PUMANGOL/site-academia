@@ -16,7 +16,7 @@ export async function emailJobAttachments(
 		case "catalog":
 			return [await catalogAttachment()];
 		case "admin_report":
-			return [await reportAttachment(payload as EmailJobPayloads["admin_report"])];
+			return [await reportAttachment(payload as EmailJobPayloads["admin_report"], to)];
 		default:
 			return [];
 	}

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { CourseStatusBadge, EditionDates, SeatsMeter } from "@/app/backoffice/components/programas/cells";
 import {
 	AUDIENCE_LEVEL_LABEL,
@@ -13,6 +14,7 @@ import {
 	fromParam,
 	seatsSummary,
 } from "@/app/backoffice/components/programas/meta";
+import { FlashProvider, FlashRegion } from "@/app/backoffice/components/inscricoes/flash";
 import ProgrammeActions from "@/app/backoffice/components/programas/programme-actions";
 import {
 	DataTable,
@@ -100,6 +102,12 @@ export default async function ProgrammesPage({
 		{ by: SORT_BY[sort.key], direction: sort.direction },
 		{ page: parsePage(params) }
 	);
+
+	// Página para lá da última (a lista encolheu depois de uma acção, ou uma ligação antiga):
+	// volta à última página que existe, em vez de uma tabela vazia.
+	if (list.rows.length === 0 && list.total > 0 && list.page > list.pageCount) {
+		redirect(buildHref(BASE, params, { pagina: list.pageCount > 1 ? list.pageCount : null }));
+	}
 
 	const filters: ToolbarFilter[] = [
 		{
@@ -277,182 +285,190 @@ export default async function ProgrammesPage({
 
 	const hasFilters = ["q", "area", "oferta", "estado", "formador", "edicao"].some((name) => paramValue(params, name) !== "");
 
+	// O FlashProvider recebe as confirmações das acções de cada linha (eliminar um programa)
+	// e o aviso deixado pela página de um programa eliminado a partir do seu cabeçalho.
 	return (
-		<div>
-			<PageHeader
-				title={ownOnly ? "Os meus programas" : "Programas"}
-				description={
-					ownOnly
-						? "Os programas que lecciona, com a próxima edição e a ocupação de cada um."
-						: "O catálogo da Academia: oferta, próxima edição, ocupação e pedidos recebidos por programa."
-				}
-				actions={
-					<>
-						{ownOnly ? null : (
-							<Link href="/backoffice/edicoes" className="admin-btn admin-btn-outline">
-								<i className="ph ph-calendar-dots" aria-hidden />
-								Ver agenda de edições
-							</Link>
-						)}
-						{canManage ? (
-							<Link href={`${BASE}/novo`} className="admin-btn admin-btn-primary">
-								<i className="ph ph-plus" aria-hidden />
-								Novo programa
-							</Link>
-						) : null}
-					</>
-				}
-			/>
-
-			<div className="bo-stack">
-				{ownOnly ? (
-					<KpiGrid columns={4} label="Indicadores dos meus programas">
-						<KpiCard
-							label="Programas que lecciono"
-							value={kpis.total}
-							icon="ph-graduation-cap"
-							hint={`${plural(kpis.published, "publicado", "publicados")} no site`}
-							highlight
-						/>
-						<KpiCard
-							label="Com edição marcada"
-							value={kpis.scheduled}
-							icon="ph-calendar-check"
-							tone="green"
-							hint="A decorrer ou por começar"
-							href={buildHref(BASE, null, { edicao: "marcada" })}
-						/>
-						<KpiCard
-							label="Inscritos nas edições marcadas"
-							value={kpis.enrolled}
-							icon="ph-users"
-							tone="teal"
-							hint={kpis.seats > 0 ? `em ${plural(kpis.seats, "vaga", "vagas")}` : "Sem limite de vagas definido"}
-						/>
-						<KpiCard
-							label="Ocupação média"
-							value={kpis.avgOccupancy}
-							format="percent"
-							icon="ph-chart-pie-slice"
-							tone="orange"
-							hint={
-								kpis.avgOccupancy === null
-									? "Sem edições marcadas com vagas definidas"
-									: "Média das edições marcadas com vagas definidas"
-							}
-						/>
-					</KpiGrid>
-				) : (
-					<KpiGrid columns={5} label="Indicadores do catálogo">
-						<KpiCard
-							label="Programas publicados"
-							value={kpis.published}
-							icon="ph-graduation-cap"
-							hint={`${plural(kpis.draft, "rascunho", "rascunhos")} · ${plural(kpis.archived, "arquivado", "arquivados")}`}
-							href={buildHref(BASE, null, { estado: "publicado" })}
-							highlight
-						/>
-						<KpiCard
-							label="Com edição marcada"
-							value={kpis.scheduled}
-							icon="ph-calendar-check"
-							tone="green"
-							hint="Publicados, a decorrer ou por começar"
-							href={buildHref(BASE, null, { estado: "publicado", edicao: "marcada", ordenar: "edicao", dir: "asc" })}
-						/>
-						<KpiCard
-							label="Começam em 60 dias"
-							value={kpis.upcoming60}
-							icon="ph-calendar-dots"
-							tone="teal"
-							hint="Edições com início nos próximos 60 dias"
-							href="/backoffice/edicoes"
-						/>
-						<KpiCard
-							label="Sem edição marcada"
-							value={kpis.withoutDate}
-							icon="ph-calendar-x"
-							tone="yellow"
-							hint={
-								kpis.withPastEdition > 0
-									? `Publicados sem data; ${plural(kpis.withPastEdition, "tem", "têm")} a data já passada`
-									: "Publicados sem data de início"
-							}
-							href={buildHref(BASE, null, { estado: "publicado", edicao: "sem-data" })}
-						/>
-						<KpiCard
-							label="Ocupação média"
-							value={kpis.avgOccupancy}
-							format="percent"
-							icon="ph-chart-pie-slice"
-							tone="orange"
-							hint={
-								kpis.avgOccupancy === null
-									? "Sem edições marcadas com vagas definidas"
-									: `${plural(kpis.enrolled, "inscrito", "inscritos")} em ${plural(kpis.seats, "vaga", "vagas")} das edições marcadas`
-							}
-						/>
-					</KpiGrid>
-				)}
-
-				{kpis.total === 0 ? (
-					<EmptyState
-						icon="ph-graduation-cap"
-						title={ownOnly ? "Ainda não tem programas atribuídos" : "Ainda não há programas"}
-						description={
-							ownOnly
-								? "Quando a gestão de formação o indicar como formador de um programa, ele aparece aqui."
-								: canManage
-									? "Crie o primeiro programa para ele aparecer no catálogo do site."
-									: "Os programas criados pela gestão de formação aparecem aqui."
-						}
-						action={
-							canManage ? (
+		<FlashProvider>
+			<div>
+				<PageHeader
+					title={ownOnly ? "Os meus programas" : "Programas"}
+					description={
+						ownOnly
+							? "Os programas que lecciona, com a próxima edição e a ocupação de cada um."
+							: "O catálogo da Academia: oferta, próxima edição, ocupação e pedidos recebidos por programa."
+					}
+					actions={
+						<>
+							{ownOnly ? null : (
+								<Link href="/backoffice/edicoes" className="admin-btn admin-btn-outline">
+									<i className="ph ph-calendar-dots" aria-hidden />
+									Ver agenda de edições
+								</Link>
+							)}
+							{canManage ? (
 								<Link href={`${BASE}/novo`} className="admin-btn admin-btn-primary">
 									<i className="ph ph-plus" aria-hidden />
 									Novo programa
 								</Link>
-							) : undefined
-						}
-					/>
-				) : (
-					<DataTable
-						className="bo-programas-list"
-						caption={ownOnly ? "Os programas que lecciono" : "Programas do catálogo"}
-						columns={columns}
-						rows={list.rows}
-						rowKey={(row) => row.id}
-						sort={sort}
-						basePath={BASE}
-						searchParams={params}
-						pagination={{ page: list.page, pageSize: list.pageSize, total: list.total, itemLabel: ["programa", "programas"] }}
-						toolbar={
-							<TableToolbar
-								basePath={BASE}
-								searchParams={params}
-								search={{ placeholder: "Título do programa", label: "Pesquisar programa" }}
-								filters={filters}
+							) : null}
+						</>
+					}
+				/>
+
+				<div className="bo-stack">
+					{ownOnly ? (
+						<KpiGrid columns={4} label="Indicadores dos meus programas">
+							<KpiCard
+								label="Programas que lecciono"
+								value={kpis.total}
+								icon="ph-graduation-cap"
+								hint={`${plural(kpis.published, "publicado", "publicados")} no site`}
+								highlight
 							/>
-						}
-						empty={
+							<KpiCard
+								label="Com edição marcada"
+								value={kpis.scheduled}
+								icon="ph-calendar-check"
+								tone="green"
+								hint="Publicados, a decorrer ou por começar"
+								// O mesmo critério da contagem: só publicados (um rascunho com datas não conta).
+								href={buildHref(BASE, null, { estado: "publicado", edicao: "marcada", ordenar: "edicao", dir: "asc" })}
+							/>
+							<KpiCard
+								label="Inscritos nas edições marcadas"
+								value={kpis.enrolled}
+								icon="ph-users"
+								tone="teal"
+								hint={kpis.seats > 0 ? `em ${plural(kpis.seats, "vaga", "vagas")}` : "Sem limite de vagas definido"}
+							/>
+							<KpiCard
+								label="Ocupação média"
+								value={kpis.avgOccupancy}
+								format="percent"
+								icon="ph-chart-pie-slice"
+								tone="orange"
+								hint={
+									kpis.avgOccupancy === null
+										? "Sem edições marcadas com vagas definidas"
+										: "Média das edições marcadas com vagas definidas"
+								}
+							/>
+						</KpiGrid>
+					) : (
+						<KpiGrid columns={5} label="Indicadores do catálogo">
+							<KpiCard
+								label="Programas publicados"
+								value={kpis.published}
+								icon="ph-graduation-cap"
+								hint={`${plural(kpis.draft, "rascunho", "rascunhos")} · ${plural(kpis.archived, "arquivado", "arquivados")}`}
+								href={buildHref(BASE, null, { estado: "publicado" })}
+								highlight
+							/>
+							<KpiCard
+								label="Com edição marcada"
+								value={kpis.scheduled}
+								icon="ph-calendar-check"
+								tone="green"
+								hint="Publicados, a decorrer ou por começar"
+								href={buildHref(BASE, null, { estado: "publicado", edicao: "marcada", ordenar: "edicao", dir: "asc" })}
+							/>
+							<KpiCard
+								label="Começam em 60 dias"
+								value={kpis.upcoming60}
+								icon="ph-calendar-dots"
+								tone="teal"
+								hint="Edições com início nos próximos 60 dias"
+								href="/backoffice/edicoes"
+							/>
+							<KpiCard
+								label="Sem edição marcada"
+								value={kpis.withoutDate}
+								icon="ph-calendar-x"
+								tone="yellow"
+								hint={
+									kpis.withPastEdition > 0
+										? `Publicados sem data; ${plural(kpis.withPastEdition, "tem", "têm")} a data já passada`
+										: "Publicados sem data de início"
+								}
+								href={buildHref(BASE, null, { estado: "publicado", edicao: "sem-data" })}
+							/>
+							<KpiCard
+								label="Ocupação média"
+								value={kpis.avgOccupancy}
+								format="percent"
+								icon="ph-chart-pie-slice"
+								tone="orange"
+								hint={
+									kpis.avgOccupancy === null
+										? "Sem edições marcadas com vagas definidas"
+										: `${plural(kpis.enrolled, "inscrito", "inscritos")} em ${plural(kpis.seats, "vaga", "vagas")} das edições marcadas`
+								}
+							/>
+						</KpiGrid>
+					)}
+
+					<div>
+						<FlashRegion />
+						{kpis.total === 0 ? (
 							<EmptyState
-								plain
-								icon="ph-magnifying-glass"
-								title="Nenhum programa corresponde aos filtros"
-								description="Experimente outra pesquisa ou retire um dos filtros."
+								icon="ph-graduation-cap"
+								title={ownOnly ? "Ainda não tem programas atribuídos" : "Ainda não há programas"}
+								description={
+									ownOnly
+										? "Quando a gestão de formação o indicar como formador de um programa, ele aparece aqui."
+										: canManage
+											? "Crie o primeiro programa para ele aparecer no catálogo do site."
+											: "Os programas criados pela gestão de formação aparecem aqui."
+								}
 								action={
-									hasFilters ? (
-										<Link href={BASE} className="admin-btn admin-btn-outline">
-											<i className="ph ph-x" aria-hidden />
-											Limpar filtros
+									canManage ? (
+										<Link href={`${BASE}/novo`} className="admin-btn admin-btn-primary">
+											<i className="ph ph-plus" aria-hidden />
+											Novo programa
 										</Link>
 									) : undefined
 								}
 							/>
-						}
-					/>
-				)}
+						) : (
+							<DataTable
+								className="bo-programas-list"
+								caption={ownOnly ? "Os programas que lecciono" : "Programas do catálogo"}
+								columns={columns}
+								rows={list.rows}
+								rowKey={(row) => row.id}
+								sort={sort}
+								basePath={BASE}
+								searchParams={params}
+								pagination={{ page: list.page, pageSize: list.pageSize, total: list.total, itemLabel: ["programa", "programas"] }}
+								toolbar={
+									<TableToolbar
+										basePath={BASE}
+										searchParams={params}
+										search={{ placeholder: "Título do programa", label: "Pesquisar programa" }}
+										filters={filters}
+									/>
+								}
+								empty={
+									<EmptyState
+										plain
+										icon="ph-magnifying-glass"
+										title="Nenhum programa corresponde aos filtros"
+										description="Experimente outra pesquisa ou retire um dos filtros."
+										action={
+											hasFilters ? (
+												<Link href={BASE} className="admin-btn admin-btn-outline">
+													<i className="ph ph-x" aria-hidden />
+													Limpar filtros
+												</Link>
+											) : undefined
+										}
+									/>
+								}
+							/>
+						)}
+					</div>
+				</div>
 			</div>
-		</div>
+		</FlashProvider>
 	);
 }

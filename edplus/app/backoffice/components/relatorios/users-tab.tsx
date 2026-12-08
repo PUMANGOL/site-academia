@@ -55,7 +55,7 @@ export async function UsersTab({
 					icon="ph-user-plus"
 					delta={deltaOf(kpis.signUps, period)}
 					sparkline={trend.points.map((point) => point.value)}
-					href={links.users}
+					href={links.usersSignedUp(period)}
 					highlight
 				/>
 				<KpiCard
@@ -90,7 +90,7 @@ export async function UsersTab({
 					icon="ph-lock"
 					tone="yellow"
 					hint={kpis.banned === 0 ? "Nenhuma conta bloqueada" : "Bloqueio em vigor neste momento"}
-					href={links.users}
+					href={links.usersBlocked}
 				/>
 			</KpiGrid>
 

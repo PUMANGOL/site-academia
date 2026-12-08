@@ -37,7 +37,7 @@ export type CategoryFormInput = {
 // vazio ("") limpa o campo: o formulário só deve enviar os campos que mostra preenchidos.
 export type CategoryUpdateInput = Partial<CategoryFormInput>;
 
-const DUPLICATE_SLUG = "Já existe uma categoria com este slug.";
+const DUPLICATE_SLUG = "Já existe uma categoria com este identificador.";
 
 type CleanCategory = {
 	slug?: string;
@@ -66,7 +66,7 @@ function cleanInput(input: unknown): CleanCategory {
 	};
 
 	if (clean.slug !== undefined && !SLUG_PATTERN.test(clean.slug)) {
-		throw new ActionError("O slug só pode ter letras minúsculas, números e hífens.", "slug");
+		throw new ActionError("O identificador só pode ter letras minúsculas, números e hífens.", "slug");
 	}
 	if (clean.namePt !== undefined && !clean.namePt) {
 		throw new ActionError("Indique o nome em português.", "namePt");
@@ -97,7 +97,7 @@ export async function createCategory(input: CategoryFormInput): Promise<ActionRe
 	try {
 		const session = await assertPermission("courses.manage");
 		const clean = cleanInput(input);
-		if (clean.slug === undefined) throw new ActionError("Indique o slug.", "slug");
+		if (clean.slug === undefined) throw new ActionError("Indique o identificador.", "slug");
 		if (clean.namePt === undefined) throw new ActionError("Indique o nome em português.", "namePt");
 
 		const name = { pt: clean.namePt, en: clean.nameEn || clean.namePt };
@@ -149,7 +149,7 @@ export async function updateCategory(id: string, input: CategoryUpdateInput): Pr
 			// gráficas do site): mudar-lho deixava os programas dessa área sem área.
 			if (clean.slug !== undefined && clean.slug !== current.slug && isAreaSlug(current.slug)) {
 				throw new ActionError(
-					"Esta categoria é uma das áreas do catálogo do site: o slug não pode ser alterado.",
+					"Esta categoria é uma das áreas do catálogo do site: o identificador não pode ser alterado.",
 					"slug"
 				);
 			}

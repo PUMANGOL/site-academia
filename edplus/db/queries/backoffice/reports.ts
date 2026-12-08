@@ -10,6 +10,7 @@ import { sql } from "drizzle-orm";
 import type { EnrollmentStatus } from "@/db/schema/orders";
 import type { LeadOutcome } from "@/db/schema/types";
 import {
+	BUSINESS_HOURS_PER_DAY,
 	FIRST_RESPONSE_SLA_BUSINESS_HOURS,
 	FIRST_RESPONSE_SLA_LABEL,
 	bucketKey,
@@ -154,12 +155,16 @@ export type FirstResponseCompliance = {
 	slaBusinessHours: number;
 };
 
+// Faixas em horas úteis (um dia útil = 9 h, das 08:00 às 17:00). Os rótulos dizem a
+// duração e não um momento do calendário: "até ao fim do dia útil seguinte" só valeria
+// para pedidos chegados fora do horário (um pedido de Segunda às 10:00 respondido Terça
+// às 15:00 leva 14 h úteis e cai na faixa de 2 dias).
 const BANDS: { key: string; label: string; max: number }[] = [
 	{ key: "1h", label: "Até 1 hora útil", max: 1 },
 	{ key: "4h", label: "Entre 1 e 4 horas úteis", max: 4 },
-	{ key: "1d", label: "Até ao fim do dia útil seguinte", max: 9 },
-	{ key: "2d", label: "Até dois dias úteis (no prazo)", max: FIRST_RESPONSE_SLA_BUSINESS_HOURS },
-	{ key: "late", label: "Mais de dois dias úteis (fora do prazo)", max: Number.POSITIVE_INFINITY },
+	{ key: "1d", label: `Entre 4 horas e 1 dia útil (${BUSINESS_HOURS_PER_DAY} h)`, max: BUSINESS_HOURS_PER_DAY },
+	{ key: "2d", label: `Entre 1 e ${FIRST_RESPONSE_SLA_LABEL} (no prazo)`, max: FIRST_RESPONSE_SLA_BUSINESS_HOURS },
+	{ key: "late", label: `Mais de ${FIRST_RESPONSE_SLA_LABEL} (fora do prazo)`, max: Number.POSITIVE_INFINITY },
 ];
 
 function emptyTotals(): SlaTotals {

@@ -275,7 +275,7 @@ export default async function AdminPostsPage({
 					description="Os artigos da página Conhecimento do site: o que está publicado, o que está em rascunho e o que falta rever."
 					actions={
 						canManage ? (
-							<Link href={`${BASE}/novo`} className="admin-btn admin-btn-secondary">
+							<Link href={`${BASE}/novo`} className="admin-btn admin-btn-primary">
 								<i className="ph ph-plus" aria-hidden />
 								Nova notícia
 							</Link>
@@ -309,7 +309,7 @@ export default async function AdminPostsPage({
 							hint={
 								period.previous
 									? inPeriod.changePct === null && (inPeriod.change ?? 0) === 0
-										? `Tantas como nos ${period.previousLabel ?? "dias anteriores"}`
+										? "Tantas como no período anterior"
 										: undefined
 									: "Desde a primeira notícia"
 							}
@@ -477,7 +477,7 @@ export default async function AdminPostsPage({
 										}
 										action={
 											canManage ? (
-												<Link href={`${BASE}/novo`} className="admin-btn admin-btn-secondary">
+												<Link href={`${BASE}/novo`} className="admin-btn admin-btn-primary">
 													<i className="ph ph-plus" aria-hidden />
 													Nova notícia
 												</Link>

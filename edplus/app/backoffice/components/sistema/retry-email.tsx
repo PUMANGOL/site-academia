@@ -42,7 +42,7 @@ export function RetryEmailButton({
 			aria-label={pending ? undefined : `Tentar de novo: ${description}`}
 		>
 			<i className="ph ph-arrow-clockwise" aria-hidden />
-			{pending ? "A repetir..." : "Tentar de novo"}
+			{pending ? "A repetir…" : "Tentar de novo"}
 		</button>
 	);
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { CreateUserButton } from "@/app/backoffice/components/sistema/create-user";
 import { SistemaFeedback } from "@/app/backoffice/components/sistema/feedback";
 import {
@@ -37,7 +38,6 @@ import { BarsChart } from "@/app/backoffice/components/ui/charts";
 import {
 	getSignUpsTrend,
 	getUserKpis,
-	getUserVerificationCounts,
 	listUsers,
 	type UserFilters,
 	type UserListRow,
@@ -71,10 +71,6 @@ type AccessTab = (typeof ACCESS_TABS)[number];
 const STATE_OPTIONS = [
 	{ value: "activo", label: "Activo" },
 	{ value: "bloqueado", label: "Bloqueado" },
-];
-const VERIFIED_OPTIONS = [
-	{ value: "verificado", label: "Verificado" },
-	{ value: "por-verificar", label: "Por verificar" },
 ];
 // Data de registo: os mesmos atalhos do filtro de período, sem "Tudo" (é o "Todos" do campo).
 const SIGNUP_OPTIONS: readonly { value: PeriodPresetKey; label: string }[] = [
@@ -112,7 +108,6 @@ export default async function UsersPage({
 	const roleFilter: UserRole | null =
 		isUserRole(requestedRole) && tab !== "estudantes" && tabRoles.includes(requestedRole) ? requestedRole : null;
 	const stateParam = paramValue(params, "estado");
-	const verifiedParam = paramValue(params, "verificacao");
 	const signupParam = paramValue(params, "registo");
 	const signupKey = isSignupKey(signupParam) ? signupParam : null;
 
@@ -121,28 +116,31 @@ export default async function UsersPage({
 		role: roleFilter,
 		access: tab === "equipa" ? "backoffice" : tab === "estudantes" ? "site" : null,
 		state: stateParam === "activo" ? "active" : stateParam === "bloqueado" ? "banned" : null,
-		verified: verifiedParam === "verificado" ? "yes" : verifiedParam === "por-verificar" ? "no" : null,
 		period: signupKey ? presetPeriod(signupKey, now) : null,
 	};
-	const hasFilters = Boolean(q || roleFilter || filters.state || filters.verified || signupKey);
+	const hasFilters = Boolean(q || roleFilter || filters.state || signupKey);
 
 	const sort = parseSort(params, SORT_KEYS, { key: "created", direction: "desc" });
 	const page = parsePage(params);
 	// Período da secção "Registos e perfis" (e do indicador de novos registos).
 	const period = parsePeriod(params);
 
-	const [kpis, trend, verification, list] = await Promise.all([
+	const [kpis, trend, list] = await Promise.all([
 		getUserKpis(period, now),
 		getSignUpsTrend(period, { now }),
-		getUserVerificationCounts(),
 		listUsers(filters, { by: sort.key, direction: sort.direction }, { page, pageSize: PAGE_SIZE }, now),
 	]);
+
+	// Página para lá da última (a lista encolheu depois de uma acção, ou uma ligação antiga):
+	// volta à última página que existe, em vez de uma tabela vazia.
+	if (list.rows.length === 0 && list.total > 0 && list.page > list.pageCount) {
+		redirect(buildHref(USERS_PATH, params, { pagina: list.pageCount > 1 ? list.pageCount : null }));
+	}
 
 	// --- Indicadores ---
 	const signUps = kpis.signUps;
 	const signUpsDelta = signUps.changePct === null ? null : { value: signUps.changePct };
 	const signUpsHref = isSignupKey(period.key) ? buildHref(USERS_PATH, { registo: period.key, ordenar: "created" }) : undefined;
-	const allUnverified = verification.verified === 0 && verification.unverified > 0;
 
 	// --- Lista ---
 	const toolbarFilters: ToolbarFilter[] = [
@@ -150,11 +148,10 @@ export default async function UsersPage({
 			? []
 			: [{ name: "perfil", label: "Perfil", allLabel: "Todos", options: roleOptions(tabRoles) }]),
 		{ name: "estado", label: "Estado", options: STATE_OPTIONS },
-		{ name: "verificacao", label: "Verificação do e-mail", options: VERIFIED_OPTIONS },
 		{ name: "registo", label: "Registo", allLabel: "Qualquer data", options: SIGNUP_OPTIONS },
 	];
 	// O filtro antigo "funcao" passa a "perfil" no próximo envio do formulário.
-	const query = { ...params, funcao: undefined, perfil: roleFilter ?? undefined };
+	const query = { ...params, funcao: undefined, verificacao: undefined, perfil: roleFilter ?? undefined };
 	const clearHref = buildHref(USERS_PATH, null, {
 		acesso: tab === "todos" ? null : tab,
 		ordenar: paramValue(params, "ordenar"),
@@ -231,19 +228,6 @@ export default async function UsersPage({
 					<StatusBadge tone="success" dot>
 						Activo
 					</StatusBadge>
-				),
-		},
-		{
-			key: "verificado",
-			header: "Verificação",
-			nowrap: true,
-			cell: (row) =>
-				row.emailVerified ? (
-					<StatusBadge tone="success" icon="ph-seal-check">
-						Verificado
-					</StatusBadge>
-				) : (
-					<span className="bo-muted">Por verificar</span>
 				),
 		},
 		{
@@ -353,7 +337,6 @@ export default async function UsersPage({
 			<PageHeader
 				title="Utilizadores"
 				description="Contas da equipa e dos estudantes: perfil de acesso, estado, último acesso e registo."
-				breadcrumbs={[{ label: "Sistema" }, { label: "Utilizadores" }]}
 				actions={
 					<>
 						<Link href={ROLES_PATH} className="admin-btn admin-btn-outline">
@@ -366,11 +349,12 @@ export default async function UsersPage({
 			/>
 
 			<div className="bo-stack">
-				<KpiGrid columns={6} label="Indicadores das contas">
+				<KpiGrid columns={5} label="Indicadores das contas">
 					<KpiCard
 						label="Contas"
 						value={kpis.total}
 						icon="ph-users"
+						highlight
 						href={USERS_PATH}
 						hint={`${plural(kpis.staff, "da equipa", "da equipa")} · ${plural(kpis.students, "estudante", "estudantes")}`}
 					/>
@@ -379,7 +363,6 @@ export default async function UsersPage({
 						value={kpis.staff}
 						icon="ph-identification-badge"
 						tone="teal"
-						highlight
 						href={buildHref(USERS_PATH, { acesso: "equipa" })}
 						hint="Contas com um perfil que entra no backoffice."
 					/>
@@ -407,18 +390,6 @@ export default async function UsersPage({
 						tone="yellow"
 						href={buildHref(USERS_PATH, { estado: "bloqueado" })}
 						hint={kpis.banned === 0 ? "Nenhuma conta bloqueada." : "Não conseguem entrar no site nem no backoffice."}
-					/>
-					<KpiCard
-						label="E-mail por verificar"
-						value={verification.unverified}
-						icon="ph-envelope-simple"
-						tone="yellow"
-						href={buildHref(USERS_PATH, { verificacao: "por-verificar" })}
-						hint={
-							allUnverified
-								? "Nenhuma conta verificou o e-mail: o registo ainda não envia a mensagem de confirmação."
-								: `${plural(verification.staffUnverified, "da equipa", "da equipa")}. Verificados: ${formatNumber(verification.verified)}.`
-						}
 					/>
 				</KpiGrid>
 

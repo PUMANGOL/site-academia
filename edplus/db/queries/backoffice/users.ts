@@ -135,8 +135,6 @@ export type UserFilters = {
 	state?: "active" | "banned" | null;
 	// Data de registo (created_at).
 	period?: Pick<Period, "from" | "to"> | null;
-	// E-mail verificado ("yes") ou por verificar ("no").
-	verified?: "yes" | "no" | null;
 };
 
 export type UserSortKey = "name" | "email" | "role" | "created" | "lastAccess" | "enrolments";
@@ -151,7 +149,6 @@ export type UserListRow = {
 	rawRole: string;
 	role: UserRole;
 	roleLabel: string;
-	emailVerified: boolean;
 	// Bloqueada agora (o bloqueio pode ter data de fim).
 	banned: boolean;
 	banReason: string | null;
@@ -186,8 +183,6 @@ function userConditions(filters: UserFilters | undefined, now: Date): SQL[] {
 	if (filters.state === "banned") parts.push(bannedNow(now));
 	if (filters.state === "active") parts.push(sql`not ${bannedNow(now)}`);
 	if (filters.period) parts.push(inPeriod(sql`u.created_at`, filters.period));
-	if (filters.verified === "yes") parts.push(sql`u.email_verified`);
-	if (filters.verified === "no") parts.push(sql`not u.email_verified`);
 	const search = searchCondition(filters.search, [sql`u.name`, sql`u.email`, sql`u.username`]);
 	if (search) parts.push(search);
 	return parts;
@@ -196,7 +191,6 @@ function userConditions(filters: UserFilters | undefined, now: Date): SQL[] {
 function userSelect(now: Date): SQL {
 	return sql`
 		u.id, u.name, u.email, u.username, u.image, u.role as "rawRole",
-		u.email_verified as "emailVerified",
 		${bannedNow(now)} as banned, u.ban_reason as "banReason",
 		${isoTs(sql`u.ban_expires`)} as "banExpires",
 		${isoTs(sql`u.created_at`)} as "createdAt",
@@ -339,30 +333,6 @@ export async function getLinkableUsers(
 		])}
 		order by ${sortTextSql(sql`u.name`)}, u.id
 		limit ${Math.max(1, Math.min(500, options.limit ?? 200))}`);
-}
-
-// ---------- Verificação do e-mail ----------
-
-export type UserVerificationCounts = {
-	verified: number;
-	// Contas que ainda não confirmaram o e-mail (todas, e só as da equipa).
-	unverified: number;
-	staffUnverified: number;
-};
-
-// Contas com o e-mail verificado e por verificar, para o indicador da página "Utilizadores".
-export async function getUserVerificationCounts(): Promise<UserVerificationCounts> {
-	const row = await firstRow<Record<string, number | null>>(sql`
-		select
-			count(*) filter (where u.email_verified)::int as verified,
-			count(*) filter (where not u.email_verified)::int as unverified,
-			count(*) filter (where not u.email_verified and u.role = any(${textList(BACKOFFICE_ROLES)}))::int as "staffUnverified"
-		from "user" u`);
-	return {
-		verified: toNumber(row?.verified),
-		unverified: toNumber(row?.unverified),
-		staffUnverified: toNumber(row?.staffUnverified),
-	};
 }
 
 // ---------- Sessões de uma conta ----------

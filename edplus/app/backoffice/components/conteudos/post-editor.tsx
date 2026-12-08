@@ -80,6 +80,19 @@ export default function PostEditor({
 	const [saved, setSaved] = useState({ slug: initial?.slug ?? "", status: initial?.status ?? "draft" });
 	const formRef = useRef<HTMLFormElement>(null);
 
+	// A notícia acabada de criar abre com ?criada=1, que faz o servidor mostrar o aviso
+	// "Notícia criada.". O parâmetro sai logo do endereço, sem voltar a pedir a página: o aviso
+	// fica à vista até à gravação seguinte (o router.refresh já pede o endereço limpo) e
+	// recarregar a página não o repete. O primeiro argumento tem de ser null: um estado com as
+	// marcas internas do Next não actualizava o endereço que o router guarda.
+	useEffect(() => {
+		if (mode !== "edit") return;
+		const url = new URL(window.location.href);
+		if (!url.searchParams.has("criada")) return;
+		url.searchParams.delete("criada");
+		window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+	}, [mode]);
+
 	// Sair da página com alterações por guardar pede confirmação ao browser.
 	useEffect(() => {
 		if (!dirty) return;
@@ -265,7 +278,7 @@ export default function PostEditor({
 										setSavedAt(null);
 										setErrors((current) => ({ ...current, body: undefined }));
 									}}
-									placeholder="Escreva aqui o texto da notícia..."
+									placeholder="Escreva aqui o texto da notícia…"
 								/>
 							</div>
 							<div hidden={bodyLocale !== "en"} lang="en">
@@ -277,7 +290,7 @@ export default function PostEditor({
 										setSavedAt(null);
 										setErrors((current) => ({ ...current, body: undefined }));
 									}}
-									placeholder="Write the English version here..."
+									placeholder="Write the English version here…"
 								/>
 							</div>
 						</div>
@@ -401,7 +414,7 @@ export default function PostEditor({
 							{formError}
 						</span>
 					) : pending ? (
-						<span>A guardar...</span>
+						<span>A guardar…</span>
 					) : savedAt ? (
 						<span className="is-success">
 							<i className="ph ph-check-circle" aria-hidden />
@@ -432,7 +445,7 @@ export default function PostEditor({
 					</Link>
 					<button type="submit" className="admin-btn admin-btn-primary" disabled={pending}>
 						{pending
-							? "A guardar..."
+							? "A guardar…"
 							: mode === "create"
 								? values.status === "published"
 									? "Criar e publicar"

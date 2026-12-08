@@ -58,7 +58,7 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 // numeric(12,2): até 10 algarismos inteiros e 2 decimais.
 const PRICE_PATTERN = /^\d{1,10}(\.\d{1,2})?$/;
 
-const DUPLICATE_SLUG = "Já existe um programa com este slug.";
+const DUPLICATE_SLUG = "Já existe um programa com este endereço.";
 
 const statusLabels: Record<CourseStatus, string> = {
 	draft: "Rascunho",
@@ -81,7 +81,7 @@ function parseInput(input: unknown) {
 
 	const slug = text(input.slug);
 	if (!SLUG_PATTERN.test(slug) || slug.length > 180) {
-		throw new ActionError("O slug só pode ter letras minúsculas, números e hífens.", "slug");
+		throw new ActionError("O endereço só pode ter letras minúsculas, números e hífens.", "slug");
 	}
 	const titlePt = text(input.titlePt);
 	if (!titlePt) throw new ActionError("Indique o título em português.", "titlePt");

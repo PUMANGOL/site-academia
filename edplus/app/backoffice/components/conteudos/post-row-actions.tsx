@@ -26,7 +26,7 @@ function describe(intent: Intent, post: PostRef) {
 				title: "Publicar a notícia?",
 				body: `A notícia fica visível no site, em ${path}.`,
 				confirm: "Publicar",
-				pending: "A publicar...",
+				pending: "A publicar…",
 				done: "Notícia publicada.",
 				danger: false,
 			};
@@ -38,7 +38,7 @@ function describe(intent: Intent, post: PostRef) {
 						? `A notícia volta a rascunho e deixa de aparecer no site. Quem abrir ${path} encontra uma página não encontrada.`
 						: "A notícia volta a rascunho. Continua fora do site até ser publicada.",
 				confirm: "Passar a rascunho",
-				pending: "A guardar...",
+				pending: "A guardar…",
 				done: "A notícia passou a rascunho.",
 				danger: false,
 			};
@@ -50,7 +50,7 @@ function describe(intent: Intent, post: PostRef) {
 						? "A notícia deixa de aparecer no site e fica guardada no arquivo. Pode voltar a publicá-la mais tarde."
 						: "A notícia fica guardada no arquivo, fora do site. Pode voltar a publicá-la mais tarde.",
 				confirm: "Arquivar",
-				pending: "A arquivar...",
+				pending: "A arquivar…",
 				done: "Notícia arquivada.",
 				danger: false,
 			};
@@ -62,7 +62,7 @@ function describe(intent: Intent, post: PostRef) {
 						? "A notícia sai do site e é apagada de vez, com o texto e as traduções. Esta acção não pode ser desfeita."
 						: "A notícia é apagada de vez, com o texto e as traduções. Esta acção não pode ser desfeita.",
 				confirm: "Eliminar",
-				pending: "A eliminar...",
+				pending: "A eliminar…",
 				done: "Notícia eliminada.",
 				danger: true,
 			};

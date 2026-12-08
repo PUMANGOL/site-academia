@@ -1,6 +1,7 @@
 // Relatórios em Excel pedidos no backoffice. O pedido fica em email_jobs (template
 // "admin_report") e o worker gera o ficheiro e envia-o por email a quem o pediu.
 
+import { formatDay } from "./backoffice-period";
 import { isLeadKind, isLeadOutcome, leadKindLabels, leadOutcomeLabels } from "./leads";
 import { ROLE_LABELS, can, type Permission } from "./permissions";
 import type { UserRole } from "./roles";
@@ -112,7 +113,7 @@ export const reportDefinitions: ReportDefinition[] = [
 		type: "enrollments",
 		permission: reportPermissions.enrollments,
 		label: "Inscrições",
-		description: "Todas as inscrições com formando, curso, estado, valor e pagamento.",
+		description: "Todas as inscrições com formando, programa, estado, valor e pagamento.",
 		icon: "ph-clipboard-text",
 		periodLabel: "Data de inscrição",
 		filters: ["period", "course", "status"],
@@ -129,8 +130,8 @@ export const reportDefinitions: ReportDefinition[] = [
 	{
 		type: "courses",
 		permission: reportPermissions.courses,
-		label: "Cursos e ocupação",
-		description: "Por curso: vagas, inscritos, taxa de ocupação, conclusões e receita.",
+		label: "Programas e ocupação",
+		description: "Por programa: vagas, inscritos, taxa de ocupação, conclusões e receita.",
 		icon: "ph-chart-bar",
 		periodLabel: "Inscrições feitas entre",
 		filters: ["period"],
@@ -154,7 +155,7 @@ export const reportDefinitions: ReportDefinition[] = [
 		rowLabel: "Uma linha por conta",
 		contents: [
 			"Nome, e-mail e nome de utilizador",
-			"Perfil, e-mail verificado e bloqueio",
+			"Perfil e bloqueio",
 			"Data de registo e último acesso",
 			"Inscrições e programas concluídos",
 		],
@@ -237,7 +238,7 @@ export function cleanReportFilters(type: ReportType, input: ReportFilters): Repo
 		}
 	}
 	if (def.filters.includes("course") && input.courseId) {
-		if (!UUID.test(input.courseId)) throw new Error("Curso inválido.");
+		if (!UUID.test(input.courseId)) throw new Error("Programa inválido.");
 		filters.courseId = input.courseId;
 	}
 	if (def.filters.includes("status") && input.status) {
@@ -284,9 +285,9 @@ export function describeStatusFilter(type: ReportType, status: string | undefine
 	return label ? `Estado: ${label}` : null;
 }
 
+// "1 Jan 2026": o mesmo formato de datas do backoffice (resumo do Excel, actividade, pedidos).
 export function formatReportDay(value: string) {
-	const [year, month, day] = value.split("-");
-	return `${day}/${month}/${year}`;
+	return formatDay(value);
 }
 
 export function describePeriod(filters: ReportFilters) {

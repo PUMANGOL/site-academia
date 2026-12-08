@@ -203,9 +203,9 @@ export function PermissionsDemo() {
 				Perfil em sessão: <strong>{roleLabel}</strong>, com {permissions.length} permissões.
 			</p>
 			<div className="bo-guide-row">
-				<Can permission="leads.manage" fallback={<span className="bo-chip">Sem leads.manage: botão escondido</span>}>
+				<Can permission="leads.manage" fallback={<span className="bo-chip">Não trata pedidos: botão escondido</span>}>
 					<button type="button" className="admin-btn admin-btn-primary admin-btn-sm">
-						Só com leads.manage
+						Só para quem trata pedidos
 					</button>
 				</Can>
 				<Can
@@ -213,7 +213,7 @@ export function PermissionsDemo() {
 					fallback={<span className="bo-chip">Sem acesso a programas</span>}
 				>
 					<button type="button" className="admin-btn admin-btn-outline admin-btn-sm">
-						courses.manage ou courses.own
+						Só para quem gere ou lecciona programas
 					</button>
 				</Can>
 			</div>

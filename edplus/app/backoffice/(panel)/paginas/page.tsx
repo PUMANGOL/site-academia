@@ -145,7 +145,7 @@ export default async function AdminPagesPage() {
 									<div className="bo-cluster bo-conteudos-pagecard-actions">
 										<Link
 											href={`/backoffice/paginas/${page.slug}`}
-											className={`admin-btn ${canManage ? "admin-btn-primary" : "admin-btn-outline"}`}
+											className="admin-btn admin-btn-outline"
 											aria-label={`${canManage ? "Editar" : "Consultar"} a página ${page.title}`}
 										>
 											<i className={`ph ${canManage ? "ph-pencil-simple" : "ph-eye"}`} aria-hidden />

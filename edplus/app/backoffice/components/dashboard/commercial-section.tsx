@@ -10,13 +10,13 @@ import {
 	StatusBadge,
 	formatPercent,
 } from "@/app/backoffice/components/ui";
+import { responseState } from "@/app/backoffice/components/pedidos/parts";
 import { TrendChart } from "@/app/backoffice/components/ui/charts";
 import type { CommercialDashboard } from "@/db/queries/backoffice";
 import {
 	formatAge,
 	formatBusinessDuration,
 	formatDuration,
-	withinFirstResponseSla,
 	type Period,
 } from "@/lib/backoffice-period";
 import { axisLabel, count, deltaOf, links, trendDescription } from "./helpers";
@@ -85,8 +85,8 @@ export function CommercialSection({
 							backlog.new === 0
 								? "Nenhum pedido à espera"
 								: backlog.overdue > 0
-									? `Agora · ${backlog.overdue} fora do prazo de ${sla}`
-									: `Agora · todos dentro do prazo de ${sla}`
+									? `Agora · ${backlog.overdue} sem resposta fora do prazo de ${sla}`
+									: `Agora · nenhum sem resposta fora do prazo de ${sla}`
 						}
 						href={links.leadsNew}
 					/>
@@ -192,7 +192,10 @@ export function CommercialSection({
 						) : (
 							<ol className="bo-list bo-painel-list" aria-label="Pedidos por tratar, do mais antigo para o mais recente">
 								{openLeads.map((lead) => {
-									const overdue = !withinFirstResponseSla(lead.createdAt, now);
+									// A mesma regra da lista de pedidos e do KPI: um pedido já respondido
+									// (por exemplo, atribuído) não está fora do prazo, mesmo que continue "novo".
+									const state = responseState(lead, now);
+									const overdue = state.kind === "waiting" && state.overdue;
 									return (
 										<li key={lead.id}>
 											<div className="bo-list-main">
