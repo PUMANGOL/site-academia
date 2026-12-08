@@ -21,7 +21,7 @@ export {
 } from "./period";
 export { DataTable, SortLink, TableToolbar, type DataTableColumn, type ToolbarFilter } from "./data-table";
 export { SelectAllCheckbox, FormAutoSubmit } from "./table-client";
-export { Pagination } from "./pagination";
+export { Pagination, ResultCount } from "./pagination";
 export { StatusBadge, type StatusTone } from "./status-badge";
 export { EmptyState } from "./empty-state";
 export { Timeline, type TimelineItem } from "./timeline";

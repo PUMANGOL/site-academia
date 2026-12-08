@@ -505,9 +505,10 @@ export default async function LeadPage({
 								</>
 							)}
 							<p className="admin-help">
-								Conta só o horário de atendimento (dias úteis, das 8h às 17h; 48 horas úteis são dois dias de
-								trabalho). Vale como primeira resposta a primeira vez que a equipa muda o estado, atribui um
-								responsável ou regista um resultado; uma nota, só por si, não conta.
+								Conta só o horário de atendimento (de Segunda a Sexta, das 8h às 17h: os {FIRST_RESPONSE_SLA_LABEL}{" "}
+								do prazo são {FIRST_RESPONSE_SLA_BUSINESS_HOURS} horas de atendimento). Vale como primeira resposta a
+								primeira vez que a equipa muda o estado, atribui um responsável ou regista um resultado; uma nota, só
+								por si, não conta.
 							</p>
 						</div>
 					</Panel>

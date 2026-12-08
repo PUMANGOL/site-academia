@@ -101,7 +101,7 @@ export async function UsersTab({
 			>
 				<div className="bo-grid">
 					<Panel
-						className="bo-col-8 bo-relatorios-chart-panel"
+						className="bo-col-8"
 						headingLevel={3}
 						title="Contas criadas ao longo do tempo"
 						description={`Número de contas novas, ${trendWhen(period, trend.granularity)}, separando estudantes e equipa do backoffice.`}

@@ -196,7 +196,7 @@ export async function TrainingTab({
 				>
 					<div className="bo-grid">
 						<Panel
-							className="bo-col-8 bo-relatorios-chart-panel"
+							className="bo-col-8"
 							headingLevel={3}
 							title="Inscrições ao longo do tempo"
 							description={`Número de inscrições feitas, ${when}; a segunda linha mostra quantas delas já foram concluídas.`}
@@ -300,6 +300,7 @@ export async function TrainingTab({
 												<div className="bo-relatorios-row-bar">
 													<ProgressBar
 														label="Concluídas"
+														ariaLabel={`Inscrições concluídas em ${row.title}`}
 														value={row.completed}
 														max={Math.max(row.enrolled, 1)}
 														valueLabel={`${formatNumber(row.completed)} de ${formatNumber(row.enrolled)}`}
@@ -369,6 +370,7 @@ export async function TrainingTab({
 												) : (
 													<ProgressBar
 														label="Ocupação"
+														ariaLabel={`Ocupação de ${row.title}`}
 														value={row.enrolled}
 														max={Math.max(row.seats, 1)}
 														valueLabel={`${formatNumber(row.enrolled)} de ${count(row.seats, "vaga", "vagas")}`}

@@ -753,7 +753,7 @@ export default async function BackofficeStyleGuidePage({
 							icon="ph-hourglass-medium"
 							tone="yellow"
 							delta={{ value: 8, unit: "abs", goodWhen: "down" }}
-							hint="6 há mais de 48 horas úteis"
+							hint="6 há mais de 2 dias úteis"
 						/>
 						<KpiCard
 							label="Tempo até à primeira resposta"

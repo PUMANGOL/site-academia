@@ -33,17 +33,6 @@
 	padding-top: var(--bo-space-6);
 }
 
-/* ---------- Painéis com gráficos de séries ---------- */
-
-/* Os gráficos trazem uma tabela com os dados só para leitores de ecrã. Por ser tabela, cresce
-   até à largura do conteúdo e, posicionada em absoluto, alargava a área deslocável do ecrã
-   (via-se em telemóvel e a 1024px). O painel passa a ser a referência dela e corta o excesso;
-   continua a ser lida pelos leitores de ecrã. */
-.admin-shell .bo-relatorios-chart-panel {
-	position: relative;
-	overflow: clip;
-}
-
 /* ---------- Resultados e motivos ---------- */
 
 /* Donut à esquerda e motivos à direita quando o painel é largo; um por baixo do outro quando não. */

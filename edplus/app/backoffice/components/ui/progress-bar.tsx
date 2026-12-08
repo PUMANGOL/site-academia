@@ -6,6 +6,7 @@ export function ProgressBar({
 	value,
 	max = 100,
 	label,
+	ariaLabel,
 	valueLabel,
 	showValue = true,
 	tone = "success",
@@ -14,8 +15,11 @@ export function ProgressBar({
 }: {
 	value: number;
 	max?: number;
-	// Rótulo visível por cima da barra; sem ele, indique `ariaLabel` no rótulo da coluna.
+	// Rótulo visível por cima da barra (também o nome acessível, se não houver `ariaLabel`).
 	label?: string;
+	// Nome acessível mais completo do que o rótulo visível (ou sem rótulo visível): numa lista
+	// de barras iguais, "Ocupação de Condução Defensiva" em vez de só "Ocupação".
+	ariaLabel?: string;
 	// Texto do valor (por omissão a percentagem): "18 de 24 vagas".
 	valueLabel?: ReactNode;
 	showValue?: boolean;
@@ -47,7 +51,7 @@ export function ProgressBar({
 			<div
 				className="bo-progress-track"
 				role="progressbar"
-				aria-label={label ?? "Progresso"}
+				aria-label={ariaLabel ?? label ?? "Progresso"}
 				aria-valuemin={0}
 				aria-valuemax={100}
 				aria-valuenow={Math.round(percent)}

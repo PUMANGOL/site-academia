@@ -25,7 +25,6 @@ import { formatDate, type Period } from "@/lib/backoffice-period";
 import type { ReportDefinition } from "@/lib/reports";
 import { ExportsSection } from "./exports-section";
 import { axisLabel, count, deltaOf, formatBytes, inPeriodText, links, trendWhen } from "./helpers";
-import { TableHead } from "./parts";
 
 const PAGE_STATE_TONE: Record<PageStateRow["state"], StatusTone> = {
 	published: "success",
@@ -217,7 +216,7 @@ export async function ContentTab({
 			>
 				<div className="bo-grid">
 					<Panel
-						className="bo-col-8 bo-relatorios-chart-panel"
+						className="bo-col-8"
 						headingLevel={3}
 						title="Notícias publicadas ao longo do tempo"
 						description={`Número de notícias publicadas no site, ${trendWhen(period, trend.granularity)}.`}
@@ -265,12 +264,9 @@ export async function ContentTab({
 							rows={pages}
 							rowKey={(row) => row.slug}
 							stickyHeader={false}
-							toolbar={
-								<TableHead
-									title="Estado das páginas"
-									description={`Se o site mostra a versão publicada, se há um rascunho por publicar ou se ainda mostra o layout padrão${defaultPages > 0 ? ` (${formatNumber(defaultPages)} ainda no padrão)` : ""}.`}
-								/>
-							}
+							title="Estado das páginas"
+							description={`Se o site mostra a versão publicada, se há um rascunho por publicar ou se ainda mostra o layout padrão${defaultPages > 0 ? ` (${formatNumber(defaultPages)} ainda no padrão)` : ""}.`}
+							headingLevel={3}
 							emptyTitle="Sem páginas editáveis"
 							emptyDescription="As páginas que o backoffice pode editar aparecem aqui."
 						/>

@@ -85,7 +85,7 @@ function EditionItem({
 				{canSeeEnrolees ? (
 					<Link
 						href={`${base}?separador=inscritos`}
-						className="admin-btn admin-btn-ghost admin-btn-sm bo-programas-touch"
+						className="admin-btn admin-btn-ghost admin-btn-sm"
 						aria-label={`Ver os inscritos de ${edition.title}`}
 					>
 						Inscritos
@@ -94,7 +94,7 @@ function EditionItem({
 				{canManage ? (
 					<Link
 						href={`${base}?separador=editar#edicao`}
-						className="admin-btn admin-btn-outline admin-btn-sm bo-programas-touch"
+						className="admin-btn admin-btn-outline admin-btn-sm"
 						// Cada programa tem uma edição de cada vez: depois de realizada, mudar as datas é marcar a seguinte.
 						aria-label={
 							edition.editionState === "past"
@@ -226,7 +226,7 @@ export default async function EditionsPage({
 				canManage ? (
 					<Link
 						href={`/backoffice/cursos/${row.id}?separador=editar#edicao`}
-						className="admin-btn admin-btn-outline admin-btn-sm bo-programas-touch"
+						className="admin-btn admin-btn-outline admin-btn-sm"
 						aria-label={`Marcar datas para ${row.title}`}
 					>
 						Marcar datas
@@ -234,7 +234,7 @@ export default async function EditionsPage({
 				) : (
 					<Link
 						href={`/backoffice/cursos/${row.id}`}
-						className="admin-btn admin-btn-ghost admin-btn-sm bo-programas-touch"
+						className="admin-btn admin-btn-ghost admin-btn-sm"
 						aria-label={`Abrir ${row.title}`}
 					>
 						Abrir

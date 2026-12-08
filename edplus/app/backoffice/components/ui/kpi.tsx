@@ -52,6 +52,8 @@ export function KpiCard({
 	sparkline,
 	highlight = false,
 	size = "md",
+	alert,
+	className,
 }: {
 	label: string;
 	// Um número é formatado com `format`; texto ou nós vão tal como chegam.
@@ -70,12 +72,22 @@ export function KpiCard({
 	// Filete do trajecto no topo: para o indicador que conta mais no ecrã.
 	highlight?: boolean;
 	size?: "md" | "lg";
+	// Estado de alerta: moldura, valor e ícone no tom de perigo ou de aviso. A cor não vai
+	// sozinha: diga o problema por palavras no `hint` ("2 envios falhados").
+	alert?: "danger" | "warning";
+	className?: string;
 }) {
-	const className = [
+	// Valor em texto ("8 h 48 min", "3 Dez 2026"): pode partir linha num cartão estreito,
+	// em vez de sair pela margem. Os números formatados ficam sempre numa linha.
+	const isText = typeof value !== "number" && value !== null && value !== undefined;
+	const classes = [
 		"bo-kpi",
 		`admin-stat-tone-${tone}`,
 		highlight ? "is-highlight" : "",
 		size === "lg" ? "bo-kpi--lg" : "",
+		isText ? "is-text" : "",
+		alert ? `is-alert is-alert-${alert}` : "",
+		className ?? "",
 	]
 		.filter(Boolean)
 		.join(" ");
@@ -100,7 +112,9 @@ export function KpiCard({
 			<div className="bo-kpi-body">
 				<p className="bo-kpi-value">
 					{shown}
-					{unit ? <span className="bo-kpi-unit">{unit}</span> : null}
+					{/* Espaço verdadeiro antes da unidade: lê-se "6,5 h" (e não "6,5h") e é o ponto
+					    onde a unidade passa para a linha de baixo quando o valor é texto. */}
+					{unit ? <span className="bo-kpi-unit"> {unit}</span> : null}
 				</p>
 				{sparkline && sparkline.length > 1 ? <Sparkline values={sparkline} tone={sparkTone} /> : null}
 			</div>
@@ -116,13 +130,13 @@ export function KpiCard({
 
 	if (href) {
 		return (
-			<Link href={href} className={className}>
+			<Link href={href} className={classes}>
 				{content}
 			</Link>
 		);
 	}
 
-	return <div className={className}>{content}</div>;
+	return <div className={classes}>{content}</div>;
 }
 
 // Grelha de indicadores. `columns` é o número de colunas em ecrãs largos (2 a 6);

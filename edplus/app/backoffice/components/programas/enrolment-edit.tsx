@@ -81,7 +81,7 @@ export default function EnrolmentEdit({
 		<div className="bo-programas-actions is-row">
 			<button
 				type="button"
-				className="admin-btn admin-btn-outline admin-btn-sm bo-programas-touch"
+				className="admin-btn admin-btn-outline admin-btn-sm"
 				onClick={show}
 				aria-label={`Alterar a inscrição de ${learner}`}
 			>

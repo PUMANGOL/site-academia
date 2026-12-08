@@ -48,14 +48,6 @@
 	color: var(--bo-neutral-text);
 }
 
-/* O tempo até à primeira resposta ("8 h 48 min úteis") é o único valor comprido da faixa
-   de indicadores: pode quebrar a linha em vez de sair do cartão no telemóvel. */
-.admin-shell .bo-pedidos .bo-kpi-value:has(> .bo-pedidos-duration) {
-	min-width: 0;
-	flex-shrink: 1;
-	white-space: normal;
-}
-
 .admin-shell .bo-pedidos-chips {
 	display: flex;
 	flex-wrap: wrap;
@@ -268,17 +260,6 @@
 	padding-left: 1.125rem;
 }
 
-/* A tabela de dados do gráfico (alternativa em texto, .sr-only) tem o tamanho do conteúdo:
-   uma tabela não respeita width/height: 1px nem overflow: hidden e alargava a área de
-   conteúdo (deslocamento lateral em 1024 px, espaço vazio no fim da página em 1440 px).
-   O gráfico passa a conter e a cortar essa tabela; a margem deixa à vista o último
-   rótulo do eixo, que pode sair um pouco do desenho. */
-.admin-shell .bo-pedidos .bo-chart {
-	position: relative;
-	overflow: clip;
-	overflow-clip-margin: var(--bo-space-4);
-}
-
 .admin-shell .bo-pedidos-workload-name {
 	font-weight: 400;
 	text-align: left;
@@ -288,11 +269,7 @@
    3. Quadro
    -------------------------------------------------------------------------- */
 
-/* position: relative no quadro e nas listas de cartões: os textos .sr-only dos cartões
-   (absolutos) ficam contidos e cortados por estas caixas. Sem isto contavam para a área
-   de conteúdo e a página ganhava deslocamento lateral (colunas fora do ecrã) e espaço vazio. */
 .admin-shell .bo-pedidos-board {
-	position: relative;
 	grid-auto-columns: minmax(18rem, 1fr);
 	scroll-snap-type: x proximity;
 }
@@ -327,7 +304,6 @@
 
 /* Colunas compridas deslocam-se por dentro, para o quadro caber no ecrã. */
 .admin-shell .bo-pedidos-cards {
-	position: relative;
 	display: flex;
 	max-height: max(26rem, calc(100dvh - 15rem));
 	flex-direction: column;
@@ -710,13 +686,10 @@
    -------------------------------------------------------------------------- */
 
 @media (max-width: 767.98px) {
-	.admin-shell .bo-pedidos .admin-btn-sm,
+	/* Os botões pequenos já chegam aos 40 px pelo kit; as etiquetas dos filtros têm aqui
+	   32 px no computador, por isso o kit não lhes chega. */
 	.admin-shell .bo-pedidos-chips .bo-chip {
-		min-height: 2.5rem;
-	}
-
-	.admin-shell .bo-pedidos .admin-btn-sm.admin-btn-icon {
-		min-width: 2.5rem;
+		min-height: var(--bo-control-h);
 	}
 
 	.admin-shell .bo-pedidos-viewbar > .bo-segmented {

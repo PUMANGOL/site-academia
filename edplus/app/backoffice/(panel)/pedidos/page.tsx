@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { LeadExportButton } from "@/app/backoffice/components/pedidos/export-button";
 import { LeadFeedback } from "@/app/backoffice/components/pedidos/feedback";
 import { LeadBoard } from "@/app/backoffice/components/pedidos/lead-board";
@@ -78,13 +77,14 @@ function delta(metric: Metric, unit: "%" | "pp", goodWhen: "up" | "down"): KpiDe
 const count = (value: number, one: string, many: string) => `${formatNumber(value)} ${value === 1 ? one : many}`;
 
 // "8 h 48 min úteis" → valor "8 h 48 min" e unidade "úteis". Os espaços entre número e
-// unidade não partem: num cartão estreito (telemóvel) a linha só quebra entre os grupos.
-function businessDurationKpi(hours: number | null): { value: ReactNode; unit?: string } {
+// unidade não partem: num cartão estreito (telemóvel) o cartão só quebra a linha entre os
+// grupos (um valor em texto pode partir linha no KpiCard).
+function businessDurationKpi(hours: number | null): { value: string | null; unit?: string } {
 	if (hours === null) return { value: null };
 	const text = formatBusinessDuration(hours);
 	const keep = (part: string) => part.replace(/(\d) /g, "$1 ");
 	const [main, unit] = text.endsWith(" úteis") ? [text.slice(0, -" úteis".length), "úteis"] : [text, undefined];
-	return { value: <span className="bo-pedidos-duration">{keep(main)}</span>, unit };
+	return { value: keep(main), unit };
 }
 
 // "33 novos · 16 em tratamento · 12 fechados", por baixo do total de recebidos.
@@ -227,7 +227,8 @@ export default async function LeadsPage({
 	const exportFilters: ReportFilters = {
 		...(period.fromDay ? { from: period.fromDay } : {}),
 		...(period.toDay ? { to: period.toDay } : {}),
-		...(values.estado && values.estado !== OPEN_STATUS ? { status: values.estado } : {}),
+		// "Em aberto" vai como "open": o relatório também o entende (novo ou em tratamento).
+		...(values.estado ? { status: values.estado } : {}),
 		...(values.tipo ? { kind: values.tipo } : {}),
 		...(values.resultado ? { outcome: values.resultado } : {}),
 		...(values.responsavel ? { assignee: values.responsavel } : {}),
@@ -235,11 +236,10 @@ export default async function LeadsPage({
 	const exportApplied = [
 		`Período (data do pedido): ${period.label}`,
 		...(["tipo", "resultado", "responsavel"] as const).filter((name) => values[name]).map((name) => filterLabels[name]),
-		...(values.estado && values.estado !== OPEN_STATUS ? [filterLabels.estado] : []),
+		...(values.estado ? [filterLabels.estado] : []),
 	];
 	const exportIgnored = [
 		...(values.q ? [filterLabels.q] : []),
-		...(values.estado === OPEN_STATUS ? ["Estado: Em aberto (o ficheiro traz todos os estados)"] : []),
 		...(values.origem ? [filterLabels.origem] : []),
 		...(values.curso ? [filterLabels.curso] : []),
 	];

@@ -434,10 +434,12 @@ export const BUSINESS_DAY_START_HOUR = 8;
 export const BUSINESS_DAY_END_HOUR = 17;
 export const BUSINESS_HOURS_PER_DAY = BUSINESS_DAY_END_HOUR - BUSINESS_DAY_START_HOUR;
 
-// Objectivo de primeira resposta: "48 horas úteis", isto é, dois dias úteis.
+// Objectivo de primeira resposta: dois dias úteis (o site promete "48 horas úteis").
 // Em horas de atendimento são 2 × 9 h = 18 h (um pedido de Segunda às 10:00
 // tem de estar respondido até Quarta às 10:00; o fim-de-semana não conta).
-export const FIRST_RESPONSE_SLA_LABEL = "48 horas úteis";
+// No backoffice diz-se "2 dias úteis": os indicadores mostram horas úteis ao lado e
+// "48 h" lia-se como 48 horas de atendimento, não como dois dias.
+export const FIRST_RESPONSE_SLA_LABEL = "2 dias úteis";
 export const FIRST_RESPONSE_SLA_WORKING_DAYS = 2;
 export const FIRST_RESPONSE_SLA_BUSINESS_HOURS = FIRST_RESPONSE_SLA_WORKING_DAYS * BUSINESS_HOURS_PER_DAY;
 
@@ -478,7 +480,7 @@ function overlap(day: number, from: number, to: number) {
 	return Math.max(0, Math.min(to, close) - Math.max(from, open));
 }
 
-// Verdadeiro quando a resposta chegou dentro do objectivo ("48 horas úteis").
+// Verdadeiro quando a resposta chegou dentro do objectivo (2 dias úteis = 18 horas de atendimento).
 export function withinFirstResponseSla(createdAt: Date | string | number, respondedAt: Date | string | number) {
 	return businessHoursBetween(createdAt, respondedAt) <= FIRST_RESPONSE_SLA_BUSINESS_HOURS;
 }

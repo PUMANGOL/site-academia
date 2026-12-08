@@ -65,12 +65,9 @@
 	max-width: 12rem;
 }
 
-/* Acções de uma linha (menu, botões) e a resposta da acção por baixo.
-   position: relative prende aqui as mensagens só para leitores de ecrã (.sr-only, que são
-   absolutas): sem isto, numa tabela que se desloca para o lado elas escapavam ao recorte
-   e faziam a página inteira deslocar-se na horizontal no telemóvel. */
+/* Acções de uma linha (menu, botões) e a resposta da acção por baixo. As mensagens só para
+   leitores de ecrã (.sr-only, absolutas) ficam presas à caixa de deslocamento da tabela (kit). */
 .admin-shell .bo-programas-actions {
-	position: relative;
 	display: flex;
 	flex-direction: column;
 	align-items: flex-end;
@@ -126,18 +123,6 @@
 @media (prefers-reduced-motion: reduce) {
 	.admin-shell .bo-programas-spin {
 		animation: none;
-	}
-}
-
-/* No telemóvel os alvos de toque das linhas têm pelo menos 40 px. */
-@media (max-width: 767.98px) {
-	.admin-shell .bo-programas-actions.is-row .admin-btn,
-	.admin-shell .admin-btn.bo-programas-touch {
-		min-height: var(--bo-control-h);
-	}
-
-	.admin-shell .bo-programas-actions.is-row .admin-btn-icon {
-		width: var(--bo-control-h);
 	}
 }
 

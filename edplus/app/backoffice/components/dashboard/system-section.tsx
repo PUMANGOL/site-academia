@@ -94,25 +94,24 @@ export function SystemSection({ data, period, now }: { data: SystemDashboardView
 									href={links.emailsPending}
 								/>
 								{/* Um falhado que seja tem de saltar à vista: cartão, valor e etiqueta a vermelho, com texto. */}
-								<div className={emails.failed > 0 ? "bo-painel-kpi-alert" : "bo-painel-kpi-plain"}>
-									<KpiCard
-										label="E-mails falhados"
-										value={emails.failed}
-										icon={emails.failed > 0 ? "ph-warning-circle" : "ph-check-circle"}
-										tone="green"
-										hint={
-											emails.failed > 0 ? (
-												<span className="bo-painel-kpi-alert-note">
-													<i className="ph ph-warning" aria-hidden />
-													A precisar de atenção
-												</span>
-											) : (
-												"Nenhum envio falhado"
-											)
-										}
-										href={links.emailsFailed}
-									/>
-								</div>
+								<KpiCard
+									label="E-mails falhados"
+									value={emails.failed}
+									icon={emails.failed > 0 ? "ph-warning-circle" : "ph-check-circle"}
+									tone="green"
+									alert={emails.failed > 0 ? "danger" : undefined}
+									hint={
+										emails.failed > 0 ? (
+											<span className="bo-painel-kpi-alert-note">
+												<i className="ph ph-warning" aria-hidden />
+												A precisar de atenção
+											</span>
+										) : (
+											"Nenhum envio falhado"
+										)
+									}
+									href={links.emailsFailed}
+								/>
 							</>
 						) : null}
 					</KpiGrid>

@@ -65,34 +65,39 @@ export function ChartFrame({
 			) : !isEmpty && autoSummary ? (
 				<figcaption className="sr-only">{autoSummary}</figcaption>
 			) : null}
+			{/* A tabela fica dentro de um bloco .sr-only e não é ela própria .sr-only: uma tabela
+			    ignora width: 1px e cresce até ao tamanho do conteúdo, o que alargava a página
+			    (deslocamento lateral no telemóvel e a 1024 px). O bloco de 1 px corta-a. */}
 			{!isEmpty && table ? (
-				<table className="sr-only">
-					<caption>{title}</caption>
-					<thead>
-						<tr>
-							{table.columns.map((column) => (
-								<th key={column} scope="col">
-									{column}
-								</th>
-							))}
-						</tr>
-					</thead>
-					<tbody>
-						{table.rows.map((row, rowIndex) => (
-							<tr key={rowIndex}>
-								{row.map((cell, cellIndex) =>
-									cellIndex === 0 ? (
-										<th key={cellIndex} scope="row">
-											{cell}
-										</th>
-									) : (
-										<td key={cellIndex}>{cell}</td>
-									)
-								)}
+				<div className="sr-only">
+					<table>
+						<caption>{title}</caption>
+						<thead>
+							<tr>
+								{table.columns.map((column) => (
+									<th key={column} scope="col">
+										{column}
+									</th>
+								))}
 							</tr>
-						))}
-					</tbody>
-				</table>
+						</thead>
+						<tbody>
+							{table.rows.map((row, rowIndex) => (
+								<tr key={rowIndex}>
+									{row.map((cell, cellIndex) =>
+										cellIndex === 0 ? (
+											<th key={cellIndex} scope="row">
+												{cell}
+											</th>
+										) : (
+											<td key={cellIndex}>{cell}</td>
+										)
+									)}
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
 			) : null}
 		</figure>
 	);

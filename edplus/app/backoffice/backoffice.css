@@ -28,6 +28,7 @@
    20. Relatórios e pedidos
    21. Área do aluno
    22. Guia visual
+   22b. Alvos de toque no telemóvel e em ecrãs tácteis
    23. Movimento reduzido e impressão
    ========================================================================== */
 
@@ -1573,14 +1574,16 @@ html:has(.admin-shell),
 	gap: var(--bo-space-3);
 }
 
-/* Em cartões estreitos a linha miniatura encolhe (até desaparecer); o valor nunca é cortado. */
+/* Em cartões estreitos a linha miniatura encolhe (até desaparecer); o valor nunca é cortado.
+   O peso de encolhimento da linha é muito maior do que o de um valor em texto (que também
+   encolhe, partindo linha): a linha cede primeiro, o valor só depois. */
 .admin-shell .bo-kpi-body > .bo-kpi-value {
 	flex-shrink: 0;
 }
 
 .admin-shell .bo-kpi-body > .bo-spark {
 	min-width: 0;
-	flex: 0 1 5.5rem;
+	flex: 0 1000 5.5rem;
 }
 
 .admin-shell .admin-stat-value,
@@ -1599,12 +1602,63 @@ html:has(.admin-shell),
 	font-size: var(--bo-fs-32);
 }
 
+/* A unidade traz o seu próprio espaço (no tamanho dela): sem margem. */
 .admin-shell .bo-kpi-unit {
-	margin-left: 0.15em;
 	font-size: var(--bo-fs-14);
 	font-weight: 600;
 	letter-spacing: 0;
 	color: var(--bo-text-soft);
+}
+
+/* Valor em texto ("8 h 48 min úteis", "3 Dez 2026"): parte linha nos espaços quando não cabe
+   no cartão, em vez de sair pela margem (telemóvel, cartões de seis colunas). */
+.admin-shell .bo-kpi.is-text .bo-kpi-body > .bo-kpi-value {
+	min-width: 0;
+	flex-shrink: 1;
+}
+
+.admin-shell .bo-kpi.is-text .bo-kpi-value {
+	white-space: normal;
+	overflow-wrap: break-word;
+}
+
+/* No telemóvel (duas colunas de cartões) um valor em texto desce um degrau da escala. */
+@media (max-width: 575.98px) {
+	.admin-shell .bo-kpi.is-text:not(.bo-kpi--lg) .bo-kpi-value {
+		font-size: var(--bo-fs-20);
+	}
+}
+
+/* Estado de alerta: moldura, fundo, valor e ícone no tom do estado. O texto do `hint` diz
+   o problema (a cor nunca vai sozinha). */
+.admin-shell .bo-kpi.is-alert {
+	--bo-kpi-alert-bg: var(--bo-danger-bg);
+	--bo-kpi-alert-text: var(--bo-danger-text);
+	--bo-kpi-alert-line: var(--bo-danger-line);
+	--bo-kpi-alert-hover: var(--bo-danger);
+	border-color: var(--bo-kpi-alert-line);
+	background: color-mix(in srgb, var(--bo-kpi-alert-bg) 45%, var(--bo-surface));
+}
+
+.admin-shell .bo-kpi.is-alert.is-alert-warning {
+	--bo-kpi-alert-bg: var(--bo-warning-bg);
+	--bo-kpi-alert-text: var(--bo-warning-text);
+	--bo-kpi-alert-line: var(--bo-warning-line);
+	--bo-kpi-alert-hover: var(--bo-warning-text);
+}
+
+/* Ganha aos tons do ícone (também os do tema escuro). */
+.admin-shell .bo-kpi.is-alert.is-alert-danger,
+.admin-shell .bo-kpi.is-alert.is-alert-warning {
+	--bo-kpi-tone: var(--bo-kpi-alert-text);
+}
+
+.admin-shell .bo-kpi.is-alert .bo-kpi-value {
+	color: var(--bo-kpi-alert-text);
+}
+
+.admin-shell a.bo-kpi.is-alert:hover {
+	border-color: var(--bo-kpi-alert-hover);
 }
 
 .admin-shell .admin-stat-meta,
@@ -2438,9 +2492,10 @@ html:has(.admin-shell),
 	gap: var(--bo-space-2);
 }
 
+/* Datas com a altura dos outros controlos (40 px, como o botão "Aplicar" ao lado). */
 .admin-shell .bo-period-custom .admin-input {
 	width: 9.5rem;
-	min-height: 2.375rem;
+	min-height: var(--bo-control-h);
 }
 
 .admin-shell .bo-period-custom > span {
@@ -2453,6 +2508,46 @@ html:has(.admin-shell),
 	margin: 0;
 	font-size: var(--bo-fs-12);
 	color: var(--bo-text-soft);
+}
+
+/* No telemóvel os atalhos de período não cabem numa linha: deslizavam para o lado sem nada que
+   o indicasse ("Tudo" ficava escondido). Ficam numa grelha (3 × 2 com os seis atalhos), todos
+   à vista e com 40 px de altura; as datas enchem a linha. */
+@media (max-width: 575.98px) {
+	.admin-shell .bo-period > .bo-segmented {
+		display: grid;
+		width: 100%;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 2px;
+		overflow: visible;
+	}
+
+	/* Dois ou quatro atalhos: duas colunas, sem um buraco na grelha. */
+	.admin-shell .bo-period > .bo-segmented:has(> :nth-child(2):last-child),
+	.admin-shell .bo-period > .bo-segmented:has(> :nth-child(4):last-child) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.admin-shell .bo-period > .bo-segmented:has(> :only-child) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.admin-shell .bo-period > .bo-segmented > a {
+		min-height: var(--bo-control-h);
+		justify-content: center;
+		padding: 0 var(--bo-space-2);
+		text-align: center;
+	}
+
+	.admin-shell .bo-period-custom {
+		width: 100%;
+	}
+
+	.admin-shell .bo-period-custom .admin-input {
+		width: auto;
+		min-width: 0;
+		flex: 1 1 8.5rem;
+	}
 }
 
 /* Filtros activos em forma de etiqueta removível. */
@@ -2695,8 +2790,12 @@ html:has(.admin-shell),
 	box-shadow: var(--bo-shadow-1);
 }
 
+/* position: relative faz da caixa de deslocamento a referência dos textos .sr-only (absolutos)
+   das células: ficam cortados por ela. Sem isto escapavam ao recorte e a página inteira
+   ganhava 300–600 px de deslocamento lateral no telemóvel. */
 .admin-shell .admin-table-wrap,
 .admin-shell .bo-table-scroll {
+	position: relative;
 	overflow-x: auto;
 	overscroll-behavior-x: contain;
 }
@@ -3693,7 +3792,9 @@ html:has(.admin-shell),
 	height: 16rem;
 }
 
+/* position: relative: o texto alternativo (.sr-only, absoluto) fica preso à moldura do gráfico. */
 .admin-shell .bo-chart {
+	position: relative;
 	display: flex;
 	min-width: 0;
 	flex-direction: column;
@@ -5444,8 +5545,11 @@ html:has(.admin-shell),
 	padding-bottom: 0;
 }
 
-/* Quadro (kanban) por estado. */
+/* Quadro (kanban) por estado. position: relative no quadro, nas colunas e nos cartões: os
+   textos .sr-only (absolutos) dos cartões ficam contidos pelo deslocamento do quadro, em vez de
+   alargarem a página (colunas fora do ecrã, espaço vazio no fim). */
 .admin-shell .bo-board {
+	position: relative;
 	display: grid;
 	grid-auto-columns: minmax(17rem, 1fr);
 	grid-auto-flow: column;
@@ -5456,6 +5560,7 @@ html:has(.admin-shell),
 }
 
 .admin-shell .bo-board-column {
+	position: relative;
 	display: flex;
 	min-width: 0;
 	flex-direction: column;
@@ -5477,6 +5582,7 @@ html:has(.admin-shell),
 }
 
 .admin-shell .bo-board-card {
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	gap: var(--bo-space-2);
@@ -5722,6 +5828,38 @@ html:has(.admin-shell),
 	font-size: var(--bo-fs-12);
 	text-align: center;
 	color: var(--bo-text-soft);
+}
+
+/* --------------------------------------------------------------------------
+   22b. Alvos de toque no telemóvel e em ecrãs tácteis
+   -------------------------------------------------------------------------- */
+
+/* Os controlos pequenos (32 px ou menos) servem as linhas densas do computador. Em ecrãs
+   estreitos ou com ponteiro grosso (dedo) chegam aos 40 px de altura; no computador com rato
+   ficam como estão. A paginação (36 px) fica de fora: sete páginas têm de caber em 390 px. */
+@media (max-width: 767.98px), (pointer: coarse) {
+	.admin-shell .admin-btn-sm,
+	.admin-shell .admin-input-sm {
+		min-height: var(--bo-control-h);
+	}
+
+	.admin-shell .admin-btn-icon.admin-btn-sm,
+	.admin-shell .admin-btn-sm:has(> .sr-only):not(:has(> :not(i):not(.sr-only))) {
+		width: var(--bo-control-h);
+	}
+
+	.admin-shell .bo-segmented > a,
+	.admin-shell .bo-segmented > button {
+		min-height: var(--bo-control-h);
+	}
+
+	/* Só as etiquetas que são ligações ou botões (filtros activos, "Ir para"). */
+	.admin-shell a.bo-chip,
+	.admin-shell button.bo-chip {
+		min-height: var(--bo-control-h);
+		padding: 0 var(--bo-space-4);
+		font-size: var(--bo-fs-13);
+	}
 }
 
 /* --------------------------------------------------------------------------

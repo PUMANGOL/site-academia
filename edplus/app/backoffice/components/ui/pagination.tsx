@@ -14,6 +14,27 @@ function pageList(current: number, last: number): (number | "gap")[] {
 	return result;
 }
 
+// Contagem de resultados sem paginação ("7 edições", "Sem edições"), para listas que mostram
+// tudo de uma vez: o mesmo texto e a mesma região anunciada que a Pagination.
+export function ResultCount({
+	total,
+	itemLabel = ["resultado", "resultados"],
+	className,
+}: {
+	total: number;
+	// Singular e plural do que se está a contar.
+	itemLabel?: readonly [string, string];
+	className?: string;
+}) {
+	return (
+		<div className={className ? `bo-pagination ${className}` : "bo-pagination"}>
+			<p className="bo-pagination-info" role="status">
+				{total === 0 ? `Sem ${itemLabel[1]}` : `${formatNumber(total)} ${total === 1 ? itemLabel[0] : itemLabel[1]}`}
+			</p>
+		</div>
+	);
+}
+
 // Paginação guiada por ?pagina= (ligações simples).
 export function Pagination({
 	page,

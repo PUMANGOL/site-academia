@@ -104,6 +104,9 @@ export function DataTable<T>({
 	selectable,
 	rowClassName,
 	className,
+	title,
+	description,
+	headingLevel = 2,
 }: {
 	columns: readonly DataTableColumn<T>[];
 	rows: readonly T[];
@@ -134,8 +137,14 @@ export function DataTable<T>({
 	selectable?: { name?: string; value: (row: T) => string; label: (row: T) => string; form?: string };
 	rowClassName?: (row: T) => string | undefined;
 	className?: string;
+	// Título visível do cartão (como o do Panel), por cima da barra de ferramentas.
+	title?: ReactNode;
+	description?: ReactNode;
+	// Use 3 quando a tabela está dentro de uma Section (que já tem o h2).
+	headingLevel?: 2 | 3 | 4;
 }) {
 	const path = basePath ?? "";
+	const Heading = `h${headingLevel}` as "h2" | "h3" | "h4";
 	const selectName = selectable?.name ?? "ids";
 	const tableClass = ["admin-table", "bo-table", compact ? "bo-table-compact" : "", selectable ? "bo-table-selectable" : ""]
 		.filter(Boolean)
@@ -143,6 +152,14 @@ export function DataTable<T>({
 
 	return (
 		<div className={className ? `bo-table-card ${className}` : "bo-table-card"}>
+			{title || description ? (
+				<div className="bo-panel-head">
+					<div className="bo-panel-heading">
+						{title ? <Heading className="bo-panel-title">{title}</Heading> : null}
+						{description ? <p className="bo-panel-description">{description}</p> : null}
+					</div>
+				</div>
+			) : null}
 			{toolbar}
 			{bulkBar}
 			{rows.length === 0 ? (

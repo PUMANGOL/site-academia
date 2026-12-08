@@ -37,7 +37,6 @@ import { LEAD_KINDS, leadKindLabels } from "@/lib/leads";
 import { NO_ASSIGNEE, reportOutcomeOptions, type ReportDefinition } from "@/lib/reports";
 import { ExportsSection } from "./exports-section";
 import { axisLabel, count, deltaOf, formatBusinessShort, inPeriodText, links, trendWhen } from "./helpers";
-import { TableHead } from "./parts";
 
 // Cada tipo de pedido tem sempre a mesma cor em todos os gráficos do separador.
 const KIND_COLORS: Record<LeadKind, ChartColor> = {
@@ -289,7 +288,7 @@ export async function CommercialTab({
 			>
 				<div className="bo-grid">
 					<Panel
-						className="bo-col-8 bo-relatorios-chart-panel"
+						className="bo-col-8"
 						headingLevel={3}
 						title="Pedidos recebidos por tipo"
 						description={`Número de pedidos que chegaram pelo site, ${when}, empilhados pelo tipo de pedido.`}
@@ -474,11 +473,11 @@ export async function CommercialTab({
 			<Section
 				id="equipa"
 				title="Equipa e prazo de resposta"
-				description={`Quem trata os pedidos e se a primeira resposta chega dentro de ${slaLabel} (dias úteis, das 8h às 17h).`}
+				description={`Quem trata os pedidos e se a primeira resposta chega dentro de ${slaLabel} (de Segunda a Sexta, das 8h às 17h).`}
 			>
 				<div className="bo-grid">
 					<Panel
-						className="bo-col-8 bo-relatorios-chart-panel"
+						className="bo-col-8"
 						headingLevel={3}
 						title={`Cumprimento do prazo de ${slaLabel}`}
 						description={`Pedidos recebidos ${when}, pela situação da primeira resposta face ao prazo.`}
@@ -533,12 +532,9 @@ export async function CommercialTab({
 							rowKey={(row) => row.userId ?? "sem-responsavel"}
 							stickyHeader={false}
 							compact
-							toolbar={
-								<TableHead
-									title="Carga e tempo de resposta por pessoa"
-									description={`«Em aberto agora» é o estado de hoje. As outras colunas contam os pedidos recebidos (ou fechados) no período, pelo responsável actual; «No prazo» é a parte respondida em ${slaLabel}.`}
-								/>
-							}
+							title="Carga e tempo de resposta por pessoa"
+							description={`«Em aberto agora» é o estado de hoje. As outras colunas contam os pedidos recebidos (ou fechados) no período, pelo responsável actual; «No prazo» é a parte respondida em ${slaLabel}.`}
+							headingLevel={3}
 							emptyTitle="Sem pedidos atribuídos"
 							emptyDescription="Ninguém tem pedidos em aberto nem pedidos recebidos no período."
 						/>

@@ -497,4 +497,5 @@ const REPORT_LABELS: Record<string, string> = {
 	courses: "Cursos e ocupação",
 	users: "Utilizadores",
 	companyRequests: "Pedidos do site",
+	posts: "Notícias",
 };

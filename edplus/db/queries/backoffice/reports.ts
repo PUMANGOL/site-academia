@@ -120,7 +120,7 @@ export async function getLeadOutcomeReasons(period: Period, limitPerOutcome = 5)
 
 // ---------- Prazo de primeira resposta ----------
 
-// Cada pedido do período cai numa de quatro situações face ao prazo (48 horas úteis):
+// Cada pedido do período cai numa de quatro situações face ao prazo (2 dias úteis):
 // respondido dentro, respondido fora, sem resposta e já fora, sem resposta e ainda dentro.
 // O cumprimento conta os três primeiros (o último ainda não se pode avaliar), como em getLeadKpis.
 export type SlaFields = "within" | "late" | "overdue" | "waiting";

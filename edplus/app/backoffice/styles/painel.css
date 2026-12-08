@@ -11,15 +11,6 @@
 	margin-top: 0;
 }
 
-/* A tabela alternativa dos gráficos (só para leitores de ecrã) é mais larga do que um
-   telemóvel e, sendo uma tabela, não obedece ao overflow do .sr-only: alargava a área de
-   conteúdo e a página ganhava deslocamento horizontal. Fica presa à moldura do gráfico. */
-.admin-shell .bo-painel .bo-chart {
-	position: relative;
-	overflow: hidden;
-	overflow: clip;
-}
-
 /* Num indicador com variação e nota, a nota passa para a linha de baixo: lado a lado,
    "vs. 30 dias anteriores" e "27 de 40 pedidos" liam-se como uma só frase. */
 .admin-shell .bo-painel .bo-kpi-foot > .bo-delta + .bo-kpi-hint + .bo-kpi-hint {
@@ -62,41 +53,6 @@
 	font-size: var(--bo-fs-12);
 	font-weight: 600;
 	color: var(--bo-text-soft);
-}
-
-/* No telemóvel os seis atalhos de período não cabem numa linha: deslizavam para o lado sem
-   nada que o indicasse ("Tudo" ficava escondido). Aqui ficam numa grelha de 3 × 2, todos à
-   vista e com 40 px de altura. Só no painel: o filtro do kit não muda nos outros ecrãs. */
-@media (max-width: 575.98px) {
-	.admin-shell .bo-painel-controls .bo-segmented {
-		display: grid;
-		width: 100%;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 2px;
-		overflow: visible;
-	}
-
-	.admin-shell .bo-painel-controls .bo-segmented > a {
-		min-height: 2.5rem;
-		justify-content: center;
-		padding: 0 var(--bo-space-2);
-		text-align: center;
-	}
-}
-
-/* Alvos de toque confortáveis no telemóvel (40 px): as ligações "Ir para" e os botões
-   pequenos dos cabeçalhos de secção e de painel. */
-@media (max-width: 767.98px) {
-	.admin-shell .bo-painel-jump .bo-chip {
-		min-height: 2.5rem;
-		padding: 0 var(--bo-space-4);
-		font-size: var(--bo-fs-13);
-	}
-
-	.admin-shell .bo-painel .bo-section-head .admin-btn-sm,
-	.admin-shell .bo-painel .bo-panel-actions .admin-btn-sm {
-		min-height: 2.5rem;
-	}
 }
 
 /* ---- A precisar de atenção ---- */
@@ -346,48 +302,9 @@
 	align-items: start;
 }
 
-/* ---- Indicador com valor em texto (durações) ---- */
-
-/* "8 h 48 min úteis" não cabe numa linha num cartão de telemóvel: aqui o valor pode
-   partir linha, em vez de ser cortado pela margem do cartão. */
-.admin-shell .bo-painel-kpi-text > .bo-kpi .bo-kpi-body > .bo-kpi-value {
-	min-width: 0;
-	flex-shrink: 1;
-	white-space: normal;
-}
-
-/* O valor já termina num espaço (o ponto onde a unidade pode partir linha): sem margem a mais. */
-.admin-shell .bo-painel-kpi-text > .bo-kpi .bo-kpi-unit {
-	margin-left: 0;
-}
-
-/* No telemóvel (duas colunas de cartões) o valor desce um degrau da escala, para
-   "8 h 48 min" caber inteiro numa linha e só a unidade passar para baixo. */
-@media (max-width: 575.98px) {
-	.admin-shell .bo-painel-kpi-text > .bo-kpi .bo-kpi-value {
-		font-size: var(--bo-fs-20);
-	}
-}
-
 /* ---- Indicador em alerta (e-mails falhados) ---- */
 
-/* O invólucro não entra na grelha: o cartão continua a ser o item. */
-.admin-shell .bo-painel-kpi-text,
-.admin-shell .bo-painel-kpi-alert,
-.admin-shell .bo-painel-kpi-plain {
-	display: contents;
-}
-
-.admin-shell .bo-painel-kpi-alert > .bo-kpi {
-	--bo-kpi-tone: var(--bo-danger-text);
-	border-color: var(--bo-danger-line);
-	background: color-mix(in srgb, var(--bo-danger-bg) 45%, var(--bo-surface));
-}
-
-.admin-shell .bo-painel-kpi-alert > .bo-kpi .bo-kpi-value {
-	color: var(--bo-danger-text);
-}
-
+/* O cartão em alerta é do kit (KpiCard alert="danger"); aqui só a nota com o ícone. */
 .admin-shell .bo-painel-kpi-alert-note {
 	display: inline-flex;
 	align-items: flex-start;
@@ -400,10 +317,6 @@
 	flex-shrink: 0;
 	margin-top: 0.125rem;
 	font-size: var(--bo-fs-14);
-}
-
-.admin-shell .bo-painel-kpi-alert > a.bo-kpi:hover {
-	border-color: var(--bo-danger);
 }
 
 @media (prefers-reduced-motion: reduce) {

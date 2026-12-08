@@ -48,7 +48,7 @@ export function LeadOutcomeBadge({ outcome }: { outcome: LeadOutcome }) {
 	);
 }
 
-// Primeira resposta de um pedido face ao objectivo (48 horas úteis = 18 horas de atendimento).
+// Primeira resposta de um pedido face ao objectivo (2 dias úteis = 18 horas de atendimento).
 export type ResponseState =
 	| { kind: "answered"; hours: number; within: boolean; text: string }
 	| { kind: "waiting"; hours: number; overdue: boolean; remaining: number; text: string };

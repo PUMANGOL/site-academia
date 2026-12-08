@@ -26,15 +26,15 @@ import { PanelLink, SectionLink } from "./parts";
 const OPEN_LEADS_SHOWN = 6;
 
 // "8 h 48 min úteis" → valor "8 h 48 min" e unidade "úteis", que o cartão mostra em letra
-// pequena. O valor fica inteiro numa linha (espaços não separáveis) e o espaço final é o
-// único ponto onde a unidade pode passar para baixo num cartão estreito.
+// pequena. O valor fica inteiro numa linha (espaços não separáveis); o cartão põe o espaço
+// antes da unidade, o único ponto onde ela pode passar para baixo num cartão estreito.
 // Sem valor, o cartão mostra "—" e a nota explica porquê.
 function businessDurationParts(hours: number | null): { value: string | null; unit?: string } {
 	if (hours === null) return { value: null };
 	const text = formatBusinessDuration(hours);
 	const suffix = " úteis";
 	if (!text.endsWith(suffix)) return { value: text };
-	return { value: `${text.slice(0, -suffix.length).replace(/ /g, " ")} `, unit: "úteis" };
+	return { value: text.slice(0, -suffix.length).replace(/ /g, " "), unit: "úteis" };
 }
 
 // Secção comercial do painel (permissão leads.view): indicadores do período, evolução,
@@ -100,22 +100,20 @@ export function CommercialSection({
 					/>
 					{/* Em horas úteis, como o prazo e como a listagem de pedidos: o mesmo indicador
 					    não pode mostrar um número aqui e outro lá. O tempo corrido fica na nota.
-					    O invólucro deixa o valor partir linha num cartão estreito (telemóvel). */}
-					<div className="bo-painel-kpi-text">
-						<KpiCard
-							label="Tempo médio até à primeira resposta"
-							value={responseTime.value}
-							unit={responseTime.unit}
-							icon="ph-timer"
-							tone="teal"
-							delta={deltaOf(firstResponse.avgBusinessHours, period, { goodWhen: "down", absoluteFallback: false })}
-							hint={
-								firstResponse.avgBusinessHours.value === null
-									? "Sem pedidos respondidos no período"
-									: `Dias úteis, 8h–17h · em tempo corrido, ${formatDuration(firstResponse.avgHours.value)}`
-							}
-						/>
-					</div>
+					    Valor em texto: o cartão deixa-o partir linha num cartão estreito (telemóvel). */}
+					<KpiCard
+						label="Tempo médio até à primeira resposta"
+						value={responseTime.value}
+						unit={responseTime.unit}
+						icon="ph-timer"
+						tone="teal"
+						delta={deltaOf(firstResponse.avgBusinessHours, period, { goodWhen: "down", absoluteFallback: false })}
+						hint={
+							firstResponse.avgBusinessHours.value === null
+								? "Sem pedidos respondidos no período"
+								: `Dias úteis, 8h–17h · em tempo corrido, ${formatDuration(firstResponse.avgHours.value)}`
+						}
+					/>
 					<KpiCard
 						label={`Respondidos em ${sla}`}
 						value={firstResponse.slaShare.value}
