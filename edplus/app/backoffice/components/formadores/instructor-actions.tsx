@@ -213,6 +213,7 @@ export default function InstructorActions({ instructor }: { instructor: Instruct
 								Cancelar
 							</button>
 							<button
+								aria-busy={pending || undefined}
 								type="button"
 								className="admin-btn admin-btn-primary"
 								onClick={link}
@@ -288,7 +289,7 @@ export default function InstructorActions({ instructor }: { instructor: Instruct
 						<button type="button" className="admin-btn admin-btn-outline" onClick={close} disabled={pending}>
 							Cancelar
 						</button>
-						<button type="button" className="admin-btn admin-btn-danger" onClick={unlink} disabled={pending}>
+						<button aria-busy={pending || undefined} type="button" className="admin-btn admin-btn-danger" onClick={unlink} disabled={pending}>
 							{pending ? "A desligar…" : "Desligar a conta"}
 						</button>
 					</>
@@ -315,7 +316,7 @@ export default function InstructorActions({ instructor }: { instructor: Instruct
 						<button type="button" className="admin-btn admin-btn-outline" onClick={close} disabled={pending}>
 							Cancelar
 						</button>
-						<button type="button" className="admin-btn admin-btn-danger" onClick={remove} disabled={pending}>
+						<button aria-busy={pending || undefined} type="button" className="admin-btn admin-btn-danger" onClick={remove} disabled={pending}>
 							{pending ? "A eliminar…" : "Eliminar o formador"}
 						</button>
 					</>

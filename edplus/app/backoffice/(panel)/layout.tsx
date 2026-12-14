@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import AdminHeader from "@/app/backoffice/components/admin-header";
 import AdminSidebar from "@/app/backoffice/components/admin-sidebar";
+import { NavigationProgress } from "@/app/backoffice/components/ui/navigation-progress";
 import { SIDEBAR_COOKIE } from "@/app/backoffice/components/ui/nav";
 import { PermissionsProvider } from "@/app/backoffice/components/ui/permissions";
 import {
@@ -47,6 +48,7 @@ export default async function BackofficePanelLayout({
 			<a className="bo-skip-link" href="#conteudo">
 				Saltar para o conteúdo
 			</a>
+			<NavigationProgress />
 			<PermissionsProvider role={role}>
 				<SidebarShellProvider initialCollapsed={collapsed}>
 					<AdminSidebar userName={session.user.name} badges={{ newRequests }} />

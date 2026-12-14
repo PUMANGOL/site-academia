@@ -14,6 +14,7 @@ export function RefreshRequestsButton() {
 	return (
 		<>
 			<button
+				aria-busy={pending || undefined}
 				type="button"
 				className="admin-btn admin-btn-outline admin-btn-sm"
 				disabled={pending}
@@ -53,6 +54,7 @@ export function RequestAgainButton({
 	return (
 		<div className="bo-relatorios-again">
 			<button
+				aria-busy={pending || undefined}
 				type="button"
 				className="admin-btn admin-btn-outline admin-btn-sm"
 				disabled={pending}

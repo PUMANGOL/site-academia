@@ -76,7 +76,7 @@ export default function EnrolmentsExportButton({
 							<button type="button" className="admin-btn admin-btn-outline" onClick={close} disabled={pending}>
 								Cancelar
 							</button>
-							<button type="button" className="admin-btn admin-btn-primary" onClick={send} disabled={pending}>
+							<button aria-busy={pending || undefined} type="button" className="admin-btn admin-btn-primary" onClick={send} disabled={pending}>
 								<i className="ph ph-paper-plane-tilt" aria-hidden />
 								{pending ? "A pedir…" : "Pedir o relatório"}
 							</button>

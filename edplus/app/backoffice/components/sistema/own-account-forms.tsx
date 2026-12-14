@@ -103,7 +103,7 @@ export function OwnProfileForm({
 				{notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
 			</div>
 			<div className="bo-sistema-form-actions">
-				<button type="submit" className="admin-btn admin-btn-outline" disabled={pending || unchanged}>
+				<button aria-busy={pending || undefined} type="submit" className="admin-btn admin-btn-outline" disabled={pending || unchanged}>
 					{pending ? "A guardar…" : "Guardar o nome"}
 				</button>
 			</div>
@@ -266,7 +266,7 @@ export function OwnPasswordForm() {
 				{notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
 			</div>
 			<div className="bo-sistema-form-actions">
-				<button type="submit" className="admin-btn admin-btn-primary" disabled={pending}>
+				<button aria-busy={pending || undefined} type="submit" className="admin-btn admin-btn-primary" disabled={pending}>
 					{pending ? "A alterar…" : "Alterar a palavra-passe"}
 				</button>
 			</div>

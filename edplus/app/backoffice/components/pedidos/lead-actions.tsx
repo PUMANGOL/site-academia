@@ -349,7 +349,7 @@ export function LeadNoteForm({ leadId }: { leadId: string }) {
 				/>
 			</Field>
 			<div className="bo-cluster">
-				<button type="submit" className="admin-btn admin-btn-outline admin-btn-sm" disabled={pending}>
+				<button aria-busy={pending || undefined} type="submit" className="admin-btn admin-btn-outline admin-btn-sm" disabled={pending}>
 					<i className="ph ph-note-pencil" aria-hidden />
 					{pending ? "A guardar…" : "Guardar nota"}
 				</button>

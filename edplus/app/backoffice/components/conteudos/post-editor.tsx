@@ -6,7 +6,14 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPost, updatePost, type PostFormInput } from "@/app/actions/admin/posts";
 import MediaField from "@/app/backoffice/components/media-field";
 import RichTextEditor from "@/app/backoffice/components/rich-text-editor";
-import { Alert, DefinitionList, Field, Panel, type DefinitionItem } from "@/app/backoffice/components/ui";
+import {
+	Alert,
+	DefinitionList,
+	Field,
+	Panel,
+	startNavigation,
+	type DefinitionItem,
+} from "@/app/backoffice/components/ui";
 import type { ContentStatus, RichTextDoc } from "@/db/schema";
 import { SLUG_PATTERN, slugify } from "@/lib/content";
 
@@ -157,6 +164,7 @@ export default function PostEditor({
 		setDirty(false);
 		if (mode === "create" && "id" in result) {
 			// Continua na página de edição da notícia acabada de criar.
+			startNavigation();
 			router.push(`/backoffice/noticias/${result.id}?criada=1`);
 			return;
 		}

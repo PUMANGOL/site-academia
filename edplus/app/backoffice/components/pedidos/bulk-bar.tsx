@@ -172,7 +172,7 @@ export function LeadBulkBar({ staff, name = "ids" }: { staff: readonly StaffOpti
 							>
 								Cancelar
 							</button>
-							<button type="button" className="admin-btn admin-btn-primary" onClick={apply} disabled={pending}>
+							<button aria-busy={pending || undefined} type="button" className="admin-btn admin-btn-primary" onClick={apply} disabled={pending}>
 								{pending ? "A aplicar…" : "Aplicar"}
 							</button>
 						</>

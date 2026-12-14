@@ -30,6 +30,8 @@ export { ProgressBar } from "./progress-bar";
 export { DefinitionList, type DefinitionItem } from "./definition-list";
 export { Alert, Field } from "./feedback";
 export { Can, PermissionsProvider, usePermissions, type PermissionsValue } from "./permissions";
+export { NavigationProgress, RouteBusy, finishNavigation, startNavigation } from "./navigation-progress";
+export { PageSkeleton } from "./page-skeleton";
 
 // Os gráficos em Recharts (TrendChart, BarsChart, DonutChart) importam-se de "./charts",
 // para a biblioteca só entrar nas páginas que os desenham:

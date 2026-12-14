@@ -192,7 +192,7 @@ function CategoryDialog({
 					<button type="button" className="admin-btn admin-btn-ghost" onClick={onClose} disabled={pending}>
 						Cancelar
 					</button>
-					<button type="submit" form={formId} className="admin-btn admin-btn-primary" disabled={pending}>
+					<button aria-busy={pending || undefined} type="submit" form={formId} className="admin-btn admin-btn-primary" disabled={pending}>
 						{pending ? "A guardar…" : category ? "Guardar alterações" : "Criar categoria"}
 					</button>
 				</>
@@ -474,6 +474,7 @@ export function CategoryActions({ category }: { category: CategoryData }) {
 							Cancelar
 						</button>
 						<button
+							aria-busy={pending || undefined}
 							type="button"
 							className="admin-btn admin-btn-primary"
 							onClick={() => setActive(false, true)}
@@ -517,7 +518,7 @@ export function CategoryActions({ category }: { category: CategoryData }) {
 							<button type="button" className="admin-btn admin-btn-ghost" onClick={closeConfirm} disabled={pending}>
 								Cancelar
 							</button>
-							<button type="button" className="admin-btn admin-btn-danger" onClick={remove} disabled={pending}>
+							<button aria-busy={pending || undefined} type="button" className="admin-btn admin-btn-danger" onClick={remove} disabled={pending}>
 								{pending ? "A eliminar…" : "Eliminar"}
 							</button>
 						</>

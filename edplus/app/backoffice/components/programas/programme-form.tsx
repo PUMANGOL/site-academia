@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import { createCourse, updateCourse, type CourseFormInput } from "@/app/actions/admin/courses";
 import { queueFlash } from "@/app/backoffice/components/inscricoes/flash";
 import MediaField from "@/app/backoffice/components/media-field";
-import { Alert, Field, Panel, usePermissions } from "@/app/backoffice/components/ui";
+import { Alert, Field, Panel, startNavigation, usePermissions } from "@/app/backoffice/components/ui";
 import type { AudienceLevel, CourseModality, CourseStatus, OfferType, SkillLevel } from "@/db/schema/types";
 import { SLUG_PATTERN, slugify } from "@/lib/content";
 import { hasOwnPhoto } from "@/lib/programme-meta";
@@ -355,6 +355,7 @@ export default function ProgrammeForm({
 			// A confirmação segue para a página do programa (o formulário desaparece com a navegação).
 			const target = `/backoffice/cursos/${result.id}`;
 			queueFlash(target, { tone: "success", message: CREATED_TEXT[values.status], focus: true });
+			startNavigation();
 			router.push(target);
 			return;
 		}
@@ -846,7 +847,7 @@ export default function ProgrammeForm({
 					<Link href={cancelHref} className="admin-btn admin-btn-ghost">
 						{dirty ? "Cancelar" : "Voltar"}
 					</Link>
-					<button type="submit" className="admin-btn admin-btn-primary" disabled={pending || (mode === "edit" && !dirty)}>
+					<button aria-busy={pending || undefined} type="submit" className="admin-btn admin-btn-primary" disabled={pending || (mode === "edit" && !dirty)}>
 						{pending ? "A guardar…" : mode === "create" ? "Criar programa" : "Guardar alterações"}
 					</button>
 				</div>

@@ -11,7 +11,7 @@ import {
 } from "@/app/backoffice/components/admin-dropdown";
 import AdminModal from "@/app/backoffice/components/admin-modal";
 import { queueFlash, useFlash } from "@/app/backoffice/components/inscricoes/flash";
-import { Alert, usePermissions } from "@/app/backoffice/components/ui";
+import { Alert, startNavigation, usePermissions } from "@/app/backoffice/components/ui";
 import type { CourseStatus } from "@/db/schema/types";
 import { enrolledLabel } from "./meta";
 
@@ -112,6 +112,7 @@ export default function ProgrammeActions({
 				router.refresh();
 			} else {
 				queueFlash("/backoffice/cursos", done);
+				startNavigation();
 				router.push("/backoffice/cursos");
 			}
 		});
@@ -240,6 +241,7 @@ export default function ProgrammeActions({
 							Cancelar
 						</button>
 						<button
+							aria-busy={pending || undefined}
 							type="button"
 							className="admin-btn admin-btn-primary"
 							onClick={() => changeStatus("draft", true)}
@@ -269,6 +271,7 @@ export default function ProgrammeActions({
 							Cancelar
 						</button>
 						<button
+							aria-busy={pending || undefined}
 							type="button"
 							className="admin-btn admin-btn-primary"
 							onClick={() => changeStatus("archived", true)}
@@ -300,6 +303,7 @@ export default function ProgrammeActions({
 							</button>
 							{status !== "archived" ? (
 								<button
+									aria-busy={pending || undefined}
 									type="button"
 									className="admin-btn admin-btn-primary"
 									onClick={() => changeStatus("archived", true)}
@@ -314,7 +318,7 @@ export default function ProgrammeActions({
 							<button type="button" className="admin-btn admin-btn-ghost" onClick={closeConfirm} disabled={pending}>
 								Cancelar
 							</button>
-							<button type="button" className="admin-btn admin-btn-danger" onClick={remove} disabled={pending}>
+							<button aria-busy={pending || undefined} type="button" className="admin-btn admin-btn-danger" onClick={remove} disabled={pending}>
 								{pending ? "A eliminar…" : "Eliminar"}
 							</button>
 						</>

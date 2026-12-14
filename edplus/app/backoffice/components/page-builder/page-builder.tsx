@@ -403,6 +403,7 @@ export default function PageBuilder({
 							Guardar rascunho
 						</button>
 						<button
+							aria-busy={pending || undefined}
 							type="button"
 							className="admin-btn admin-btn-primary"
 							onClick={publish}

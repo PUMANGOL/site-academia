@@ -284,7 +284,7 @@ export default function MediaLibrary({ items, canManage }: { items: readonly Med
 						<button type="button" className="admin-btn admin-btn-outline" onClick={closeDelete} disabled={pending}>
 							Cancelar
 						</button>
-						<button type="button" className="admin-btn admin-btn-danger" onClick={confirmDelete} disabled={pending}>
+						<button aria-busy={pending || undefined} type="button" className="admin-btn admin-btn-danger" onClick={confirmDelete} disabled={pending}>
 							{pending ? "A eliminar…" : "Eliminar mesmo assim"}
 						</button>
 					</>

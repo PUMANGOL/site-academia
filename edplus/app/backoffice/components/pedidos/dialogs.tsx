@@ -92,7 +92,7 @@ export function OutcomeDialog({
 					<button type="button" className="admin-btn admin-btn-outline" onClick={onClose} disabled={pending}>
 						Cancelar
 					</button>
-					<button type="button" className="admin-btn admin-btn-primary" onClick={submit} disabled={pending}>
+					<button aria-busy={pending || undefined} type="button" className="admin-btn admin-btn-primary" onClick={submit} disabled={pending}>
 						{pending ? "A guardar…" : lead.isClosed ? "Guardar resultado" : "Fechar o pedido"}
 					</button>
 				</>
@@ -197,7 +197,7 @@ export function ReopenDialog({
 					<button type="button" className="admin-btn admin-btn-outline" onClick={onClose} disabled={pending}>
 						Cancelar
 					</button>
-					<button type="button" className="admin-btn admin-btn-primary" onClick={submit} disabled={pending}>
+					<button aria-busy={pending || undefined} type="button" className="admin-btn admin-btn-primary" onClick={submit} disabled={pending}>
 						{pending ? "A reabrir…" : "Reabrir"}
 					</button>
 				</>

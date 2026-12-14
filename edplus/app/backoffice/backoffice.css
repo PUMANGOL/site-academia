@@ -3771,6 +3771,186 @@ html:has(.admin-shell),
 	}
 }
 
+/* ---- Carregamento: barra no topo, página provisória e botões a processar ---- */
+
+/* Barra fina no topo da janela enquanto se muda de ecrã (navigation-progress.tsx). O traço usa
+   o degradé "trajecto" da marca e cresce depressa no início e devagar depois, sem nunca
+   chegar ao fim antes de os dados chegarem. */
+.admin-shell .bo-route-progress {
+	position: fixed;
+	inset: 0 0 auto 0;
+	z-index: calc(var(--bo-z-menu) + 10);
+	height: 3px;
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity 0.25s ease 0.2s;
+}
+
+.admin-shell .bo-route-progress-bar {
+	display: block;
+	height: 100%;
+	background: var(--bo-trajecto);
+	transform: scaleX(0);
+	transform-origin: left center;
+}
+
+.admin-shell .bo-route-progress.is-running {
+	opacity: 1;
+	transition: none;
+}
+
+.admin-shell .bo-route-progress.is-running .bo-route-progress-bar {
+	animation: bo-route-progress 12s cubic-bezier(0.08, 0.7, 0.2, 1) forwards;
+}
+
+/* Fim: o traço completa-se e a barra desaparece. */
+.admin-shell .bo-route-progress.is-finishing .bo-route-progress-bar {
+	transform: scaleX(1);
+	transition: transform 0.2s ease-out;
+}
+
+@keyframes bo-route-progress {
+	0% { transform: scaleX(0); }
+	8% { transform: scaleX(0.3); }
+	100% { transform: scaleX(0.92); }
+}
+
+/* Página provisória (loading.tsx): só aparece se a espera passar de um instante. */
+.admin-shell .bo-skeleton-page {
+	animation: bo-fade 0.2s ease 0.15s both;
+}
+
+/* Colunas minmax(0, 1fr): as barras com largura fixa (título, texto) encolhem em vez de
+   alargarem a grelha para lá do ecrã no telemóvel. */
+.admin-shell .bo-skeleton-content,
+.admin-shell .bo-skeleton-header,
+.admin-shell .bo-skeleton-card,
+.admin-shell .bo-skeleton-lines {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.admin-shell .bo-skeleton-content {
+	display: grid;
+	gap: var(--bo-space-6);
+}
+
+.admin-shell .bo-skeleton {
+	--bo-skeleton-shine: color-mix(in srgb, var(--bo-line-soft) 40%, var(--bo-surface));
+	display: block;
+	height: 0.875rem;
+	max-width: 100%;
+	border-radius: var(--bo-r-sm);
+	background: linear-gradient(90deg, var(--bo-line-soft) 30%, var(--bo-skeleton-shine) 50%, var(--bo-line-soft) 70%);
+	background-size: 300% 100%;
+	animation: bo-skeleton-shine 1.6s ease-in-out infinite;
+}
+
+.admin-shell .bo-skeleton.is-title { width: 16rem; height: 1.75rem; }
+.admin-shell .bo-skeleton.is-text { width: 28rem; }
+.admin-shell .bo-skeleton.is-label { width: 45%; height: 0.75rem; }
+.admin-shell .bo-skeleton.is-value { width: 35%; height: 1.75rem; }
+.admin-shell .bo-skeleton.is-hint { width: 60%; height: 0.75rem; }
+.admin-shell .bo-skeleton.is-toolbar { width: 100%; height: var(--bo-control-h); border-radius: var(--bo-r-md); }
+.admin-shell .bo-skeleton.is-cell { width: 100%; }
+.admin-shell .bo-skeleton.is-line { width: 100%; }
+.admin-shell .bo-skeleton.is-line:nth-child(3n) { width: 70%; }
+
+.admin-shell .bo-skeleton-header {
+	display: grid;
+	gap: var(--bo-space-3);
+}
+
+.admin-shell .bo-skeleton-card {
+	display: grid;
+	min-width: 0;
+	align-content: start;
+	gap: var(--bo-space-3);
+	border: 1px solid var(--bo-line);
+	border-radius: var(--bo-r-lg);
+	background: var(--bo-surface);
+	padding: var(--bo-space-4);
+	box-shadow: var(--bo-shadow-1);
+}
+
+.admin-shell .bo-skeleton-card.is-table {
+	gap: 0;
+	padding: var(--bo-space-4) var(--bo-space-4) var(--bo-space-2);
+}
+
+.admin-shell .bo-skeleton-card.is-table > .is-toolbar {
+	margin-bottom: var(--bo-space-3);
+}
+
+.admin-shell .bo-skeleton-row {
+	display: grid;
+	grid-template-columns: 2fr 1fr 1fr 1fr;
+	align-items: center;
+	gap: var(--bo-space-4);
+	min-height: var(--bo-row-h);
+	border-top: 1px solid var(--bo-line-soft);
+}
+
+.admin-shell .bo-skeleton-lines {
+	display: grid;
+	gap: var(--bo-space-3);
+	padding-top: var(--bo-space-2);
+}
+
+.admin-shell .bo-skeleton-columns {
+	display: grid;
+	gap: var(--bo-space-4);
+}
+
+@media (min-width: 1024px) {
+	.admin-shell .bo-skeleton-columns {
+		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+	}
+}
+
+/* No telemóvel a tabela fica com duas colunas, como as listas reais. */
+@media (max-width: 599.98px) {
+	.admin-shell .bo-skeleton-row {
+		grid-template-columns: 2fr 1fr;
+	}
+
+	.admin-shell .bo-skeleton-row > :nth-child(n + 3) {
+		display: none;
+	}
+}
+
+@keyframes bo-skeleton-shine {
+	from { background-position: 100% 0; }
+	to { background-position: 0 0; }
+}
+
+/* Botão a processar (aria-busy): uma roda no lugar do ícone, ao lado de "A guardar…". */
+.admin-shell .admin-btn[aria-busy="true"] {
+	cursor: progress;
+}
+
+.admin-shell .admin-btn[aria-busy="true"]:disabled {
+	opacity: 0.8;
+}
+
+.admin-shell .admin-btn[aria-busy="true"] > i {
+	display: none;
+}
+
+.admin-shell .admin-btn[aria-busy="true"]::before {
+	content: "";
+	width: 1em;
+	height: 1em;
+	flex-shrink: 0;
+	border: 2px solid currentColor;
+	border-right-color: transparent;
+	border-radius: 50%;
+	animation: bo-spin 0.75s linear infinite;
+}
+
+@keyframes bo-spin {
+	to { transform: rotate(360deg); }
+}
+
 /* --------------------------------------------------------------------------
    16. Gráficos
    -------------------------------------------------------------------------- */
@@ -5896,6 +6076,14 @@ html:has(.admin-shell),
 	.admin-shell .admin-progress-bar-fill {
 		background: CanvasText;
 	}
+
+	.admin-shell .bo-route-progress-bar {
+		background: Highlight;
+	}
+
+	.admin-shell .bo-skeleton {
+		background: GrayText;
+	}
 }
 
 @media print {
@@ -5919,6 +6107,7 @@ html:has(.admin-shell),
 	.admin-shell .bo-period,
 	.admin-shell .bo-pagination-pages,
 	.admin-shell .bo-skip-link,
+	.admin-shell .bo-route-progress,
 	.admin-shell .bo-guide-nav,
 	.admin-shell .admin-dropdown,
 	.admin-shell .bo-cell-actions > *,

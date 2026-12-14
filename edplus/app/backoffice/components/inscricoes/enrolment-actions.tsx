@@ -136,7 +136,7 @@ export default function EnrolmentActions({ enrolment }: { enrolment: EnrolmentAc
 							<button type="button" className="admin-btn admin-btn-outline" onClick={() => setStep("edit")} disabled={pending}>
 								Voltar
 							</button>
-							<button type="button" className="admin-btn admin-btn-danger" onClick={save} disabled={pending}>
+							<button aria-busy={pending || undefined} type="button" className="admin-btn admin-btn-danger" onClick={save} disabled={pending}>
 								{pending ? "A guardar…" : status === "not_started" ? "Repor a inscrição" : "Reabrir a inscrição"}
 							</button>
 						</>
@@ -146,6 +146,7 @@ export default function EnrolmentActions({ enrolment }: { enrolment: EnrolmentAc
 								Cancelar
 							</button>
 							<button
+								aria-busy={pending || undefined}
 								type="submit"
 								form={formId}
 								className="admin-btn admin-btn-primary"

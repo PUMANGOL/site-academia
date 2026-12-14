@@ -261,7 +261,7 @@ export default function AdminLoginForm({
 							</div>
 						) : null}
 
-						<button type="submit" className="admin-btn admin-btn-primary admin-btn-lg admin-btn-block" disabled={pending}>
+						<button aria-busy={pending || undefined} type="submit" className="admin-btn admin-btn-primary admin-btn-lg admin-btn-block" disabled={pending}>
 							{pending ? "A entrar…" : "Entrar"}
 						</button>
 					</form>

@@ -202,7 +202,7 @@ export function ExportForm({
 
 					<div className="bo-relatorios-export-submit">
 						<div className="bo-relatorios-export-actions">
-							<button type="submit" className={`admin-btn ${primary ? "admin-btn-primary" : "admin-btn-outline"}`} disabled={pending}>
+							<button aria-busy={pending || undefined} type="submit" className={`admin-btn ${primary ? "admin-btn-primary" : "admin-btn-outline"}`} disabled={pending}>
 								<i className="ph ph-paper-plane-tilt" aria-hidden />
 								{pending ? "A pedir…" : "Enviar para o meu e-mail"}
 							</button>

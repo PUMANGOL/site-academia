@@ -35,6 +35,7 @@ export function RetryEmailButton({
 
 	return (
 		<button
+			aria-busy={pending || undefined}
 			type="button"
 			className={`admin-btn admin-btn-outline${compact ? " admin-btn-sm" : ""}`}
 			onClick={retry}

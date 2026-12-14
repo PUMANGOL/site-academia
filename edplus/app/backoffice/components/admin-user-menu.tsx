@@ -54,7 +54,7 @@ export function SignOutModal({
 					<button type="button" className="admin-btn admin-btn-outline" onClick={onClose} disabled={pending}>
 						Cancelar
 					</button>
-					<button type="button" className="admin-btn admin-btn-danger" onClick={onConfirm} disabled={pending}>
+					<button aria-busy={pending || undefined} type="button" className="admin-btn admin-btn-danger" onClick={onConfirm} disabled={pending}>
 						{pending ? "A terminar…" : "Terminar sessão"}
 					</button>
 				</>

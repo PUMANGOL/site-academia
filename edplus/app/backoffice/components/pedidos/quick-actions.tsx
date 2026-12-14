@@ -92,7 +92,7 @@ export function LeadQuickActions({
 	return (
 		<div className={variant === "card" ? "bo-pedidos-quick is-card" : "bo-pedidos-quick"}>
 			{variant === "card" ? (
-				<button type="button" className="admin-btn admin-btn-outline admin-btn-sm" onClick={next.onClick} disabled={pending}>
+				<button aria-busy={pending || undefined} type="button" className="admin-btn admin-btn-outline admin-btn-sm" onClick={next.onClick} disabled={pending}>
 					<i className={`ph ${next.icon}`} aria-hidden />
 					{/* O texto vai num <span>: sem ele o kit trata o botão como só de ícone. */}
 					<span>{pending ? "A guardar…" : next.label}</span>

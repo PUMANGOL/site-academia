@@ -198,6 +198,7 @@ export default function InstructorForm({
 						Cancelar
 					</button>
 					<button
+						aria-busy={pending || undefined}
 						type="submit"
 						form={`${id}-form`}
 						className="admin-btn admin-btn-primary"

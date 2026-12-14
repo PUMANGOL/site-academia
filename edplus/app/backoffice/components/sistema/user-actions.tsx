@@ -286,7 +286,7 @@ export function UserRowActions({ user, activityHref }: { user: UserActionTarget;
 						<button type="button" className="admin-btn admin-btn-outline" onClick={close} disabled={pending}>
 							Cancelar
 						</button>
-						<button type="button" className="admin-btn admin-btn-danger" onClick={submitBan} disabled={pending}>
+						<button aria-busy={pending || undefined} type="button" className="admin-btn admin-btn-danger" onClick={submitBan} disabled={pending}>
 							{pending ? "A bloquear…" : "Bloquear a conta"}
 						</button>
 					</>
@@ -325,7 +325,7 @@ export function UserRowActions({ user, activityHref }: { user: UserActionTarget;
 						<button type="button" className="admin-btn admin-btn-outline" onClick={close} disabled={pending}>
 							Cancelar
 						</button>
-						<button type="button" className="admin-btn admin-btn-primary" onClick={submitUnban} disabled={pending}>
+						<button aria-busy={pending || undefined} type="button" className="admin-btn admin-btn-primary" onClick={submitUnban} disabled={pending}>
 							{pending ? "A desbloquear…" : "Desbloquear a conta"}
 						</button>
 					</>
@@ -351,7 +351,7 @@ export function UserRowActions({ user, activityHref }: { user: UserActionTarget;
 						<button type="button" className="admin-btn admin-btn-outline" onClick={close} disabled={pending}>
 							Cancelar
 						</button>
-						<button type="submit" form={formPromote} className="admin-btn admin-btn-primary" disabled={pending}>
+						<button aria-busy={pending || undefined} type="submit" form={formPromote} className="admin-btn admin-btn-primary" disabled={pending}>
 							{pending ? "A promover…" : "Promover a formador"}
 						</button>
 					</>

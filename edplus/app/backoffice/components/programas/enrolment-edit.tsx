@@ -102,7 +102,7 @@ export default function EnrolmentEdit({
 						<button type="button" className="admin-btn admin-btn-ghost" onClick={close} disabled={pending}>
 							Cancelar
 						</button>
-						<button type="submit" form={formId} className="admin-btn admin-btn-primary" disabled={pending}>
+						<button aria-busy={pending || undefined} type="submit" form={formId} className="admin-btn admin-btn-primary" disabled={pending}>
 							{pending ? "A guardar…" : "Guardar"}
 						</button>
 					</>
