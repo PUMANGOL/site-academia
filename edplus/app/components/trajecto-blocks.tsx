@@ -259,7 +259,13 @@ export function StepsBand({ data }: { data?: BlockData }) {
 	return (
 		<section id="empresas" className="ap-sec">
 			<div className="container">
-				<div className={`ap-band${withImages ? ` ap-steps-band${moved ? " is-moved" : ""}` : ""}`} data-r>
+				{/* A classe deste elemento não muda com o estado (a marca is-vis do
+				    movimento de entrada é posta fora do React): a escolha vai num atributo. */}
+				<div
+					className={`ap-band${withImages ? " ap-steps-band" : ""}`}
+					data-moved={withImages && moved ? "" : undefined}
+					data-r
+				>
 					<h2>{text("title")}</h2>
 					{text("text") ? <p className="ap-lead">{text("text")}</p> : null}
 					{withImages ? (

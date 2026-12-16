@@ -40,11 +40,19 @@ export default function Reveal() {
 
 		const root = document.documentElement;
 		const seen = new WeakSet<Element>();
+		// Elementos já revelados. Quando o React volta a escrever o atributo class
+		// de um deles (um componente que muda de classe com o estado), a marca
+		// is-vis desaparece e o elemento voltaria a ficar invisível: repõe-se.
+		const shown = new WeakSet<Element>();
+		const reveal = (element: Element) => {
+			element.classList.add("is-vis");
+			shown.add(element);
+		};
 		const io = new IntersectionObserver(
 			(entries) => {
 				for (const entry of entries) {
 					if (!entry.isIntersecting) continue;
-					entry.target.classList.add("is-vis");
+					reveal(entry.target);
 					io.unobserve(entry.target);
 				}
 			},
@@ -58,7 +66,7 @@ export default function Reveal() {
 				seen.add(element);
 				// O que já está à vista quando a página abre não volta a esconder-se.
 				if (first && element.getBoundingClientRect().top < window.innerHeight) {
-					element.classList.add("is-vis");
+					reveal(element);
 				} else {
 					io.observe(element);
 				}
@@ -67,9 +75,21 @@ export default function Reveal() {
 		};
 
 		scan();
-		// Conteúdo que entra depois (separadores, filtros do catálogo).
-		const mo = new MutationObserver(scan);
-		mo.observe(document.body, { childList: true, subtree: true });
+		// Conteúdo que entra depois (separadores, filtros do catálogo) e classes
+		// reescritas pelo React em elementos já revelados.
+		const mo = new MutationObserver((mutations) => {
+			let added = false;
+			for (const mutation of mutations) {
+				if (mutation.type === "childList") {
+					added = true;
+					continue;
+				}
+				const element = mutation.target as Element;
+				if (shown.has(element) && !element.classList.contains("is-vis")) element.classList.add("is-vis");
+			}
+			if (added) scan();
+		});
+		mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
 		return () => {
 			mo.disconnect();
 			io.disconnect();

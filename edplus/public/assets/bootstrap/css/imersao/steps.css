@@ -188,8 +188,8 @@ html.ap-anim .ap-steps-band[data-r].is-vis .ap-steps-list::after { transform: no
   .ap-steps-dot { transition: transform 0.3s var(--tj-ease), background-color 0.3s, border-color 0.3s; }
   .ap-steps-title { transition: text-decoration-color 0.25s; }
   .ap-steps-btn { transition: color 0.2s; }
-  .ap-steps-band.is-moved .ap-steps-region:not([hidden]) .ap-steps-text { animation: ap-steps-in 0.45s var(--tj-ease) both; }
-  .ap-steps-band.is-moved .ap-steps-region:not([hidden]) .ap-steps-media { animation: ap-wipe 0.7s var(--tj-ease) both; }
+  .ap-steps-band[data-moved] .ap-steps-region:not([hidden]) .ap-steps-text { animation: ap-steps-in 0.45s var(--tj-ease) both; }
+  /* A imagem do passo entra com a cortina de <Foto wipe> (base.css), quando já carregou. */
 }
 @keyframes ap-steps-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @media print {
