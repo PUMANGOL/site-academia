@@ -1,0 +1,142 @@
+/*
+  Academia Pumangol — camada de imersão: páginas interiores.
+  Conhecimento (cartão de artigo, últimas notícias na página inicial e artigo),
+  Contactos e rodapé. Prefixos: .ap-art*, .ap-news*, .ap-contact*, .ap-foot*.
+
+  Usa os papéis de cor de trajecto.css (--tj-*), que mudam com o tema. Nada se
+  move em ciclo nem sozinho; com prefers-reduced-motion: reduce nada se move
+  (os movimentos ficam dentro de prefers-reduced-motion: no-preference ou de
+  html.ap-anim, que só existe sem essa preferência).
+*/
+
+/* ---------- Cartão de artigo ---------- */
+/* O título é a única ligação e cobre o cartão inteiro (.ap-stretch). O "Ler mais"
+   fica no fundo do cartão, alinhado entre os cartões da mesma linha. */
+.ap-art {
+  --tj-link: var(--tj-hd);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.2s, box-shadow 0.25s;
+}
+.ap-art:hover { border-color: var(--tj-hd); box-shadow: 0 20px 36px -24px rgba(3, 30, 34, 0.55); }
+.ap-art > .ap-art-cover { flex: none; border-radius: 0; }
+.ap-art-body { flex: 1 1 auto; display: flex; flex-direction: column; align-items: flex-start; }
+.ap-art-body .ap-art-meta { color: var(--tj-soft); }
+.ap-art-body .ap-go { margin-top: auto; padding-top: 0.35rem; }
+.ap-art .ap-stretch::after { border-radius: 1.25rem; }
+/* Foco: o anel desenha-se à volta do cartão. */
+.ap-art:has(.ap-stretch:focus-visible) { outline: 3px solid var(--tj-focus); outline-offset: 3px; }
+@supports not selector(:has(*)) {
+  .ap-art .ap-stretch:focus-visible { outline: 3px solid var(--tj-focus); outline-offset: 3px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ap-art { transition: translate 0.25s var(--tj-ease), border-color 0.2s, box-shadow 0.25s; }
+  .ap-art:hover { translate: 0 -4px; }
+  .ap-art > .ap-art-cover > img { transition: transform 0.6s var(--tj-ease); }
+  .ap-art:hover > .ap-art-cover > img { transform: scale(1.04); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ap-art .ap-go .ap-ar { transition: none; }
+  .ap-art:hover .ap-go .ap-ar { transform: none; }
+}
+/* Sem capa: fundo suave e a grelha de pontos, discreta, no canto (por trás do texto). */
+.ap-art { isolation: isolate; }
+.ap-art:not(.has-cover) { background: var(--tj-mist); border-color: transparent; }
+.ap-art:not(.has-cover):hover { border-color: var(--tj-hd); }
+.ap-art:not(.has-cover) h3 { font-size: 1.3rem; }
+.ap-art:not(.has-cover)::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: -1;
+  width: 60%;
+  height: 55%;
+  background-image: radial-gradient(var(--tj-line) 1.4px, transparent 1.6px);
+  background-size: 18px 18px;
+  -webkit-mask-image: linear-gradient(315deg, #000 5%, transparent 62%);
+  mask-image: linear-gradient(315deg, #000 5%, transparent 62%);
+  pointer-events: none;
+}
+/* Cartão em destaque (/noticias): a capa enche a altura do cartão, ao lado do texto. */
+@media (min-width: 52rem) {
+  .ap-art.is-featured { display: grid; }
+  .ap-art.is-featured > .ap-art-cover { align-self: stretch; }
+  .ap-art.is-featured .ap-art-body { padding: 2rem 2.2rem; }
+  .ap-art.is-featured:not(.has-cover) { grid-template-columns: minmax(0, 46rem); }
+}
+
+/* Sobre o fundo "Cor da marca" do construtor (Midnight Green nos dois temas). */
+.cms-bg-brand .ap-art { background: rgba(255, 255, 255, 0.06); }
+.cms-bg-brand .ap-art:hover { border-color: #fff; }
+.cms-bg-brand .ap-art:has(.ap-stretch:focus-visible) { outline-color: #fff; }
+
+/* ---------- Últimas notícias (página inicial) ---------- */
+/* Abaixo de 52rem os cartões deslizam na horizontal, com encaixe e o seguinte à
+   vista; desliza só com o dedo (ou com o foco do teclado). */
+@media (max-width: 51.99rem) {
+  .ap-news-rail {
+    display: flex;
+    gap: 0.9rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    margin: 1.1rem -0.75rem 0;
+    padding: 0.5rem 0.75rem 0.6rem;
+    scroll-padding-inline: 0.75rem;
+  }
+  .ap-news-rail::-webkit-scrollbar { display: none; }
+  .ap-news-rail > .ap-art { flex: 0 0 min(82%, 22rem); scroll-snap-align: start; }
+  .ap-news-rail > .ap-art:hover { translate: none; box-shadow: none; }
+  /* Os cartões entram de lado: não sobem um a um. */
+  html.ap-anim .ap-news-rail > [data-r] { opacity: 1; transform: none; }
+}
+@media (max-width: 35.99rem) {
+  .ap-news-rail { margin-inline: -1rem; padding-inline: 1rem; scroll-padding-inline: 1rem; }
+}
+
+/* ---------- Artigo ---------- */
+.ap-art-doc { max-width: 46rem; margin-inline: auto; }
+.ap-art-head { margin-top: 1rem; }
+.ap-art-head h1 { font-size: clamp(1.9rem, 5.6vw, 2.8rem); }
+.ap-art-head .ap-lead { max-width: none; }
+.ap-art-date { margin-top: 1rem; font-size: 0.9rem; color: var(--tj-soft); }
+.ap-art-hero { margin-top: 1.8rem; }
+.ap-art-text { margin-top: 2rem; color: var(--tj-ink); font-size: 1.05rem; line-height: 1.75; }
+.ap-art-text :is(h2, h3, h4) { color: var(--tj-hd); margin-top: 2.2rem; line-height: 1.2; }
+.ap-art-text h2 { font-size: 1.5rem; }
+.ap-art-text h3 { font-size: 1.2rem; }
+.ap-art-text h4 { font-size: 1.05rem; }
+.ap-art-text a { font-weight: 600; text-decoration: underline; }
+.ap-art-text blockquote {
+  border-left: 3px solid var(--tj-verde);
+  padding: 0.2rem 0 0.2rem 1.1rem;
+  font-style: normal;
+  font-size: 1.12rem;
+  color: var(--tj-hd);
+}
+.ap-art-text hr { border: 0; border-top: 1px solid var(--tj-line); opacity: 1; margin: 2rem 0; }
+.ap-art-text img { border-radius: 1rem; }
+.ap-art-text :is(code, pre) { background: var(--tj-mist); color: var(--tj-ink); border-radius: 0.4rem; }
+.ap-art-text code { padding: 0.1rem 0.3rem; }
+.ap-art-text pre { padding: 1rem; overflow-x: auto; }
+.ap-art-end { margin-top: 2.6rem; padding-top: 1.6rem; border-top: 1px solid var(--tj-line); }
+.ap-art-end .ap-ar { margin: 0 0.55rem 0 0; }
+.ap-art-end .ap-btn:hover .ap-ar { transform: translateX(-3px); }
+
+/* ---------- Contactos ---------- */
+/* Os contactos primeiro; as fotografias reais da entrada e da recepção a seguir
+   (ao lado a partir de 62rem), sem tapar nem empurrar a informação. */
+.ap-contact-where { display: grid; gap: 1.6rem; }
+.ap-contact-photos { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.ap-contact-photo { position: relative; margin: 0; }
+.ap-contact-photo .ap-foto-cap { top: auto; bottom: 0.6rem; left: 0.6rem; max-width: calc(100% - 1.2rem); }
+@media (min-width: 62rem) {
+  .ap-contact-where { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 3rem; align-items: start; }
+}
+
+/* ---------- Rodapé ---------- */
+/* A nota sobre as imagens ilustrativas, discreta, na última linha (5,81:1 sobre o Midnight). */
+.ap-foot-note { margin-top: 0.9rem; max-width: 52rem; font-size: 0.78rem; line-height: 1.5; color: var(--tj-on-mid-soft); }

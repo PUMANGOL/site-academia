@@ -1,0 +1,167 @@
+/*
+  Academia Pumangol — camada de imersão: montra de áreas ("Comece pela sua necessidade").
+
+  Acordeão de abertura única com o mesmo DOM nas duas larguras
+  (app/components/areas-showcase.tsx): pares título-botão + região, e no fim as
+  ligações de orientação.
+  - Telemóvel: a região aberta fica por baixo do seu botão.
+  - A partir de 62rem: grelha de duas colunas; os botões ocupam uma linha cada na
+    coluna da esquerda, a região aberta ocupa a coluna da direita em toda a altura
+    e uma última linha flexível absorve o que a região tiver a mais (as linhas dos
+    botões não esticam). As regiões inactivas têm hidden e não entram na grelha.
+  Cores pelos papéis de trajecto.css; a área aberta fica em Midnight Green.
+*/
+
+.ap-areas-acc {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1.6rem;
+}
+.ap-areas .ap-areas-h {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+/* ---------- Botões ---------- */
+.ap-areas-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  min-height: 4.4rem;
+  padding: 0.75rem 1.1rem 0.75rem 0.8rem;
+  border: 1.5px solid var(--tj-line);
+  border-radius: 1.1rem;
+  background: var(--tj-bg);
+  color: var(--tj-ink);
+  font: inherit;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+}
+.ap-areas-btn:hover { border-color: var(--tj-hd); }
+.ap-areas-btn[aria-expanded="true"] {
+  background: var(--tj-mid);
+  border-color: var(--tj-mid);
+  color: var(--tj-on-mid);
+  cursor: default;
+}
+.ap-areas-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--tj-tint);
+  color: var(--tj-tint-ink);
+}
+.ap-areas-ic .ap-ic { width: 1.35rem; height: 1.35rem; }
+.ap-areas-btn[aria-expanded="true"] .ap-areas-ic { background: var(--tj-verde); color: var(--tj-verde-ink); }
+.ap-areas-tx { display: grid; gap: 0.1rem; flex: 1; min-width: 0; }
+.ap-areas-need { font-size: 1rem; font-weight: 680; line-height: 1.3; color: var(--tj-hd); }
+/* Texto secundário: 5,9:1 no branco; sobre Midnight Green 5,81:1. */
+.ap-areas-meta { font-size: 0.84rem; line-height: 1.35; color: var(--tj-soft); }
+.ap-areas-btn[aria-expanded="true"] .ap-areas-need { color: #fff; }
+.ap-areas-btn[aria-expanded="true"] .ap-areas-meta { color: var(--tj-on-mid-soft); }
+/* Seta: para baixo no telemóvel (a região abre no sítio), para a direita em ecrã
+   largo (a região abre ao lado). Verde sobre Midnight Green: 3,07:1, só traço. */
+.ap-areas-chev {
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin: 0 0.3rem 0.2rem 0.2rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  color: var(--tj-dot);
+  transform: rotate(45deg);
+}
+.ap-areas-btn[aria-expanded="true"] .ap-areas-chev {
+  color: var(--tj-verde);
+  margin-bottom: -0.25rem;
+  transform: rotate(225deg);
+}
+
+/* ---------- Região aberta ---------- */
+.ap-areas .ap-areas-panel[hidden] { display: none; }
+.ap-areas-panel {
+  display: grid;
+  gap: 1.1rem;
+  padding: 0.4rem 0 1.4rem;
+}
+.ap-areas-media { position: relative; border-radius: 1.25rem; }
+.ap-areas-media > .ap-foto { aspect-ratio: 3 / 2; border-radius: 1.25rem; }
+.ap-areas-body { display: grid; gap: 1.3rem; align-items: start; }
+.ap-areas-about { display: grid; gap: 1.1rem; justify-items: start; }
+.ap-areas .ap-areas-desc { max-width: 34rem; font-size: 1.02rem; color: var(--tj-ink); }
+.ap-areas .ap-areas-label {
+  margin-bottom: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 720;
+  color: var(--tj-dot);
+}
+.ap-areas-progs ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--tj-line);
+}
+.ap-areas-progs li { list-style: none; border-bottom: 1px solid var(--tj-line); }
+.ap-areas-progs a {
+  --tj-link: var(--tj-hd);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  min-height: 2.9rem;
+  padding: 0.5rem 0.1rem;
+  font-size: 0.95rem;
+  font-weight: 620;
+  line-height: 1.3;
+  text-decoration: none;
+}
+.ap-areas-progs a:hover span { text-decoration: underline; }
+.ap-areas-progs .ap-ar { margin-left: 0; color: var(--tj-dot); }
+
+/* ---------- Ligações de orientação (diagnóstico e orientador) ---------- */
+.ap-areas .ap-areas-guide {
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.1rem;
+}
+.ap-areas-guide li { list-style: none; }
+.ap-areas-guide .ap-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  text-align: left;
+}
+
+@media (min-width: 62rem) {
+  .ap-areas-acc {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: repeat(var(--n, 5), auto) 1fr;
+    column-gap: 2.5rem;
+    align-items: start;
+  }
+  .ap-areas .ap-areas-h { grid-column: 1; }
+  .ap-areas-panel { grid-column: 2; grid-row: 1 / -1; padding: 0; }
+  .ap-areas-guide { grid-column: 1; }
+  .ap-areas-media > .ap-foto { aspect-ratio: 16 / 9; }
+  .ap-areas-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 2rem; }
+  .ap-areas-chev { margin-bottom: 0; transform: rotate(-45deg); }
+  .ap-areas-btn[aria-expanded="true"] .ap-areas-chev { margin-bottom: 0; transform: rotate(-45deg) translate(2px, 2px); }
+}
+
+/* ---------- Movimento ---------- */
+/* A cortina da imagem nova é .ap-wipe-in (base.css), posta quando a imagem já
+   carregou; enquanto carrega, a moldura espera escondida (nunca com movimento reduzido). */
+@media (prefers-reduced-motion: no-preference) {
+  .ap-areas-chev { transition: transform 0.4s var(--tj-ease); }
+  .ap-areas-progs .ap-ar { transition: transform 0.25s var(--tj-ease); }
+  .ap-areas-progs a:hover .ap-ar { transform: translateX(3px); }
+  .ap-areas-media.is-wait { opacity: 0; }
+}

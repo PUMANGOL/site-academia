@@ -9,6 +9,7 @@ import Offcanvas from "./offCanvas";
 import LanguageSwitcher from "@/app/i18n/LanguageSwitcher";
 import ThemeSwitcher from "@/app/components/theme-switcher";
 import SiteLogo from "@/app/components/site-logo";
+import JourneyStrip from "@/app/components/journey/journey-strip";
 import { LeadButton } from "@/app/components/lead/lead-provider";
 import { useI18n } from "@/app/i18n/I18nProvider";
 
@@ -109,6 +110,9 @@ export default function Header() {
 				</div>
 				<div className="ap-progress" aria-hidden="true" />
 			</header>
+
+			{/* "O seu percurso": os passos da situação que o visitante escolheu. */}
+			<JourneyStrip />
 
 			<PopupSearch searchOpen={searchOpen} setSearchOpen={setSearchOpen} />
 

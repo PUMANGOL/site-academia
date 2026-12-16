@@ -1,0 +1,292 @@
+/*
+  Academia Pumangol — camada de imersão: os quatro passos, o fecho, o cabeçalho e
+  o painel com imagem e a página "A Academia" (módulo D).
+  Prefixos: .ap-steps*, .ap-closing*, .ap-intro*, .ap-panel*, .ap-about*.
+  Tudo o que se move está dentro de html.ap-anim ou de
+  @media (prefers-reduced-motion: no-preference).
+*/
+
+/* ---------- Quatro passos: acordeão sobre a linha do trajecto ---------- */
+/* Telemóvel: lista vertical; a linha em degradé liga os marcos e a região do
+   passo aberto abre no sítio. */
+.ap-steps-list {
+  position: relative;
+  list-style: none;
+  margin: 1.8rem 0 0;
+  padding: 0;
+}
+.ap-steps-list::before {
+  content: "";
+  position: absolute;
+  left: 0.3rem;
+  top: 1.25rem;
+  bottom: 1.25rem;
+  width: 4px;
+  border-radius: 4px;
+  background: var(--tj-grad-y);
+}
+.ap-steps-item { position: relative; list-style: none; }
+.ap-steps-head { margin: 0; font: inherit; }
+.ap-steps-btn {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 0.65rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.55rem 0 0.55rem 2.1rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--tj-on-mid-soft);
+  cursor: pointer;
+}
+.ap-steps-btn:hover,
+.ap-steps-btn[aria-expanded="true"] { color: #fff; }
+.ap-steps-btn[aria-expanded="true"] { cursor: default; }
+/* Marco: oco à frente, cheio para trás, verde e maior no passo aberto.
+   O anel da cor da faixa corta a linha à volta do marco. */
+.ap-steps-dot {
+  position: absolute;
+  left: 0;
+  top: 0.83rem;
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: var(--tj-mid);
+  box-shadow: 0 0 0 4px var(--tj-mid);
+}
+.ap-steps-item.is-past .ap-steps-dot { background: #fff; }
+.ap-steps-btn[aria-expanded="true"] .ap-steps-dot {
+  border-color: var(--tj-verde);
+  background: var(--tj-verde);
+  transform: scale(1.35);
+  box-shadow: 0 0 0 4px var(--tj-mid), 0 0 0 6px rgba(var(--ap-green-rgb), 0.5);
+}
+/* #C8E0A8 sobre Midnight Green: 6,19:1. */
+.ap-steps-num { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; color: #C8E0A8; }
+.ap-steps-title {
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.35em;
+}
+.ap-steps-btn:is(:hover, :focus-visible) .ap-steps-title { text-decoration-color: var(--tj-on-mid-soft); }
+.ap-steps-btn[aria-expanded="true"] .ap-steps-title { text-decoration-color: var(--tj-verde); }
+
+.ap-steps-region { padding: 0.1rem 0 1.3rem 2.1rem; }
+.ap-steps-region[hidden] { display: none; }
+.ap-steps-kicker,
+.ap-steps-name { display: none; }
+.ap-steps-desc { max-width: 34rem; font-size: 0.96rem; color: var(--tj-on-mid-soft); }
+.ap-steps-media { margin-top: 0.9rem; aspect-ratio: 16 / 10; border-radius: 1rem; }
+
+@media (min-width: 62rem) {
+  /* Sem subgrid (navegadores antigos) fica a lista vertical, com a imagem contida. */
+  .ap-steps-media { max-width: 34rem; }
+
+  /* Os passos em linha e a região aberta por baixo, a toda a largura: cada item
+     ocupa a grelha inteira (subgrid), o botão na sua coluna da primeira fila e a
+     região na segunda fila. O mesmo HTML do telemóvel, sem trocar de papel. */
+  @supports (grid-template-columns: subgrid) {
+    .ap-steps-list {
+      display: grid;
+      grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
+      grid-template-rows: auto auto;
+      margin-top: 2.2rem;
+    }
+    /* Linha lisa a toda a largura e, por cima, o degradé até ao fim do passo aberto. */
+    .ap-steps-list::before {
+      left: 0;
+      right: 0;
+      top: 0.3rem;
+      bottom: auto;
+      width: auto;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+    .ap-steps-list::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0.3rem;
+      height: 4px;
+      border-radius: 4px;
+      background: var(--tj-grad-x);
+      clip-path: inset(0 calc(100% - (var(--at, 0) + 1) * 100% / var(--n, 4)) 0 0);
+    }
+    .ap-steps-item {
+      grid-column: 1 / -1;
+      grid-row: 1 / span 2;
+      display: grid;
+      grid-template-columns: subgrid;
+      grid-template-rows: subgrid;
+      pointer-events: none;
+    }
+    .ap-steps-head { grid-column: var(--i, 1); grid-row: 1; pointer-events: auto; }
+    .ap-steps-btn {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.15rem;
+      min-height: 0;
+      padding: 1.75rem 1.2rem 0.35rem 0;
+    }
+    .ap-steps-dot { top: 0; }
+    .ap-steps-region {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: 2.6rem;
+      align-items: center;
+      margin-top: 1.4rem;
+      padding: 1.6rem;
+      border-radius: 1.4rem;
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .ap-steps-region.is-text { grid-template-columns: minmax(0, 1fr); }
+    .ap-steps-text { padding-left: 0.6rem; }
+    .ap-steps-kicker { display: block; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.02em; color: #C8E0A8; }
+    .ap-steps-name {
+      display: block;
+      margin-top: 0.4rem;
+      font-size: 1.75rem;
+      font-weight: 720;
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+      color: #fff;
+    }
+    .ap-steps-desc { margin-top: 0.75rem; max-width: 30rem; font-size: 1.06rem; }
+    .ap-steps-media { margin-top: 0; max-width: none; }
+  }
+}
+
+/* Movimento: a linha desenha-se quando a faixa aparece; o marco e o traço do
+   título acompanham a escolha; a região que abre entra com cortina. */
+html.ap-anim .ap-steps-band[data-r] .ap-steps-list::after {
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 1.1s var(--tj-ease) 0.25s, clip-path 0.6s var(--tj-ease);
+}
+html.ap-anim .ap-steps-band[data-r].is-vis .ap-steps-list::after { transform: none; }
+@media (max-width: 61.99rem) {
+  html.ap-anim .ap-steps-band[data-r] .ap-steps-list::before {
+    transform: scaleY(0);
+    transform-origin: center top;
+    transition: transform 1.1s var(--tj-ease) 0.25s;
+  }
+  html.ap-anim .ap-steps-band[data-r].is-vis .ap-steps-list::before { transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ap-steps-dot { transition: transform 0.3s var(--tj-ease), background-color 0.3s, border-color 0.3s; }
+  .ap-steps-title { transition: text-decoration-color 0.25s; }
+  .ap-steps-btn { transition: color 0.2s; }
+  .ap-steps-band.is-moved .ap-steps-region:not([hidden]) .ap-steps-text { animation: ap-steps-in 0.45s var(--tj-ease) both; }
+  .ap-steps-band.is-moved .ap-steps-region:not([hidden]) .ap-steps-media { animation: ap-wipe 0.7s var(--tj-ease) both; }
+}
+@keyframes ap-steps-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media print {
+  html.ap-anim .ap-steps-band[data-r] .ap-steps-list::before,
+  html.ap-anim .ap-steps-band[data-r] .ap-steps-list::after { transform: none !important; transition: none !important; }
+}
+
+/* ---------- Fecho: fotografia em duotom por trás do texto ---------- */
+/* A fotografia fica a 22% (.ap-foto-duo) e um véu Midnight Green do lado do
+   texto leva o fundo a 80% ou mais de Midnight; o texto secundário passa ao
+   claro (#F3F8F6). Desloca-se um pouco com o scroll onde o CSS o permite. */
+.ap-closing > .ap-closing-photo {
+  --par: 1.25rem;
+  position: absolute;
+  inset: -1.25rem 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.ap-closing-photo > .ap-foto { position: absolute; inset: 0; border-radius: 0; }
+.ap-closing-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgba(7, 82, 93, 0.32);
+}
+.ap-closing-duo .ap-lead,
+.ap-closing-duo .ap-micro { color: var(--tj-on-mid); }
+@media (min-width: 62rem) {
+  .ap-closing-photo::after {
+    background: linear-gradient(90deg, rgba(7, 82, 93, 0.5) 0%, rgba(7, 82, 93, 0.36) 52%, rgba(7, 82, 93, 0.06) 88%);
+  }
+}
+
+/* ---------- Cabeçalho de página com imagem ---------- */
+.ap-intro-media { margin-top: 1.8rem; aspect-ratio: 16 / 10; }
+@media (min-width: 62rem) {
+  .ap-intro-duo {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 3.5rem;
+    align-items: center;
+  }
+  .ap-intro-media { margin-top: 0; aspect-ratio: 4 / 3; }
+}
+
+/* ---------- Painel com imagem ---------- */
+/* No telemóvel a imagem vem por cima do texto; em ecrã largo, ao lado. */
+.ap-panel-duo { display: grid; gap: 1.5rem; }
+.ap-panel-media { order: -1; aspect-ratio: 16 / 10; }
+@media (min-width: 62rem) {
+  .ap-panel-duo {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: 3rem;
+    align-items: center;
+  }
+  .ap-panel-duo h2 { font-size: clamp(1.8rem, 3.2vw, 2.6rem); }
+  .ap-panel-media { order: 0; aspect-ratio: 4 / 3; }
+}
+
+/* ---------- A Academia ---------- */
+.ap-about-top { display: grid; gap: 1.8rem; }
+.ap-about-facade { position: relative; margin: 0; isolation: isolate; }
+.ap-about-facade .ap-foto { aspect-ratio: 4 / 3; }
+@media (min-width: 62rem) {
+  .ap-about-top {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 3.5rem;
+    align-items: center;
+  }
+  .ap-about-facade .ap-foto { aspect-ratio: 5 / 4; }
+  /* Grelha de pontos discreta num canto, por trás da fotografia. */
+  .ap-about-facade::before {
+    content: "";
+    position: absolute;
+    right: -1.2rem;
+    bottom: -1.2rem;
+    width: 46%;
+    height: 58%;
+    z-index: -1;
+    background-image: radial-gradient(var(--tj-line) 1.4px, transparent 1.6px);
+    background-size: 18px 18px;
+    pointer-events: none;
+  }
+}
+
+/* Cronologia: só o marco de 2021 tem fotografia (real). */
+.ap-about-tl > li { display: grid; gap: 1rem; }
+.ap-about-tl-text { max-width: 36rem; }
+.ap-about-tl-fig { margin: 0.2rem 0 0; max-width: 34rem; }
+.ap-about-tl-fig .ap-foto { aspect-ratio: 16 / 9; }
+.ap-about-tl-fig figcaption { margin-top: 0.55rem; font-size: 0.84rem; line-height: 1.4; color: var(--tj-soft); }
+@media (min-width: 62rem) {
+  .ap-about-tl > li.ap-about-tl-photo {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 2.5rem;
+    align-items: start;
+  }
+  .ap-about-tl-fig { margin-top: 0.3rem; }
+}

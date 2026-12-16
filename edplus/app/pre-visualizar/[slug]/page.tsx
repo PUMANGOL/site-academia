@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { JourneyProvider } from "@/app/components/journey/journey-store";
+import { EMPTY_JOURNEY } from "@/app/components/journey/journeys";
 import LivePreview from "@/app/components/page-blocks/live-preview";
 import { loadPage } from "@/app/components/page-blocks/load-page";
 import Footer from "@/app/layouts/foooter2";
@@ -30,10 +32,11 @@ export default async function PagePreview({
 	const { blocks, ...data } = await loadPage(slug, { draft: true });
 
 	return (
-		<>
+		// Quem edita vê a página como um visitante novo: sem jornada guardada.
+		<JourneyProvider initial={EMPTY_JOURNEY}>
 			<Header />
 			<LivePreview initialBlocks={blocks} {...data} />
 			<Footer />
-		</>
+		</JourneyProvider>
 	);
 }

@@ -25,7 +25,7 @@ const columns = [
 ];
 
 // Rodapé: logótipo oficial com assinatura, três colunas e um só contacto,
-// vindo de app/data/contacts.ts.
+// vindo de app/data/contacts.ts; na última linha, a nota sobre as imagens.
 export default function FooterTwo() {
 	const { t } = useI18n();
 	return (
@@ -75,6 +75,8 @@ export default function FooterTwo() {
 						<Link href="/faq">{t("nav.faq")}</Link>
 					</span>
 				</p>
+				{/* Honestidade das imagens: as ilustrativas são geradas; as fotografias são da Academia. */}
+				<p className="ap-foot-note">{t("imagery.note")}</p>
 			</div>
 		</footer>
 	);

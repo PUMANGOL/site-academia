@@ -1,3 +1,5 @@
+import { imersao } from "./imersao";
+
 export type Locale = "pt" | "en";
 
 export const locales: Locale[] = ["pt", "en"];
@@ -5,6 +7,7 @@ export const defaultLocale: Locale = "pt";
 
 export const messages = {
 	pt: {
+		...imersao.pt,
 		nav: {
 			home: "Início",
 			onlineCourses: "Cursos online",
@@ -1281,6 +1284,7 @@ export const messages = {
 		},
 	},
 	en: {
+		...imersao.en,
 		nav: {
 			home: "Home",
 			onlineCourses: "Online Courses",

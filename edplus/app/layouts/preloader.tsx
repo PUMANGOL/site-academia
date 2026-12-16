@@ -20,8 +20,10 @@ export default function Preloader() {
 		return () => clearTimeout(gone);
 	}, [leaving]);
 
-	// O ecrã de entrada é do site público: no backoffice não se mostra.
-	if (!visible || pathname?.startsWith("/backoffice")) return null;
+	// O ecrã de entrada só abre a página inicial, uma vez por sessão (o script do
+	// <head> marca html[data-ap-entrada] nas visitas seguintes e o CSS esconde-o);
+	// nas outras páginas, e no backoffice, não se mostra.
+	if (!visible || pathname !== "/") return null;
 
 	return (
 		<div

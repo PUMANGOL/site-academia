@@ -1,0 +1,163 @@
+/*
+  Academia Pumangol — camada de imersão: topo da página inicial (bloco "hero").
+  Carrega depois de trajecto.css e sobrepõe-se à secção "Topo da página inicial"
+  dela (o fundo Midnight, a grelha de pontos, o título em linhas, o perfil e os
+  botões continuam lá).
+
+  ≥ 62rem: texto à esquerda; à direita o palco (uma fotografia emoldurada com a
+  legenda, o selo e o cartão de recomendação); os níveis por baixo, na linha.
+  < 62rem: texto, acções e promessa; o selector de níveis compacto; a fotografia
+  16:10 com a legenda e o cartão de recomendação logo abaixo.
+
+  Movimento só com prefers-reduced-motion: no-preference; a profundidade com o
+  ponteiro é a de imersao/base.css ([data-stage] [data-depth], só com rato).
+*/
+
+/* ---------- Grelha ---------- */
+.ap-top-grid { gap: 0; }
+.ap-top-copy { min-width: 0; }
+
+/* ---------- Selector de níveis ---------- */
+/* O mesmo DOM nas duas larguras: a linha do trajecto na horizontal, com um marco
+   por nível. O botão cobre o marco e o texto; o marco não apanha o toque. */
+.ap-top-levels { margin-top: 2rem; }
+.ap-top-levels-label {
+  margin-bottom: 0.75rem;
+  font-size: 0.82rem;
+  font-weight: 720;
+  line-height: 1.3;
+  color: var(--tj-on-mid-soft);
+}
+.ap-top .ap-top-levels .ap-traj {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin-top: 0;
+}
+.ap-top .ap-top-levels .ap-traj::before {
+  left: 0;
+  right: 0;
+  top: 0.3rem;
+  bottom: auto;
+  width: auto;
+  height: 4px;
+  background: var(--tj-grad-x);
+}
+.ap-top .ap-top-levels .ap-traj > li { padding: 0; }
+.ap-top .ap-top-levels .ap-traj > li::before { left: 0; top: 0; pointer-events: none; }
+.ap-top .ap-top-levels button {
+  min-height: 2.75rem;
+  padding: 1.45rem 0.6rem 0.35rem 0;
+}
+.ap-top .ap-top-levels b { font-size: 1.05rem; }
+@media (max-width: 61.99rem) {
+  /* Compacto (alvos de 44 px): só o nome; o público continua no nome acessível. */
+  .ap-top .ap-top-levels button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* ---------- Palco fotográfico ---------- */
+.ap-stage { position: relative; margin-top: 1.6rem; }
+.ap-stage-frame {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: rgba(255, 255, 255, 0.08);
+}
+.ap-stage-narrow { aspect-ratio: 16 / 10; }
+.ap-stage-wide,
+.ap-stage-seal { display: none; }
+/* Cada fotografia ocupa a moldura inteira; a que entra fica por cima e espera,
+   invisível, até ter carregado (depois entra com .ap-fade-in). */
+.ap-stage-shot { position: absolute; inset: 0; display: block; }
+.ap-stage-shot > .ap-foto { position: absolute; inset: 0; border-radius: 0; background: transparent; }
+.ap-stage-shot .ap-foto-cap { max-width: calc(100% - 1.4rem); }
+.ap-stage-wait { opacity: 0; }
+.ap-stage-rec { margin-top: 0.75rem; }
+.ap-stage-rec .ap-rec { width: 100%; }
+@media (max-width: 61.99rem) {
+  /* Sem profundidade abaixo de 62rem (também numa janela estreita com rato). */
+  .ap-stage [data-depth] { --depth: 0; }
+}
+
+@media (min-width: 62rem) {
+  .ap-top-grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    grid-template-areas: "copy stage" "levels levels";
+    align-items: center;
+    column-gap: 3rem;
+  }
+  .ap-top-copy { grid-area: copy; }
+  .ap-top-levels { grid-area: levels; margin-top: 2.2rem; }
+  /* Em ecrã largo cada nível mostra o público: o nome do grupo fica só para leitores de ecrã. */
+  .ap-top-levels-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .ap-top .ap-top-levels button { padding: 1.9rem 1.6rem 0.2rem 0; }
+  .ap-top .ap-top-levels b { font-size: 1.25rem; }
+
+  .ap-stage {
+    grid-area: stage;
+    justify-self: end;
+    width: 100%;
+    max-width: 28.2rem;
+    margin: 0;
+    padding: 0 0 3.4rem 2.2rem;
+  }
+  .ap-stage-narrow { display: none; }
+  .ap-stage-wide {
+    --depth: 5;
+    display: block;
+    aspect-ratio: 1;
+    border-radius: 1.5rem;
+    box-shadow: 0 2.2rem 3.6rem -2rem rgba(1, 22, 26, 0.6);
+  }
+  .ap-stage-wide .ap-foto-cap { left: 0.9rem; top: 0.9rem; max-width: calc(100% - 1.8rem); }
+  .ap-stage-seal {
+    --depth: 12;
+    position: absolute;
+    z-index: 3;
+    right: -0.7rem;
+    top: 3.6rem;
+    display: block;
+    max-width: 20rem;
+    padding: 0.45rem 0.95rem;
+    border-radius: 999px;
+    background: var(--tj-verde);
+    color: var(--tj-verde-ink);
+    font-size: 0.8rem;
+    font-weight: 740;
+    line-height: 1.3;
+    box-shadow: 0 14px 28px -14px rgba(3, 30, 34, 0.7);
+  }
+  .ap-stage-rec {
+    --depth: 9;
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    bottom: 0;
+    width: 17.5rem;
+    margin: 0;
+  }
+}
+
+/* ---------- Movimento ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* A linha dos níveis é horizontal nas duas larguras: desenha-se da esquerda para a direita. */
+  .ap-top .ap-top-levels .ap-traj::before { animation-name: ap-grow-x; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ap-top-levels .ap-traj-sel > li::before { transition: none; }
+}

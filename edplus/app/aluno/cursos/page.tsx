@@ -1,7 +1,7 @@
 import Link from "next/link";
-import Image from "next/image";
 import PageHeader from "@/app/backoffice/components/page-header";
 import EnrollmentProgressBar from "@/app/aluno/components/enrollment-progress-bar";
+import { ProgrammeThumb } from "@/app/components/programme-card";
 import { getStudentCourses } from "@/db/queries/student";
 import { requireUser } from "@/lib/admin-auth";
 import { pickLocale } from "@/lib/i18n-content";
@@ -25,12 +25,9 @@ export default async function AlunoCursosPage() {
 						<div key={course.enrollmentId} className="admin-my-course-card">
 							<Link href={`/courses/${course.slug}`}>
 								<div className="admin-my-course-thumb">
-									<Image
-										src={course.imageUrl}
-										alt={pickLocale(course.title, "pt")}
-										fill
-										sizes="280px"
-									/>
+									{/* Capa pela regra 3.2 (nunca o ficheiro genérico guardado); o
+									    título vem logo abaixo, por isso a imagem é decorativa. */}
+									<ProgrammeThumb course={{ imageUrl: course.imageUrl, slug: course.slug }} sizes="280px" fill />
 								</div>
 								<div className="admin-my-course-body">
 									<p className="admin-my-course-title">

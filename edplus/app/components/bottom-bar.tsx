@@ -1,10 +1,19 @@
 "use client";
 
-import { useEffect, useState, type ReactNode, type RefObject } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { fabCopy } from "@/app/components/assistant/fab-copy";
+import { assistantAllowed, openAssistant } from "@/app/components/assistant/store";
+import Foto from "@/app/components/foto";
+import { assistente } from "@/app/data/imagery";
+import { useI18n } from "@/app/i18n/I18nProvider";
 
-// Barra inferior do telemóvel com a acção principal da página. Aparece quando
-// o elemento `anchor` (onde essa acção já está) sai do ecrã. Enquanto existe,
-// o botão "Falar connosco" esconde-se no telemóvel para não se sobreporem.
+// Barra inferior do telemóvel com a acção principal da página (fichas,
+// "Para empresas"). Aparece quando o elemento `anchor` (onde essa acção já está)
+// sai do ecrã. À esquerda leva a entrada compacta do assistente virtual; à
+// direita, a acção principal. Enquanto a barra está visível, o botão "Falar
+// connosco" esconde-se (body[data-ap-bar-on], imersao/assistant.css); enquanto
+// está escondida, mostra-se o botão normal.
 export default function BottomBar({
 	anchor,
 	children,
@@ -13,6 +22,9 @@ export default function BottomBar({
 	children: ReactNode;
 }) {
 	const [visible, setVisible] = useState(false);
+	const entry = useRef<HTMLButtonElement>(null);
+	const pathname = usePathname();
+	const { locale } = useI18n();
 
 	useEffect(() => {
 		const element = anchor.current;
@@ -23,12 +35,31 @@ export default function BottomBar({
 		return () => {
 			io.disconnect();
 			delete document.body.dataset.apBar;
+			delete document.body.dataset.apBarOn;
 		};
 	}, [anchor]);
 
+	useEffect(() => {
+		if (visible) document.body.dataset.apBarOn = "1";
+		else delete document.body.dataset.apBarOn;
+	}, [visible]);
+
+	const assistant = assistantAllowed(pathname);
+
 	return (
-		<div className="ap-bar" hidden={!visible}>
-			{children}
+		<div className={assistant ? "ap-bar ap-bar-as" : "ap-bar"} hidden={!visible}>
+			{assistant ? (
+				<button
+					ref={entry}
+					type="button"
+					className="ap-bar-face"
+					aria-label={fabCopy[locale].bar}
+					onClick={() => openAssistant("barra", entry.current)}
+				>
+					<Foto picture={assistente.rosto} sizes="36px" decorative tag={false} />
+				</button>
+			) : null}
+			<div className="ap-bar-main">{children}</div>
 		</div>
 	);
 }

@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { searchCourses, type CourseSearchResult } from "@/app/actions/search";
+import { ProgrammeThumb } from "@/app/components/programme-card";
 import { useI18n } from "@/app/i18n/I18nProvider";
 import { pickLocale } from "@/lib/i18n-content";
 
@@ -118,12 +118,9 @@ export default function PopupSearch({
                       {results.map((course) => (
                         <li key={course.id}>
                           <Link href={`/courses/${course.slug}`} onClick={close}>
-                            <Image
-                              src={course.imageUrl}
-                              alt=""
-                              width={64}
-                              height={48}
-                            />
+                            {/* Capa pela regra 3.2: imagem própria ou do programa; sem
+                                ela, uma caixa tingida (a pesquisa não traz a área). */}
+                            <ProgrammeThumb course={course} sizes="64px" />
                             <span className="psr_text">
                               <strong>{pickLocale(course.title, locale)}</strong>
                               <small>

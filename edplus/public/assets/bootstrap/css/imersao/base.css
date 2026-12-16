@@ -1,0 +1,163 @@
+/*
+  Academia Pumangol — camada de imersão: primitivas comuns.
+  Fotografia com tema, movimento que responde ao visitante e peças partilhadas
+  pelos módulos (topo, percurso, áreas, passos, galeria, assistente).
+
+  Usa os papéis de cor de trajecto.css (--tj-*) e as cores de marca de
+  academia.css (--ap-*). Nada aqui se move em ciclo; tudo fica estático com
+  prefers-reduced-motion: reduce (a classe ap-anim só existe sem essa preferência).
+*/
+
+/* ---------- Fotografia ---------- */
+.ap-foto {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: var(--tj-mist);
+  isolation: isolate;
+}
+.ap-foto > img { object-fit: cover; }
+.ap-foto.is-empty { background: var(--tj-mist); }
+/* Etiqueta das imagens geradas e legendas sobre fotografia: placa branca com
+   texto Midnight Green (8,2:1), que deixa a fotografia limpa. */
+.ap-foto-tag,
+.ap-foto-cap {
+  position: absolute;
+  z-index: 2;
+  font-size: 0.75rem;
+  font-weight: 650;
+  line-height: 1.2;
+  color: #07525D;
+  background: rgba(255, 255, 255, 0.92);
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  pointer-events: none;
+}
+.ap-foto-tag { right: 0.6rem; bottom: 0.6rem; }
+.ap-foto-cap { left: 0.7rem; top: 0.7rem; }
+/* Véu para texto sobre a fotografia. Regra: a caixa de texto assenta sempre em
+   80% ou mais de Midnight Green em toda a sua altura (branco sobre branco passa
+   4,5:1 a partir de 74%). O patamar de 80% começa a 58% da altura da moldura:
+   o texto fica na metade de baixo, limitado em linhas. */
+.ap-foto-veil::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, rgba(5, 62, 70, 0) 26%, rgba(5, 62, 70, 0.8) 58%, rgba(4, 49, 56, 0.94) 100%);
+  pointer-events: none;
+}
+/* Placa sólida para texto sobre fotografia, quando o véu não chega. */
+.ap-plate {
+  background: rgba(4, 49, 56, 0.88);
+  color: #fff;
+  border-radius: 0.9rem;
+  padding: 0.7rem 0.85rem;
+}
+/* Duotom para fundos em Midnight Green: a fotografia fica a 22%, por trás do texto. */
+.ap-foto-duo { background: var(--ap-ink); }
+.ap-foto-duo > img { filter: grayscale(1) contrast(1.08); mix-blend-mode: luminosity; opacity: 0.22; }
+
+/* ---------- Faixa deslizante com encaixe (telemóvel) ---------- */
+.ap-rail {
+  display: flex;
+  gap: 0.9rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.ap-rail::-webkit-scrollbar { display: none; }
+.ap-rail > * { flex: 0 0 auto; scroll-snap-align: start; }
+/* Sai da margem do contentor até à borda do ecrã, com o primeiro item alinhado ao texto. */
+.ap-rail-bleed {
+  margin-inline: calc(var(--bs-gutter-x, 1.5rem) * -0.5);
+  padding-inline: calc(var(--bs-gutter-x, 1.5rem) * 0.5);
+  scroll-padding-inline: calc(var(--bs-gutter-x, 1.5rem) * 0.5);
+}
+
+/* ---------- Âncoras ---------- */
+/* Destinos de /pagina#ancora (ids das secções e âncoras definidas no backoffice):
+   param abaixo do cabeçalho fixo. */
+.site-public section[id],
+.site-public div[id]:has(> section) {
+  scroll-margin-top: calc(var(--header-height, 90px) + 1rem);
+}
+
+/* ---------- Movimento ---------- */
+/* Cortina: quando o bloco data-r aparece e a imagem já carregou, uma camada da
+   cor da moldura sai da esquerda para a direita e a imagem assenta (1,06 -> 1).
+   A imagem em si nunca fica recortada nem invisível: o carregamento preguiçoso
+   começa a tempo e, se a imagem tardar, a moldura fica como espaço reservado. */
+html.ap-anim [data-r] .ap-foto[data-wipe]::before,
+html.ap-anim .ap-foto[data-wipe][data-r]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--tj-mist);
+  transform-origin: right center;
+  transition: transform 0.9s var(--tj-ease) calc(var(--d, 0s) + 0.1s);
+  pointer-events: none;
+}
+html.ap-anim [data-r].is-vis .ap-foto[data-wipe][data-loaded]::before,
+html.ap-anim .ap-foto[data-wipe][data-r].is-vis[data-loaded]::before { transform: scaleX(0); }
+html.ap-anim [data-r] .ap-foto[data-wipe] > img,
+html.ap-anim .ap-foto[data-wipe][data-r] > img {
+  transform: scale(1.06);
+  transition: transform 1.4s var(--tj-ease) calc(var(--d, 0s) + 0.1s);
+}
+html.ap-anim [data-r].is-vis .ap-foto[data-wipe][data-loaded] > img,
+html.ap-anim .ap-foto[data-wipe][data-r].is-vis[data-loaded] > img { transform: none; }
+
+/* A mesma cortina para imagens que entram por uma escolha do visitante
+   (mudar de área, de passo, de nível): pôr a classe quando a imagem já carregou. */
+@media (prefers-reduced-motion: no-preference) {
+  .ap-wipe-in { animation: ap-wipe 0.7s var(--tj-ease) both; }
+  .ap-fade-in { animation: ap-fade 0.5s ease-out both; }
+}
+@keyframes ap-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes ap-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* Profundidade com o ponteiro: app/components/immersive.tsx escreve --px e --py
+   (de -1 a 1) no elemento data-stage; cada camada data-depth desloca-se
+   --depth píxeis no máximo. Só com rato e sem movimento reduzido. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  [data-stage] [data-depth] {
+    transform: translate3d(calc(var(--px, 0) * var(--depth, 8) * 1px), calc(var(--py, 0) * var(--depth, 8) * 1px), 0);
+    transition: transform 0.6s var(--tj-ease);
+  }
+}
+
+/* Deslocamento suave com o scroll, onde o navegador segue o scroll em CSS. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-par] {
+      animation: ap-par linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+  }
+}
+@keyframes ap-par {
+  from { translate: 0 var(--par, 2rem); }
+  to { translate: 0 calc(var(--par, 2rem) * -1); }
+}
+
+/* Ecrã de entrada: uma vez por sessão (o script do <head> marca as visitas seguintes). */
+html[data-ap-entrada] .preloader_wrap { display: none !important; }
+
+/* Quem pede menos movimento não tem scroll animado (academia.css liga-o para
+   todos) nem ecrã de entrada. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  .preloader_wrap { display: none !important; }
+}
+
+@media print {
+  html.ap-anim .ap-foto[data-wipe]::before { display: none !important; }
+  html.ap-anim .ap-foto[data-wipe] > img { transform: none !important; transition: none !important; }
+  [data-par] { animation: none !important; translate: none !important; }
+}

@@ -75,6 +75,23 @@ export function messageText(key: string): Localized {
 const LEAD_HINT =
 	"Link (/pagina ou https://...), ou um pedido: lead:proposal (pedir proposta), lead:conversation (falar com um consultor), lead:catalogue (receber o catálogo).";
 
+// Imagens dos quatro passos da formação à medida (itens padrão de "forCompanies").
+const STEP_IMAGES = [
+	"/assets/img/academia/temas/passo-diagnostico.jpg",
+	"/assets/img/academia/temas/passo-desenho.jpg",
+	"/assets/img/academia/fotos/sessao-participantes.jpg",
+	"/assets/img/academia/temas/passo-medicao.jpg",
+];
+
+// As cinco áreas do catálogo, para os campos de escolha.
+const areaOptions = [
+	{ value: "hsse", label: "Formações técnicas / HSSE" },
+	{ value: "lideranca", label: "Liderança e Gestão de Pessoas" },
+	{ value: "atendimento", label: "Atendimento" },
+	{ value: "gestao", label: "Gestão e negócios" },
+	{ value: "tecnologia", label: "Tecnologia e literacia digital" },
+];
+
 const backgroundOptions = [
 	{ value: "default", label: "Normal" },
 	{ value: "muted", label: "Fundo suave" },
@@ -93,7 +110,16 @@ export const blockDefinitions: BlockDef[] = [
 			{ name: "headline2", label: "Título (linha 2)", kind: "text", localized: true, fallbackKey: "hero.headline2" },
 			{ name: "leadCompany", label: "Texto para empresas", kind: "textarea", localized: true, fallbackKey: "hero.leadCompany" },
 			{ name: "leadPerson", label: "Texto para profissionais", kind: "textarea", localized: true, fallbackKey: "hero.leadPerson" },
-			{ name: "image", label: "Fotografia", kind: "image", fallback: "/assets/img/about/edificio-talatona.jpg" },
+			// Palco fotográfico. Antes de o visitante escolher um nível, mostra a
+			// "Fotografia" (o mesmo campo de sempre); ao escolher, a fotografia do nível.
+			// Campos novos com valor por omissão chegam também às páginas já publicadas.
+			{ name: "imageDecide", label: "Fotografia do nível Decidir", kind: "image", fallback: "/assets/img/academia/fotos/conversa-recepcao.jpg" },
+			{ name: "captionDecide", label: "Legenda do nível Decidir", kind: "text", localized: true, fallbackKey: "stage.captionDecide" },
+			{ name: "imageManage", label: "Fotografia do nível Gerir", kind: "image", fallback: "/assets/img/academia/fotos/sessao-participantes.jpg" },
+			{ name: "captionManage", label: "Legenda do nível Gerir", kind: "text", localized: true, fallbackKey: "stage.captionManage" },
+			{ name: "imageExecute", label: "Fotografia do nível Executar", kind: "image", fallback: "/assets/img/academia/fotos/formandos-certificados.jpg" },
+			{ name: "captionExecute", label: "Legenda do nível Executar", kind: "text", localized: true, fallbackKey: "stage.captionExecute" },
+			{ name: "image", label: "Fotografia (antes de escolher o nível)", kind: "image", fallback: "/assets/img/about/edificio-talatona.jpg" },
 			{ name: "caption", label: "Legenda da fotografia", kind: "text", localized: true, fallbackKey: "hero.caption" },
 			// As páginas já publicadas guardam o selo vazio: vazio usa o texto por omissão,
 			// e o selo só se esconde com o interruptor.
@@ -344,10 +370,12 @@ export const blockDefinitions: BlockDef[] = [
 				fields: [
 					{ name: "title", label: "Título", kind: "text", localized: true },
 					{ name: "text", label: "Texto", kind: "text", localized: true },
+					{ name: "image", label: "Imagem do passo", kind: "image", hint: "Opcional. Sem imagem em nenhum passo, a faixa fica só com texto." },
 				],
 				defaultItems: [1, 2, 3, 4].map((n) => ({
 					title: messageText("empresas.s" + n + "Title"),
 					text: messageText("empresas.s" + n + "Text"),
+					image: STEP_IMAGES[n - 1],
 				})),
 			},
 		],
@@ -421,12 +449,14 @@ export const blockDefinitions: BlockDef[] = [
 			{ name: "programsLabel", label: "Botão secundário", kind: "text", localized: true, fallbackKey: "futureCta.programs" },
 			{ name: "programsHref", label: "Link secundário", kind: "url", fallback: "lead:proposal", hint: LEAD_HINT, leadTarget: true },
 			{ name: "micro", label: "Promessa junto ao botão", kind: "text", localized: true, fallbackKey: "lead.promise" },
+			{ name: "image", label: "Fotografia de fundo", kind: "image", fallback: "/assets/img/academia/fotos/formandos-certificados.jpg" },
+			{ name: "showImage", label: "Mostrar a fotografia de fundo", kind: "boolean", fallback: true },
 		],
 	},
 	{
 		type: "latestNews",
 		label: "Últimas notícias",
-		description: "Carrossel das notícias publicadas no backoffice.",
+		description: "As notícias mais recentes publicadas no backoffice.",
 		icon: "ph-newspaper",
 		needs: "posts",
 		fields: [
@@ -568,6 +598,7 @@ export const blockDefinitions: BlockDef[] = [
 			{ name: "button2Context", label: "Tema que segue com o pedido secundário", kind: "text", localized: true },
 			{ name: "micro", label: "Promessa junto ao botão", kind: "text", localized: true, fallbackKey: "lead.promise" },
 			{ name: "mobileBar", label: "Barra fixa no telemóvel com a acção principal", kind: "boolean", fallback: false },
+			{ name: "image", label: "Imagem", kind: "image", hint: "Opcional. Vazio = cabeçalho só com texto." },
 		],
 	},
 	{
@@ -687,6 +718,7 @@ export const blockDefinitions: BlockDef[] = [
 			{ name: "buttonLabel", label: "Texto do botão", kind: "text", localized: true },
 			{ name: "buttonHref", label: "Link do botão", kind: "url", fallback: "lead:conversation", hint: LEAD_HINT, leadTarget: true },
 			{ name: "context", label: "Tema que segue com o pedido", kind: "text", localized: true },
+			{ name: "image", label: "Imagem", kind: "image", hint: "Opcional. Vazio = painel só com texto." },
 		],
 	},
 	{
@@ -830,6 +862,95 @@ export const blockDefinitions: BlockDef[] = [
 			},
 		],
 	},
+	{
+		type: "journey",
+		label: "O seu percurso",
+		description: "As situações do visitante (empresa ou profissional) e o percurso de três passos de cada uma.",
+		icon: "ph-path",
+		fields: [
+			{ name: "kicker", label: "Frase de topo", kind: "text", localized: true, fallbackKey: "journey.kicker" },
+			{ name: "title", label: "Título", kind: "text", localized: true, fallbackKey: "journey.title" },
+			{ name: "lead", label: "Texto", kind: "textarea", localized: true, fallbackKey: "journey.lead" },
+		],
+	},
+	{
+		type: "areasShowcase",
+		label: "Montra de áreas",
+		description: "As cinco áreas de formação com imagem, descrição e programas de cada uma.",
+		icon: "ph-squares-four",
+		needs: "courses",
+		fields: [
+			{ name: "kicker", label: "Frase de topo", kind: "text", localized: true, fallbackKey: "areasShow.kicker" },
+			{ name: "title", label: "Título", kind: "text", localized: true, fallbackKey: "needs.title" },
+			{ name: "lead", label: "Texto", kind: "textarea", localized: true, fallbackKey: "areasShow.lead" },
+			{ name: "showGuide", label: "Mostrar as ligações finais (diagnóstico e orientador)", kind: "boolean", fallback: true },
+		],
+		lists: [
+			{
+				name: "items",
+				label: "Áreas",
+				itemLabel: "Área",
+				max: 5,
+				fields: [
+					{ name: "need", label: "Necessidade (frase do visitante)", kind: "text", localized: true },
+					{ name: "area", label: "Área do catálogo", kind: "select", fallback: "lideranca", options: areaOptions },
+					{ name: "text", label: "Descrição", kind: "textarea", localized: true },
+					{ name: "image", label: "Imagem", kind: "image", hint: "Vazio = imagem padrão da área." },
+				],
+				// A primeira área abre por omissão.
+				defaultItems: [
+					{ need: messageText("needs.n1"), area: "lideranca", text: messageText("areasShow.desc.lideranca") },
+					{ need: messageText("needs.n2"), area: "hsse", text: messageText("areasShow.desc.hsse") },
+					{ need: messageText("needs.n3"), area: "atendimento", text: messageText("areasShow.desc.atendimento") },
+					{ need: messageText("needs.n4"), area: "gestao", text: messageText("areasShow.desc.gestao") },
+					{ need: messageText("needs.n5"), area: "tecnologia", text: messageText("areasShow.desc.tecnologia") },
+				],
+			},
+		],
+	},
+	{
+		type: "gallery",
+		label: "Galeria de fotografias",
+		description: "Faixa de fotografias da Academia com legenda; cada uma amplia ao clicar.",
+		icon: "ph-images",
+		fields: [
+			{ name: "kicker", label: "Frase de topo", kind: "text", localized: true, fallbackKey: "gallery.kicker" },
+			{ name: "title", label: "Título", kind: "text", localized: true, fallbackKey: "gallery.title" },
+			{ name: "lead", label: "Texto", kind: "textarea", localized: true, fallbackKey: "gallery.lead" },
+			{
+				name: "variant",
+				label: "Disposição",
+				kind: "select",
+				fallback: "strip",
+				options: [
+					{ value: "strip", label: "Faixa que desliza" },
+					{ value: "mosaic", label: "Mosaico" },
+				],
+			},
+		],
+		lists: [
+			{
+				name: "items",
+				label: "Fotografias",
+				itemLabel: "Fotografia",
+				max: 12,
+				fields: [
+					{ name: "caption", label: "Legenda", kind: "text", localized: true },
+					{ name: "image", label: "Fotografia", kind: "image" },
+				],
+				defaultItems: [
+					{ caption: messageText("gallery.c1"), image: "/assets/img/about/edificio-talatona.jpg" },
+					{ caption: messageText("gallery.c2"), image: "/assets/img/about/recepcao.jpg" },
+					{ caption: messageText("gallery.c3"), image: "/assets/img/about/sala-formacao.jpg" },
+					{ caption: messageText("gallery.c4"), image: "/assets/img/academia/fotos/sessao-participantes.jpg" },
+					{ caption: messageText("gallery.c5"), image: "/assets/img/academia/fotos/sessao-conversa.jpg" },
+					{ caption: messageText("gallery.c6"), image: "/assets/img/academia/fotos/formandos-certificados.jpg" },
+					{ caption: messageText("gallery.c7"), image: "/assets/img/academia/fotos/grupo-escadas.jpg" },
+					{ caption: messageText("gallery.c8"), image: "/assets/img/academia/hero-stage.jpg" },
+				],
+			},
+		],
+	},
 ];
 
 export const blockDefinitionMap = new Map(blockDefinitions.map((def) => [def.type, def]));
@@ -837,7 +958,7 @@ export const blockDefinitionMap = new Map(blockDefinitions.map((def) => [def.typ
 // Grupos da janela "Adicionar bloco".
 export const paletteGroups: { label: string; types: string[] }[] = [
 	{ label: "Topo da página", types: ["hero", "pageIntro", "pageBanner"] },
-	{ label: "Apresentação", types: ["introStats", "offers", "needs", "about", "imageText", "richText", "video", "features"] },
+	{ label: "Apresentação", types: ["introStats", "journey", "offers", "needs", "areasShowcase", "gallery", "about", "imageText", "richText", "video", "features"] },
 	{ label: "Programas e notícias", types: ["featuredPrograms", "courses", "catalog", "categories", "trainersHighlight", "latestNews", "newsList"] },
 	{ label: "Confiança e conversão", types: ["forCompanies", "catalogMagnet", "ctaPanel", "futureCta", "counter", "testimonials", "logos", "faq", "cta", "companyForm"] },
 ];
@@ -888,6 +1009,7 @@ export const editablePages: Record<EditablePageSlug, EditablePage> = {
 					button1Context: messageText("companies.tag"),
 					button2Context: messageText("companies.diagnosticContext"),
 					mobileBar: true,
+					image: "/assets/img/academia/fotos/sessao-conversa.jpg",
 				},
 			},
 			{
@@ -899,6 +1021,7 @@ export const editablePages: Record<EditablePageSlug, EditablePage> = {
 				id: "default-diagnostic",
 				type: "ctaPanel",
 				data: {
+					image: "/assets/img/academia/temas/lideranca-b.jpg",
 					title: messageText("companies.diagnosticTitle"),
 					lead: messageText("companies.diagnosticLead"),
 					buttonLabel: messageText("companies.diagnosticCta"),
@@ -969,17 +1092,21 @@ export const editablePages: Record<EditablePageSlug, EditablePage> = {
 	},
 	home: {
 		pageKey: "home",
-		suggested: ["offers", "needs", "featuredPrograms", "forCompanies", "catalogMagnet", "faq"],
+		suggested: ["journey", "areasShowcase", "gallery", "latestNews", "offers", "needs", "featuredPrograms", "forCompanies", "catalogMagnet", "faq"],
 		title: "Página inicial",
 		path: "/",
 		defaultBlocks: [
 			{ id: "default-hero", type: "hero", data: {} },
 			{ id: "default-intro", type: "introStats", data: {} },
+			{ id: "default-journey", type: "journey", data: {} },
 			{ id: "default-offers", type: "offers", data: {} },
-			{ id: "default-needs", type: "needs", data: {} },
+			// A montra de áreas usa as frases de "Comece pela sua necessidade".
+			{ id: "default-areas", type: "areasShowcase", data: {} },
 			{ id: "default-featured", type: "featuredPrograms", data: {} },
 			{ id: "default-empresas", type: "forCompanies", data: {} },
 			{ id: "default-trainers", type: "trainersHighlight", data: {} },
+			{ id: "default-gallery", type: "gallery", data: {} },
+			{ id: "default-news", type: "latestNews", data: { count: "3" } },
 			{ id: "default-magnet", type: "catalogMagnet", data: {} },
 			{
 				id: "default-video",

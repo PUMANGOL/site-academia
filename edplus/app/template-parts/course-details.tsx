@@ -3,10 +3,14 @@ import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import VideoPopup from "../VideoPopup";
 import { Arrow, Icon } from "@/app/components/ap-icons";
+import { AreaCover } from "@/app/components/area-cover";
 import BottomBar from "@/app/components/bottom-bar";
+import Foto from "@/app/components/foto";
 import FreeEnrollmentModal from "@/app/components/free-enrollment-modal";
+import { useJourney } from "@/app/components/journey/journey-store";
+import { PROGRAMME_ACTIONS_ANCHOR } from "@/app/components/journey/journeys";
 import { LeadButton } from "@/app/components/lead/lead-provider";
-import { LevelTrail, ProgrammeCover, useEdition } from "@/app/components/programme-card";
+import { LevelTrail, programmeCoverOf, useEdition } from "@/app/components/programme-card";
 import { useI18n } from "@/app/i18n/I18nProvider";
 import type { CourseDetail } from "@/db/queries/courses";
 import type { LeadKind } from "@/db/schema/types";
@@ -17,6 +21,13 @@ const modalityKeys: Record<string, string> = {
 	in_person: "courseDetails.modalityInPerson",
 	online: "courseDetails.modalityOnline",
 };
+
+// Larguras reais da capa: a coluna do cabeçalho da ficha, sem as margens da caixa.
+const COVER_SIZES =
+	"(min-width: 87.5rem) 53rem, (min-width: 75rem) 42rem, (min-width: 62rem) 31rem, (min-width: 48rem) 41rem, (min-width: 36rem) 30rem, calc(100vw - 4.5rem)";
+
+// A caixa de acções é o destino dos percursos de pessoa ("#pedido").
+const ACTIONS_ID = PROGRAMME_ACTIONS_ANCHOR.slice(1);
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
 	return (
@@ -46,11 +57,15 @@ function Items({ text, sentence = false }: { text: string; sentence?: boolean })
 	);
 }
 
-// Ficha de programa. A acção principal depende do tipo de oferta: brochura nos
+// Ficha de programa. A acção individual depende do tipo de oferta: brochura nos
 // programas executivos; pedido de inscrição ou aviso da próxima edição na
 // formação técnica. Nenhuma passa por carrinho nem pagamento online.
+// Quem procura para a empresa (jornada com who = "company") tem como acção
+// principal o pedido de proposta para uma equipa, na caixa e na barra inferior;
+// a acção individual passa a secundária.
 export default function CourseDetails({ course }: { course: CourseDetail }) {
 	const { t, locale } = useI18n();
+	const journey = useJourney();
 	const [videoOpen, setVideoOpen] = useState(false);
 	const [confirmOpen, setConfirmOpen] = useState(false);
 	const [enrolled, setEnrolled] = useState(false);
@@ -72,26 +87,34 @@ export default function CourseDetails({ course }: { course: CourseDetail }) {
 		? t("courses.formats")
 		: t(modalityKeys[course.modality] ?? "courseDetails.modalityInPerson");
 
-	const primaryKind: LeadKind = executive ? "brochure" : edition && !soldOut ? "enrolment" : "interest";
+	const individualKind: LeadKind = executive ? "brochure" : edition && !soldOut ? "enrolment" : "interest";
 	const secondaryKind: LeadKind = executive ? "conversation" : "proposal";
-	const primaryLabel = t(`ficha.cta.${primaryKind}`);
+	const company = journey.who === "company";
+	const cover = programmeCoverOf(course);
 
-	const primary = (className: string) =>
+	// A acção de quem se inscreve ou pede para si (principal, ou secundária para empresas).
+	const individual = (className: string, arrow: boolean) =>
 		enrolled ? (
 			<Link href="/aluno/cursos" className={className}>
 				{t("courseDetails.goToMyCourses")}
-				<Arrow />
+				{arrow ? <Arrow /> : null}
 			</Link>
 		) : pricing.isFree ? (
 			<button type="button" className={className} onClick={() => setConfirmOpen(true)} disabled={soldOut}>
 				{soldOut ? t("courseDetails.soldOut") : t("courseDetails.enrollFree")}
-				{soldOut ? null : <Arrow />}
+				{soldOut || !arrow ? null : <Arrow />}
 			</button>
 		) : (
-			<LeadButton kind={primaryKind} programme={title} className={className} arrow>
-				{primaryLabel}
+			<LeadButton kind={individualKind} programme={title} className={className} arrow={arrow}>
+				{t(`ficha.cta.${individualKind}`)}
 			</LeadButton>
 		);
+	const team = (className: string) => (
+		<LeadButton kind="proposal" programme={title} className={className} arrow>
+			{t("ficha.cta.proposal")}
+		</LeadButton>
+	);
+	const primary = (className: string) => (company ? team(className) : individual(className, true));
 
 	return (
 		<section className="ap-sec ap-sec-first ap-ficha">
@@ -101,8 +124,17 @@ export default function CourseDetails({ course }: { course: CourseDetail }) {
 				</p>
 				<div className="ap-fgrid">
 					<header className="ap-fh" data-r>
-						<div className="ap-cover">
-							<ProgrammeCover course={course} sizes="(max-width: 991px) 100vw, 760px" />
+						{/* Capa pela regra 3.2. As fotografias ficam em 21:9 a partir de 62rem
+						    (2:1 abaixo), as capas gráficas em 16:5 (2:1 abaixo). A etiqueta
+						    "Imagem ilustrativa" fica no canto inferior direito, longe da oferta. */}
+						<div className={cover.kind === "cover" ? "ap-cover" : "ap-cover ap-fh-photo"}>
+							{cover.kind === "picture" ? (
+								<Foto picture={cover.picture} sizes={COVER_SIZES} className="ap-fh-img" eager />
+							) : cover.kind === "own" ? (
+								<Foto picture={cover.src} sizes={COVER_SIZES} className="ap-fh-img" decorative eager />
+							) : (
+								<AreaCover area={cover.area} />
+							)}
 							<span className="ap-chip">{t(`offer.${course.offerType}.name`)}</span>
 						</div>
 						<h1>{title}</h1>
@@ -136,16 +168,26 @@ export default function CourseDetails({ course }: { course: CourseDetail }) {
 						) : null}
 					</header>
 
-					<aside className="ap-side">
+					<aside className="ap-side" id={ACTIONS_ID}>
 						<div className="ap-box" ref={box}>
 							{enrolled ? <p>{t("courseDetails.enrolledNotice")}</p> : null}
-							{primary("ap-btn")}
-							{enrolled ? null : (
-								<LeadButton kind={secondaryKind} programme={title} className="ap-btn ap-btn-alt">
-									{t(`ficha.cta.${secondaryKind}`)}
-								</LeadButton>
+							{company ? (
+								<>
+									{team("ap-btn")}
+									{individual("ap-btn ap-btn-alt", false)}
+									<p>{t("lead.promise")}</p>
+								</>
+							) : (
+								<>
+									{individual("ap-btn", true)}
+									{enrolled ? null : (
+										<LeadButton kind={secondaryKind} programme={title} className="ap-btn ap-btn-alt">
+											{t(`ficha.cta.${secondaryKind}`)}
+										</LeadButton>
+									)}
+									<p>{pricing.isFree ? t("ficha.supportFree") : t(`ficha.support.${individualKind}`)}</p>
+								</>
 							)}
-							<p>{pricing.isFree ? t("ficha.supportFree") : t(`ficha.support.${primaryKind}`)}</p>
 						</div>
 					</aside>
 

@@ -18,6 +18,7 @@ import {
 } from "react";
 import { submitLead } from "@/app/actions/leads";
 import { Arrow } from "@/app/components/ap-icons";
+import { markLeadSent, useJourney } from "@/app/components/journey/journey-store";
 import { useI18n } from "@/app/i18n/I18nProvider";
 import type { LeadKind } from "@/db/schema/types";
 import { isLeadKind } from "@/lib/leads";
@@ -256,6 +257,7 @@ function LeadDialog({
 }) {
 	const { t } = useI18n();
 	const pathname = usePathname();
+	const journey = useJourney();
 	const id = useId();
 	const dialog = useRef<HTMLDialogElement>(null);
 	const heading = useRef<HTMLHeadingElement>(null);
@@ -307,6 +309,8 @@ function LeadDialog({
 		const def = FIELDS[name];
 		if (values[name] !== undefined) return values[name]!;
 		if (!def.options) return "";
+		// Quem já disse que procura formação para si não volta a responder "em nome de".
+		if (name === "profile" && journey.who === "person") return optionLabel(name, "professional");
 		return def.raw ? def.options[0] : optionLabel(name, def.options[0]);
 	}
 
@@ -372,6 +376,7 @@ function LeadDialog({
 				return;
 			}
 			if (result.ok) {
+				markLeadSent(request.kind);
 				setSent(true);
 				return;
 			}

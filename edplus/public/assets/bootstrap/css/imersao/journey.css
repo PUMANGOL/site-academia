@@ -1,0 +1,738 @@
+/*
+  Academia Pumangol — camada de imersão: percurso.
+  Bloco "O que o traz cá hoje?" (.ap-jr-*) e faixa "O seu percurso" (.ap-strip*).
+
+  A linha em degradé só marca progresso: começa na origem do percurso e acaba
+  na ponta vermelha, no próximo passo do visitante; o resto do caminho é um
+  traço liso (--tj-line). O texto sobre os retratos assenta num véu próprio que
+  chega a 80% de Midnight Green antes da primeira linha de texto.
+  Tudo o que se move está dentro de html.ap-anim ou de
+  prefers-reduced-motion: no-preference.
+*/
+
+.ap-jr,
+.ap-strip {
+  /* A ponta vermelha: a cor em que acaba a linha do trajecto (--tj-grad-*). */
+  --jr-tip: #D20523;
+}
+
+/* ---------- Bloco: grelha ---------- */
+.ap-jr-grid {
+  display: grid;
+  gap: 1.75rem;
+  margin-top: 1.6rem;
+}
+@media (min-width: 62rem) {
+  .ap-jr-grid {
+    grid-template-columns: minmax(0, 27rem) minmax(0, 1fr);
+    gap: 2.5rem;
+  }
+}
+@media (min-width: 75rem) {
+  .ap-jr-grid {
+    grid-template-columns: minmax(0, 31rem) minmax(0, 1fr);
+    gap: 3rem;
+  }
+}
+.ap-jr-pick { min-width: 0; }
+
+/* Perfil: dois botões aria-pressed numa calha clara. */
+.ap-jr-who {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  max-width: 100%;
+  margin-bottom: 1rem;
+  padding: 0.25rem;
+  border-radius: 1.6rem;
+  background: var(--tj-mist);
+}
+.ap-jr-who button {
+  min-height: 2.75rem;
+  padding: 0.5rem 1.15rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tj-ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.ap-jr-who button:hover { background: var(--tj-bg); }
+.ap-jr-who button[aria-pressed="true"] { background: var(--tj-btn); color: var(--tj-btn-ink); }
+
+/* ---------- Bloco: cartões das situações ---------- */
+.ap-jr-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.1rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 62rem) {
+  .ap-jr-cards { gap: 1.25rem 1rem; }
+}
+.ap-jr-cards > li { min-width: 0; list-style: none; }
+.ap-jr-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  height: 100%;
+}
+.ap-jr-card > .ap-foto,
+.ap-jr-card > .ap-jr-t,
+.ap-jr-card > .ap-jr-tick { grid-area: 1 / 1; }
+.ap-jr-card > .ap-foto { border-radius: 1.1rem; }
+
+/* A frase da situação, na base do retrato. O véu é do próprio título: chega a 80%
+   de Midnight Green a 1,9rem do topo da caixa e o texto começa pelo menos 0,5rem
+   abaixo, seja qual for o número de linhas (texto branco a 4,5:1 ou mais em toda
+   a altura, também sobre os retratos mais claros). */
+.ap-sec .ap-jr-t {
+  align-self: end;
+  z-index: 2;
+  margin: 0;
+  padding: 2.4rem 0.8rem 0.8rem;
+  border-radius: 0 0 1.1rem 1.1rem;
+  background: linear-gradient(180deg, rgba(5, 62, 70, 0) 0, rgba(5, 62, 70, 0.8) 1.9rem, rgba(4, 49, 56, 0.94) 100%);
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.005em;
+  text-wrap: pretty;
+}
+@media (min-width: 62rem) {
+  .ap-sec .ap-jr-t {
+    padding: 2.8rem 1rem 0.95rem;
+    font-size: 1.05rem;
+  }
+}
+/* O botão cobre o cartão todo; o anel de foco é o do cartão. */
+.ap-jr-t button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ap-jr-t button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: 1.1rem;
+}
+.ap-jr-card .ap-jr-t button:focus-visible { outline: none; }
+.ap-jr-card .ap-jr-t button:focus-visible::after {
+  outline: 3px solid var(--tj-focus);
+  outline-offset: 3px;
+}
+
+/* Escolhido: anel verde-escuro à volta do retrato e o visto no canto. */
+.ap-jr-tick {
+  align-self: start;
+  justify-self: end;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin: 0.55rem;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ap-pumangol);
+  box-shadow: 0 2px 10px rgba(4, 49, 56, 0.28);
+  opacity: 0;
+  transform: scale(0.6);
+}
+.ap-jr-tick .ap-ic { width: 1.1rem; height: 1.1rem; stroke-width: 2.4; }
+.ap-jr-card.is-on .ap-jr-tick { opacity: 1; transform: none; }
+.ap-jr-card.is-on > .ap-foto { box-shadow: 0 0 0 3px var(--tj-bg), 0 0 0 6px var(--tj-dot); }
+
+.ap-jr-for {
+  grid-row: 2;
+  margin-top: 0.55rem;
+  color: var(--tj-soft);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+.ap-jr-note {
+  margin-top: 0.9rem;
+  color: var(--tj-soft);
+  font-size: 0.78rem;
+}
+
+/* ---------- Bloco: painel "O seu percurso" ---------- */
+/* Os estados (vazio e uma situação por cartão) ocupam a mesma célula: o painel
+   tem sempre a altura do mais alto e só o activo se vê. */
+.ap-jr-panel {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  padding: 1.4rem 1.2rem 1.5rem;
+  border-radius: 1.25rem;
+  background: var(--tj-mist);
+  scroll-margin-top: calc(var(--header-height, 90px) + 1rem);
+  scroll-margin-bottom: 1rem;
+}
+@media (min-width: 48rem) {
+  .ap-jr-panel { padding: 1.9rem 2rem 2rem; }
+}
+/* Em ecrã largo o painel fica ao lado dos cartões com a sua própria altura e
+   acompanha-os no scroll (sem espaço vazio por baixo do estado inicial). */
+@media (min-width: 62rem) {
+  .ap-jr-panel {
+    align-self: start;
+    position: sticky;
+    top: calc(var(--header-height, 90px) + 1.25rem);
+  }
+}
+.ap-jr-state {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ap-jr-state:not(.is-on) { visibility: hidden; }
+.ap-sec .ap-jr-state h3 {
+  margin-top: 0.1rem;
+  font-size: clamp(1.2rem, 3.4vw, 1.5rem);
+  font-weight: 720;
+  letter-spacing: -0.015em;
+}
+.ap-jr-sit {
+  margin-top: 0.45rem;
+  max-width: 38rem;
+  color: var(--tj-soft);
+}
+
+/* Os três marcos sobre a linha. Grelha: a linha 1 é a origem, os passos ficam
+   nas linhas 2 a 4. --to (no HTML) é a linha de grelha do próximo passo. */
+.ap-jr-steps {
+  --dot: 1.9rem;
+  display: grid;
+  grid-template-columns: var(--dot) minmax(0, 1fr);
+  grid-template-rows: 1.6rem auto auto auto;
+  margin: 1.1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ap-jr-steps::before,
+.ap-jr-steps::after {
+  content: "";
+  grid-column: 1;
+  justify-self: center;
+  width: 3px;
+  margin-bottom: calc(var(--dot) / -2);
+  border-radius: 3px;
+  transform-origin: 50% 0;
+}
+/* O caminho todo: traço liso da origem ao último marco. */
+.ap-jr-steps::before { grid-row: 1 / 4; background: var(--tj-line); }
+/* O progresso: degradé da origem ao próximo passo, onde acaba na ponta vermelha. */
+.ap-jr-steps::after { grid-row: 1 / var(--to, 2); background: var(--tj-grad-y); }
+.ap-jr-steps > li {
+  position: relative;
+  z-index: 1;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: var(--dot) minmax(0, 1fr);
+  column-gap: 0.9rem;
+  list-style: none;
+}
+.ap-jr-steps > li:nth-child(1) { grid-row: 2; }
+.ap-jr-steps > li:nth-child(2) { grid-row: 3; }
+.ap-jr-steps > li:nth-child(3) { grid-row: 4; }
+.ap-jr-dot {
+  display: grid;
+  place-items: center;
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+  background: var(--tj-bg);
+  box-shadow: inset 0 0 0 2px var(--tj-line);
+  color: var(--tj-soft);
+  font-size: 0.82rem;
+  font-weight: 760;
+  line-height: 1;
+}
+.ap-jr-ic { width: 1rem; height: 1rem; stroke-width: 2.6; }
+.ap-jr-steps .is-done .ap-jr-dot { background: var(--tj-dot); box-shadow: none; color: var(--tj-bg); }
+.ap-jr-steps [aria-current="step"] .ap-jr-dot {
+  background: var(--tj-hd);
+  box-shadow: 0 0 0 3px var(--tj-mist), 0 0 0 5px var(--tj-hd);
+  color: var(--tj-bg);
+}
+/* A ponta vermelha: só no próximo passo. */
+.ap-jr-steps .is-next .ap-jr-dot {
+  background: var(--jr-tip);
+  box-shadow: 0 0 0 4px rgba(210, 5, 35, 0.15);
+  color: #fff;
+}
+.ap-jr-body {
+  min-width: 0;
+  padding: 0.28rem 0 1.25rem;
+}
+.ap-jr-steps > li:last-child .ap-jr-body { padding-bottom: 0; }
+.ap-jr-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.55rem;
+}
+.ap-jr-go {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tj-link, var(--tj-hd));
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.ap-jr-tag {
+  padding: 0.08rem 0.5rem;
+  border-radius: 999px;
+  background: var(--tj-bg);
+  box-shadow: inset 0 0 0 1px var(--tj-line);
+  color: var(--tj-hd);
+  font-size: 0.72rem;
+  font-weight: 720;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+.ap-jr-desc {
+  margin-top: 0.15rem;
+  color: var(--tj-soft);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+/* Acção principal (ou "Pedido enviado.") e a promessa, no fundo do painel. */
+.ap-jr-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem 1.2rem;
+  margin-top: auto;
+  padding-top: 1.5rem;
+}
+.ap-jr-act .ap-micro { margin-top: 0; }
+.ap-jr-sent {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  color: var(--tj-hd);
+  font-weight: 700;
+}
+.ap-jr-sent .ap-ic { color: var(--tj-dot); }
+
+/* Estado vazio: o desenho do percurso ainda por acender (sem degradé nem ponta). */
+.ap-sec .ap-jr-empty h3 {
+  max-width: 24rem;
+  font-size: clamp(1.1rem, 3vw, 1.3rem);
+}
+.ap-jr-ghost {
+  position: relative;
+  display: grid;
+  gap: 1.15rem;
+  margin: 1.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ap-jr-ghost::before {
+  content: "";
+  position: absolute;
+  top: 0.95rem;
+  bottom: 0.95rem;
+  left: calc(0.95rem - 1.5px);
+  width: 3px;
+  border-radius: 3px;
+  background: var(--tj-line);
+}
+.ap-jr-ghost li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  color: var(--tj-soft);
+  font-size: 0.9rem;
+  font-weight: 650;
+  list-style: none;
+}
+.ap-jr-ghost span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: var(--tj-bg);
+  box-shadow: inset 0 0 0 2px var(--tj-line);
+  font-size: 0.82rem;
+  font-weight: 760;
+}
+
+.ap-jr-member {
+  margin-top: 1.6rem;
+  color: var(--tj-soft);
+  font-size: 0.95rem;
+}
+.ap-jr-member a { font-weight: 650; text-decoration: underline; }
+
+/* ---------- Bloco: movimento ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .ap-jr-tick { transition: opacity 0.3s ease, transform 0.4s var(--tj-ease); }
+  .ap-jr-card > .ap-foto { transition: box-shadow 0.25s ease; }
+  .ap-jr-who button { transition: background-color 0.2s ease, color 0.2s ease; }
+  /* A linha desenha-se de cima para baixo quando o painel aparece e a cada escolha. */
+  html.ap-anim .ap-jr-panel:not(.is-vis) .ap-jr-steps::before,
+  html.ap-anim .ap-jr-panel:not(.is-vis) .ap-jr-steps::after { transform: scaleY(0); }
+  html.ap-anim .ap-jr-panel.is-vis .ap-jr-state.is-on .ap-jr-steps::before { animation: ap-jr-grow 1s var(--tj-ease) 0.1s both; }
+  html.ap-anim .ap-jr-panel.is-vis .ap-jr-state.is-on .ap-jr-steps::after { animation: ap-jr-grow 0.75s var(--tj-ease) 0.2s both; }
+  html.ap-anim .ap-jr-panel.is-vis .ap-jr-state.is-on > :not(.ap-jr-steps) { animation: ap-jr-in 0.45s ease-out both; }
+  html.ap-anim .ap-jr-panel.is-vis .ap-jr-state.is-on .ap-jr-dot {
+    animation: ap-jr-pop 0.45s var(--tj-ease) both;
+    animation-delay: calc(0.2s + var(--i, 0) * 0.12s);
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ap-jr-card > .ap-foto > img { transition: transform 0.6s var(--tj-ease); }
+  .ap-jr-card:hover > .ap-foto > img { transform: scale(1.04); }
+}
+
+/* ---------- Faixa "O seu percurso" ---------- */
+.ap-strip {
+  --tj-link: var(--tj-hd);
+  position: relative;
+  background: var(--tj-mist);
+  border-bottom: 1px solid var(--tj-line);
+  color: var(--tj-ink);
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+/* Fechada nesta sessão: escondida antes da primeira pintura (script da faixa). */
+html[data-ap-percurso="fechado"] .ap-strip { display: none; }
+.ap-strip :focus-visible {
+  outline: 3px solid var(--tj-focus);
+  outline-offset: 2px;
+}
+.ap-strip :is(p, ol, ul) { margin: 0; padding: 0; }
+.ap-strip :is(ol, ul) > li { list-style: none; }
+.ap-strip a,
+.site-public .ap-strip a:is(:hover, :focus) { color: var(--tj-link); }
+
+.ap-strip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.5rem;
+  min-height: 3.25rem;
+  padding-block: 0.2rem;
+}
+
+/* Nome do percurso: no telemóvel só com os passos abertos. */
+.ap-strip-name { display: none; min-width: 0; }
+.ap-strip-k { color: var(--tj-dot); font-weight: 720; white-space: nowrap; }
+.ap-strip-t { color: var(--tj-hd); font-weight: 650; }
+
+/* Telemóvel: a linha "Passo 2 de 3 · Seguinte: …". */
+.ap-strip-sum {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.35rem;
+  min-width: 0;
+  padding-block: 0.35rem;
+}
+.ap-strip-go {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tj-link);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.ap-strip-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--tj-hd);
+  font-weight: 700;
+}
+.ap-strip-ok .ap-strip-ic { color: var(--tj-dot); }
+.ap-strip-ic { flex: none; width: 1.15rem; height: 1.15rem; }
+
+.ap-strip-tog,
+.ap-strip-x {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--tj-hd);
+  cursor: pointer;
+}
+.ap-strip-tog:hover,
+.ap-strip-x:hover { background: var(--tj-line); }
+.ap-strip-tog .ap-strip-ic,
+.ap-strip-x .ap-strip-ic { width: 1.3rem; height: 1.3rem; }
+.ap-strip.is-open .ap-strip-tog .ap-strip-chev,
+.ap-strip-inv.is-open .ap-strip-qb .ap-strip-chev { transform: rotate(180deg); }
+
+/* Os passos: no telemóvel em lista vertical, abertos pelo botão. */
+.ap-strip-body {
+  display: none;
+  flex-basis: 100%;
+  order: 5;
+  padding: 0.1rem 0 0.7rem;
+}
+.ap-strip.is-open .ap-strip-body { display: block; }
+.ap-strip.is-open .ap-strip-name {
+  display: block;
+  flex-basis: 100%;
+  order: 4;
+  padding: 0.15rem 0 0.4rem;
+}
+.ap-strip.is-open .ap-strip-k { display: block; font-size: 0.76rem; }
+.ap-strip-steps { display: grid; }
+.ap-strip-steps > li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  min-height: 2.75rem;
+}
+/* Troço da linha antes de cada marco (o do primeiro sai da origem, o nome do
+   percurso). Até ao próximo passo, cada troço mostra a sua fatia do degradé. */
+.ap-strip-steps > li::before {
+  content: "";
+  position: absolute;
+  top: -0.65rem;
+  left: calc(0.75rem - 1.5px);
+  width: 3px;
+  height: 1.3rem;
+  border-radius: 3px;
+  background: var(--tj-line);
+}
+.ap-strip-steps > li.is-prog::before {
+  background: var(--tj-grad-y);
+  background-size: 100% calc(var(--n, 1) * 100%);
+  background-position: 0 var(--pos, 0%);
+}
+.ap-strip-dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--tj-bg);
+  box-shadow: inset 0 0 0 1.5px var(--tj-line);
+  color: var(--tj-soft);
+  font-size: 0.72rem;
+  font-weight: 760;
+  line-height: 1;
+}
+.ap-strip-dot .ap-strip-ic { width: 0.85rem; height: 0.85rem; }
+.ap-strip-steps .is-done .ap-strip-dot { background: var(--tj-dot); box-shadow: none; color: var(--tj-bg); }
+.ap-strip-steps [aria-current="step"] .ap-strip-dot { background: var(--tj-hd); box-shadow: none; color: var(--tj-bg); }
+.ap-strip-steps .is-next .ap-strip-dot { background: var(--jr-tip); box-shadow: none; color: #fff; }
+.ap-strip-n {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ap-strip-steps [aria-current="step"] .ap-strip-n { color: var(--tj-hd); font-weight: 700; }
+
+.ap-strip-chg,
+.ap-strip-restart {
+  min-height: 2.75rem;
+  padding: 0 0.15rem;
+  border: 0;
+  background: none;
+  color: var(--tj-hd);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.ap-strip-chg { margin-top: 0.15rem; }
+.ap-strip-restart { margin-top: 0.35rem; }
+
+/* "Mudar": as situações do mesmo perfil, ali mesmo. */
+.ap-strip-change { padding: 0.1rem 0 0.85rem; }
+.ap-strip-change[hidden] { display: none; }
+.ap-strip-change ul { display: grid; gap: 0.5rem; }
+.ap-strip-opt {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.45rem 1rem;
+  border: 1.5px solid var(--tj-line);
+  border-radius: 1.4rem;
+  background: var(--tj-bg);
+  color: var(--tj-hd);
+  font: inherit;
+  font-weight: 650;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+.ap-strip-opt:hover { border-color: var(--tj-hd); }
+.ap-strip-opt[aria-pressed="true"] {
+  border-color: var(--tj-hd);
+  background: var(--tj-tint);
+  color: var(--tj-tint-ink);
+}
+
+/* Convite (sem situação): a pergunta abre as situações no telemóvel. */
+.ap-strip-q { display: none; color: var(--tj-hd); font-weight: 720; white-space: nowrap; }
+.ap-strip-qb {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tj-hd);
+  font: inherit;
+  font-weight: 720;
+  text-align: left;
+  cursor: pointer;
+}
+.ap-strip-opts {
+  display: none;
+  flex-basis: 100%;
+  order: 5;
+  gap: 0.5rem;
+  padding-bottom: 0.8rem;
+}
+.ap-strip-inv.is-open .ap-strip-opts { display: grid; }
+
+/* Ecrã largo: tudo numa linha. */
+@media (min-width: 62rem) {
+  .ap-strip-row { flex-wrap: nowrap; column-gap: 1rem; }
+  .ap-strip-name,
+  .ap-strip.is-open .ap-strip-name {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: baseline;
+    gap: 0.6rem;
+    order: 1;
+    padding: 0;
+  }
+  .ap-strip.is-open .ap-strip-k { display: inline; font-size: inherit; }
+  .ap-strip-t { display: none; }
+  .ap-strip-sum,
+  .ap-strip-tog,
+  .ap-strip-qb { display: none; }
+  .ap-strip.is-complete .ap-strip-sum { display: flex; flex: 1 1 auto; order: 2; }
+  .ap-strip-body,
+  .ap-strip.is-open .ap-strip-body {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 1.1rem;
+    order: 3;
+    min-width: 0;
+    padding: 0;
+  }
+  .ap-strip.is-complete .ap-strip-body { flex: 0 0 auto; }
+  .ap-strip.is-complete .ap-strip-steps { display: none; }
+  .ap-strip-x { order: 4; }
+  .ap-strip-steps { display: flex; flex: 0 1 auto; align-items: center; min-width: 0; }
+  .ap-strip-steps > li { flex: 0 1 auto; gap: 0.45rem; }
+  .ap-strip-steps > li + li { margin-left: 0.55rem; }
+  .ap-strip-steps > li::before {
+    position: static;
+    flex: none;
+    width: 1.6rem;
+    height: 3px;
+    margin-right: 0.1rem;
+  }
+  .ap-strip-steps > li.is-prog::before {
+    background: var(--tj-grad-x);
+    background-size: calc(var(--n, 1) * 100%) 100%;
+    background-position: var(--pos, 0%) 0;
+  }
+  .ap-strip-chg { margin: 0 0 0 auto; }
+  .ap-strip-change ul { display: flex; flex-wrap: wrap; }
+  .ap-strip-opt { width: auto; }
+  .ap-strip-q { display: block; order: 1; }
+  .ap-strip-opts,
+  .ap-strip-inv.is-open .ap-strip-opts {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    order: 2;
+    padding: 0.35rem 0;
+  }
+  .ap-strip-inv .ap-strip-x { margin-left: auto; }
+}
+@media (min-width: 75rem) {
+  .ap-strip-t {
+    display: block;
+    max-width: 17rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* ---------- Faixa: movimento ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .ap-strip-chev { transition: transform 0.25s var(--tj-ease); }
+  .ap-strip.is-open .ap-strip-body,
+  .ap-strip-change:not([hidden]),
+  .ap-strip-inv.is-open .ap-strip-opts { animation: ap-jr-in 0.3s ease-out both; }
+}
+
+@keyframes ap-jr-grow { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes ap-jr-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes ap-jr-pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+
+/* Na impressão: sem faixa e com o percurso desenhado. */
+@media print {
+  .ap-strip { display: none !important; }
+  .ap-jr-steps::before,
+  .ap-jr-steps::after,
+  .ap-jr-dot,
+  .ap-jr-state > * { animation: none !important; transform: none !important; opacity: 1 !important; }
+}

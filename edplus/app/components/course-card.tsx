@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import FreeEnrollmentModal from "@/app/components/free-enrollment-modal";
+import { ProgrammeCover, ProgrammeThumb } from "@/app/components/programme-card";
 import { useI18n } from "@/app/i18n/I18nProvider";
 import type { CourseListItem } from "@/db/queries/courses";
 import { formatPrice, getCoursePricing, pickLocale } from "@/lib/i18n-content";
@@ -88,8 +89,9 @@ export default function CourseCard({
 		return (
 			<article className="ap-catalog-card">
 				<div className="ap-catalog-media">
-					<Link href={`/courses/${course.slug}`}>
-						<Image src={course.imageUrl} alt="" fill sizes="(max-width: 767px) 100vw, 33vw" />
+					{/* Capa pela regra 3.2; a ligação repete a do título e fica fora do teclado. */}
+					<Link href={`/courses/${course.slug}`} tabIndex={-1} aria-hidden="true">
+						<ProgrammeThumb course={course} sizes="(max-width: 767px) 100vw, 33vw" fill />
 					</Link>
 					{course.videoId ? (
 						<button
@@ -131,13 +133,12 @@ export default function CourseCard({
 					</Link>
 				</div>
 
-				<Link href={`/courses/${course.slug}`}>
-				<Image
-					src={course.imageUrl}
-					alt={title}
-					width={410}
-					height={300}
-				/>
+				{/* Capa pela regra 3.2 (nunca o ficheiro genérico guardado); a ligação
+				    repete a do título e fica fora do teclado. */}
+				<Link href={`/courses/${course.slug}`} className="ap-pc-legacy" tabIndex={-1} aria-hidden="true">
+					<span className="ap-cover">
+						<ProgrammeCover course={course} sizes="(min-width: 75rem) 27.5rem, (min-width: 48rem) 50vw, 100vw" />
+					</span>
 				</Link>
 
 				{course.videoId ? (

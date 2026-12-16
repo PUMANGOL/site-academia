@@ -1,0 +1,80 @@
+/*
+  Academia Pumangol — camada de imersão: cartões de programa, ficha e capas antigas.
+  Completa as secções "Cartões de programa" e "Ficha de programa" de trajecto.css.
+  Capas pela regra 3.2 (ProgrammeCover / programmeCoverOf, app/components/programme-card.tsx).
+*/
+
+/* ---------- Cartões de programa ---------- */
+/* Corpo em coluna: o rodapé (níveis e seta) assenta no fundo do cartão, alinhado
+   entre cartões da mesma linha. */
+.ap-pc .ap-pc-body { display: flex; flex-direction: column; gap: 0.4rem; }
+.ap-pc-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-top: auto;
+  padding-top: 0.35rem;
+}
+.ap-pc-foot .ap-level { margin-top: 0; }
+.ap-pc-go {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-left: auto;
+  border: 1.5px solid var(--tj-line);
+  border-radius: 50%;
+  color: var(--tj-hd);
+}
+.ap-pc-go .ap-ar { width: 1rem; height: 1rem; margin-left: 0; }
+.ap-pc:is(:hover, :focus-visible) .ap-pc-go { border-color: var(--tj-hd); }
+
+/* Ao passar o ponteiro (ou com o foco do teclado): a imagem aproxima 4% e a seta
+   avança. As capas gráficas (svg) mantêm o desenho da linha de trajecto.css. */
+@media (prefers-reduced-motion: no-preference) {
+  .ap-pc .ap-cover img { transition: transform 0.6s var(--tj-ease); }
+  .ap-pc-go .ap-ar { transition: transform 0.3s var(--tj-ease); }
+  .ap-pc:focus-visible .ap-cover img { transform: scale(1.04); }
+  .ap-pc:is(:hover, :focus-visible) .ap-pc-go .ap-ar { transform: translateX(3px); }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ap-pc:hover .ap-cover img { transform: scale(1.04); }
+}
+
+/* ---------- Ficha de programa ---------- */
+/* A fotografia (ou imagem ilustrativa) preenche a moldura da capa; a etiqueta
+   "Imagem ilustrativa" de <Foto> fica no canto inferior direito, longe da oferta. */
+.ap-fh .ap-cover > .ap-fh-img {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+@media (min-width: 62rem) {
+  /* Fotografias em 21:9; as capas gráficas mantêm 16:5 (trajecto.css). */
+  .ap-fh .ap-cover.ap-fh-photo { aspect-ratio: 21 / 9; }
+}
+/* Caixa de acções, destino de "#pedido": pára abaixo do cabeçalho fixo. */
+.ap-side[id] { scroll-margin-top: calc(var(--header-height, 90px) + 1rem); }
+
+/* ---------- Capas antigas (cartão antigo, pesquisa rápida, área do aluno) ---------- */
+/* Miniatura pela mesma regra: imagem, capa gráfica da área ou caixa tingida. */
+.ap-pc-thumb {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: var(--tj-tint);
+}
+.ap-pc-thumb.is-fill { position: absolute; inset: 0; }
+.ap-pc-thumb > img { object-fit: cover; }
+.ap-pc-thumb > svg { display: block; width: 100%; height: 100%; }
+.popup_search_results .ap-pc-thumb {
+  flex: none;
+  width: 64px;
+  height: 48px;
+  border-radius: 4px;
+}
+/* Cartão antigo (CourseCard): a capa ocupa a moldura da imagem. */
+.ap-pc-legacy { display: block; }
+.ap-pc-legacy .ap-cover { border-radius: 15px 15px 0 0; }

@@ -1,12 +1,15 @@
 import About from "@/app/components/about2";
+import AreasShowcase from "@/app/components/areas-showcase";
 import Banner from "@/app/components/banner";
 import Category from "@/app/components/course-category";
 import CounterUp from "@/app/components/counterUp";
 import Courses from "@/app/components/courses1";
 import CTA from "@/app/components/cta1";
 import Features from "@/app/components/features";
+import Gallery from "@/app/components/gallery";
 import HomeBanner from "@/app/components/home-banner";
 import IntroStats from "@/app/components/intro-stats";
+import JourneyBlock from "@/app/components/journey/journey-block";
 import NewsCarousel from "@/app/components/news-carousel";
 import Testimonials from "@/app/components/testimonials2";
 import TrainersHighlight from "@/app/components/trainers-highlight";
@@ -97,6 +100,12 @@ export function RenderBlock({
 			return <Needs data={data} />;
 		case "catalogMagnet":
 			return <CatalogMagnet data={data} />;
+		case "journey":
+			return <JourneyBlock data={data} />;
+		case "areasShowcase":
+			return <AreasShowcase data={data} courses={courses} />;
+		case "gallery":
+			return <Gallery data={data} />;
 		case "ctaPanel":
 			return <CtaPanel data={data} />;
 		case "categories":

@@ -1,0 +1,458 @@
+/*
+  Academia Pumangol — camada de imersão: assistente virtual ("Falar connosco").
+  Botão com o retrato do assistente, balão de uma vez por sessão, painel da
+  conversa (<dialog> a toda a altura no telemóvel; não modal junto ao botão no
+  ecrã largo) e a entrada compacta na barra inferior das fichas.
+  Usa os papéis de cor de trajecto.css (--tj-*) e as cores de academia.css (--ap-*).
+  Todo o movimento fica dentro de prefers-reduced-motion: no-preference.
+*/
+
+/* ---------- Barra inferior e botão ----------
+   trajecto.css esconde o botão sempre que a página monta uma barra inferior;
+   aqui só se esconde enquanto a barra está visível. Com a barra escondida,
+   mostra-se o botão normal. */
+@media (max-width: 61.99rem) {
+  body[data-ap-bar] .ap-fab { display: grid; }
+  body[data-ap-bar][data-ap-bar-on] .ap-fab { display: none; }
+}
+
+/* ---------- Botão "Falar connosco" ---------- */
+.ap-fab-talk {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--tj-btn-ink);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* O botão flutua sobre o fundo da página e sobre o Midnight do rodapé: o anel de
+   foco leva uma orla da cor do fundo por dentro, para se ver nos dois casos. */
+.ap-fab .ap-fab-talk:focus-visible {
+  outline-color: var(--tj-hd);
+  box-shadow: 0 0 0 3px var(--tj-bg);
+}
+.ap-fab-face {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  border: 3px solid var(--ap-ink);
+  background: var(--ap-ink);
+  box-shadow: 0 14px 30px -12px rgba(3, 30, 34, 0.7);
+}
+.ap-fab-face .ap-foto {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+/* Distintivo de conversa sobre o retrato (não é um ponto de "online"). */
+.ap-fab-badge {
+  position: absolute;
+  z-index: 2;
+  top: -0.25rem;
+  right: -0.3rem;
+  display: grid;
+  place-items: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 50%;
+  background: var(--tj-verde);
+  color: var(--ap-on-green);
+  border: 2px solid var(--tj-bg);
+}
+.ap-fab-badge .ap-ic { width: 0.8rem; height: 0.8rem; stroke-width: 2.3; }
+/* Pílula "Falar connosco" a partir de 48rem; no telemóvel só quando há uma
+   conversa a retomar depois de mudar de página. */
+.ap-fab-text {
+  display: none;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-right: -1.3rem;
+  padding: 0.5rem 1.85rem 0.5rem 1.1rem;
+  border-radius: 999px;
+  background: var(--tj-btn);
+  color: var(--tj-btn-ink);
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 14px 30px -14px rgba(3, 30, 34, 0.6);
+}
+.ap-fab-talk[data-resume] .ap-fab-text { display: inline-flex; }
+@media (min-width: 48rem) {
+  .ap-fab-face { width: 3.75rem; height: 3.75rem; }
+  .ap-fab-text { display: inline-flex; }
+}
+[data-theme="dark"] .ap-fab-face {
+  box-shadow: 0 0 0 2px rgba(233, 242, 240, 0.28), 0 14px 30px -12px rgba(0, 0, 0, 0.8);
+}
+
+/* ---------- Balão ---------- */
+.ap-fab-tip {
+  position: relative;
+  max-width: min(17.5rem, calc(100vw - 2rem));
+  padding: 0.85rem 2.9rem 0.9rem 1rem;
+  background: var(--tj-bg);
+  color: var(--tj-ink);
+  border: 1.5px solid var(--tj-line);
+  border-radius: 1.1rem 1.1rem 0.35rem 1.1rem;
+  box-shadow: 0 22px 44px -20px rgba(3, 30, 34, 0.55);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.ap-fab-tip p { margin: 0; }
+.ap-fab-tip-close {
+  position: absolute;
+  top: 0.15rem;
+  right: 0.15rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--tj-soft);
+  cursor: pointer;
+}
+.ap-fab-tip-close:hover { background: var(--tj-mist); color: var(--tj-hd); }
+.ap-fab-tip-close svg { width: 1.1rem; height: 1.1rem; }
+
+/* ---------- Painel ---------- */
+.ap-as-panel {
+  --as-pad: 1rem;
+  position: fixed;
+  inset: 0;
+  z-index: 85;
+  width: 100%;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: var(--tj-bg);
+  color: var(--tj-ink);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+.ap-as-panel[open] { display: flex; flex-direction: column; }
+.ap-as-panel::backdrop { background: rgba(4, 26, 30, 0.66); }
+@media (min-width: 48rem) and (min-height: 34rem) {
+  .ap-as-panel {
+    inset: auto 1rem calc(1rem + 3.75rem + 0.9rem + env(safe-area-inset-bottom, 0px)) auto;
+    width: min(24.5rem, calc(100vw - 2rem));
+    height: auto;
+    max-height: min(36rem, calc(100dvh - var(--header-height, 90px) - 7rem));
+    border: 1.5px solid var(--tj-line);
+    border-radius: 1.25rem;
+    box-shadow: 0 30px 60px -24px rgba(3, 30, 34, 0.55);
+  }
+}
+.ap-as-panel :focus-visible { outline: 3px solid var(--tj-focus); outline-offset: 3px; }
+.ap-as-panel :is(.ap-input, .ap-field input, .ap-field select, .ap-field textarea):focus-visible {
+  outline-offset: 0;
+  border-color: var(--tj-hd);
+}
+.ap-as-panel p { margin: 0; }
+.ap-as-panel a {
+  color: var(--tj-link, var(--tj-hd));
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1.5px;
+  transition: color 0.15s;
+}
+html .site-public .ap-as-panel a:is(:hover, :focus) { color: var(--tj-link, var(--tj-hd)); }
+.ap-as-panel .ap-link { min-height: 2.75rem; }
+
+/* Cabeçalho fixo: retrato, função e fechar. */
+.ap-as-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: calc(0.6rem + env(safe-area-inset-top, 0px)) 0.45rem 0.6rem var(--as-pad);
+  border-bottom: 1px solid var(--tj-line);
+}
+.ap-as-head-face {
+  position: relative;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  border: 2px solid var(--ap-ink);
+  background: var(--ap-ink);
+}
+.ap-as-head-face .ap-foto { position: absolute; inset: 0; border-radius: 50%; }
+.ap-as-head-text { flex: 1; min-width: 0; }
+.ap-as-head h2 {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 720;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--tj-hd);
+}
+.ap-as-head h2:focus { outline: none; }
+.ap-as-head p { margin-top: 0.1rem; font-size: 0.76rem; line-height: 1.3; color: var(--tj-soft); }
+.ap-as-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--tj-hd);
+  cursor: pointer;
+}
+.ap-as-close:hover { background: var(--tj-mist); }
+.ap-as-close svg { width: 1.25rem; height: 1.25rem; }
+
+.ap-as-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.ap-as-scroll {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--as-pad);
+}
+.ap-as-log { display: grid; gap: 0.7rem; }
+
+/* Cartão de boas-vindas, à maneira do cartão de identificação do manual:
+   retrato sobre Midnight Green, com a função por baixo. */
+.ap-as-id {
+  display: grid;
+  grid-template-columns: 6.25rem minmax(0, 1fr);
+  grid-template-areas: "face text" "role text";
+  column-gap: 0.9rem;
+  row-gap: 0.45rem;
+  align-items: start;
+  padding: 0.8rem;
+  border-radius: 1.1rem;
+  background: var(--ap-ink);
+  color: var(--tj-on-mid);
+}
+.ap-as-id .ap-as-id-face { grid-area: face; border-radius: 0.75rem; background: var(--ap-ink-deep); }
+/* #C8E0A8 sobre Midnight Green: 6,19:1. */
+.ap-as-id-role { grid-area: role; font-size: 0.74rem; font-weight: 700; line-height: 1.2; letter-spacing: 0.02em; color: #C8E0A8; }
+.ap-as-id-text { grid-area: text; align-self: center; font-size: 0.9rem; line-height: 1.5; color: var(--tj-on-mid); }
+[data-theme="dark"] .ap-as-id { box-shadow: inset 0 0 0 1px rgba(233, 242, 240, 0.16); }
+
+/* Mensagens. */
+.ap-as-msg { max-width: 92%; font-size: 0.93rem; line-height: 1.5; overflow-wrap: anywhere; }
+.ap-as-msg.is-bot {
+  justify-self: start;
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.35rem 1rem 1rem 1rem;
+  background: var(--tj-mist);
+  color: var(--tj-ink);
+}
+.ap-as-msg.is-me {
+  justify-self: end;
+  padding: 0.55rem 0.9rem;
+  border-radius: 1rem 1rem 0.35rem 1rem;
+  background: var(--ap-ink);
+  color: #fff;
+  font-weight: 550;
+}
+[data-theme="dark"] .ap-as-msg.is-me { background: var(--tj-tint); color: var(--tj-tint-ink); }
+.ap-as-msg > :is(p, dl, ul, ol) + :is(p, dl, ul, ol) { margin-top: 0.55rem; }
+.ap-as-msg .is-strong { font-weight: 700; color: var(--tj-hd); }
+.ap-as-rows { display: grid; gap: 0.35rem; margin: 0; }
+.ap-as-rows > div {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 0.6rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--tj-line);
+}
+.ap-as-rows > div:first-child { padding-top: 0; border-top: 0; }
+.ap-as-rows dt { font-size: 0.82rem; font-weight: 600; color: var(--tj-soft); }
+.ap-as-rows dd { margin: 0; color: var(--tj-ink); }
+.ap-as-items { display: grid; gap: 0.1rem; margin: 0; padding: 0; list-style: none; }
+.ap-as-items li { list-style: none; }
+.ap-as-items a {
+  --tj-link: var(--tj-hd);
+  display: grid;
+  gap: 0.1rem;
+  margin: 0 -0.55rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: 0.7rem;
+  text-decoration: none;
+}
+.ap-as-items a:hover { background: var(--tj-bg); }
+.ap-as-item-title { font-weight: 650; color: var(--tj-hd); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.ap-as-item-meta { font-size: 0.8rem; color: var(--tj-soft); }
+.ap-as-steps { display: grid; gap: 0.45rem; margin: 0; padding: 0 0 0 1.35rem; list-style: decimal; }
+.ap-as-steps li { list-style: decimal; padding-left: 0.15rem; }
+.ap-as-steps li::marker { color: var(--tj-dot); font-weight: 700; }
+.ap-as-steps strong { display: block; color: var(--tj-hd); font-weight: 680; }
+.ap-as-steps span { display: block; color: var(--tj-ink); }
+.ap-as-links { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; }
+.ap-as-links a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 650; text-decoration: underline; }
+.ap-as-links .ap-ar { width: 0.95em; height: 0.95em; margin-left: 0.3rem; }
+
+/* Respostas rápidas (o registo guarda a escolhida como texto). */
+.ap-as-opts { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.85rem; }
+.ap-as-opt {
+  --tj-link: var(--tj-hd);
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.95rem;
+  border: 1.5px solid var(--tj-line);
+  border-radius: 999px;
+  background: var(--tj-bg);
+  color: var(--tj-hd);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.ap-as-opt:hover { border-color: var(--tj-hd); background: var(--tj-mist); }
+.ap-as-opt .ap-ar { width: 0.95em; height: 0.95em; margin-left: 0.4rem; }
+.ap-as-panel .ap-as-opt-main { min-height: 2.75rem; white-space: normal; text-align: left; }
+
+/* Pedido na conversa: passos, resumo e consentimento. */
+.ap-as-card {
+  margin-top: 0.9rem;
+  padding: 1rem;
+  border: 1.5px solid var(--tj-line);
+  border-radius: 1.1rem;
+  background: var(--tj-bg);
+}
+.ap-as-card h3 { margin: 0; font-size: 1rem; font-weight: 720; line-height: 1.25; color: var(--tj-hd); }
+.ap-as-card h3:focus { outline: none; }
+.ap-as-card-kicker { font-size: 0.8rem; font-weight: 700; color: var(--tj-dot); }
+.ap-as-progress { height: 4px; margin-top: 0.55rem; border-radius: 4px; background: var(--tj-line); overflow: hidden; }
+.ap-as-progress i {
+  display: block;
+  height: 100%;
+  background: var(--tj-grad-x);
+  clip-path: inset(0 calc((1 - var(--p, 0)) * 100%) 0 0);
+}
+.ap-as-card .ap-field { margin-top: 0.8rem; }
+.ap-as-card-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.1rem; margin-top: 1rem; }
+.ap-as-sum { display: grid; margin: 0.7rem 0 0; }
+.ap-as-sum > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 0.75rem;
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--tj-line);
+}
+.ap-as-sum > div:first-child { border-top: 0; }
+.ap-as-sum dt { grid-column: 1; font-size: 0.76rem; font-weight: 650; color: var(--tj-soft); }
+.ap-as-sum dd { grid-column: 1; margin: 0; font-size: 0.92rem; color: var(--tj-ink); overflow-wrap: anywhere; }
+.ap-as-sum .ap-as-sum-line { font-size: 0.8rem; color: var(--tj-soft); }
+.ap-as-fix { grid-column: 2; grid-row: 1 / span 2; align-self: center; padding: 0 0.2rem; font-size: 0.85rem; }
+.ap-as-card .ap-check { margin-top: 0.8rem; }
+.ap-as-consent { margin-top: 0.55rem; font-size: 0.9rem; }
+.ap-as-consent a { font-weight: 600; text-decoration: underline; }
+.ap-as-note { margin-top: 0.6rem; font-size: 0.85rem; color: var(--tj-soft); }
+.ap-as-note a { font-weight: 650; text-decoration: underline; }
+
+/* Estado curto enquanto uma acção de servidor está pendente (fora do registo). */
+.ap-as-status { margin-top: 0.6rem; font-size: 0.84rem; color: var(--tj-soft); }
+.ap-as-status:empty { margin: 0; }
+.ap-as-alert { margin-top: 0.6rem; font-size: 0.86rem; font-weight: 600; color: var(--tj-err); }
+
+/* Rodapé fixo: campo de escrita (16 px ou mais, para o teclado não ampliar). */
+.ap-as-foot {
+  flex: none;
+  padding: 0.6rem var(--as-pad) calc(0.45rem + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--tj-line);
+  background: var(--tj-bg);
+}
+.ap-as-compose { display: flex; align-items: center; gap: 0.5rem; }
+.ap-as-compose .ap-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.9rem;
+  padding: 0.55rem 1rem;
+  border-radius: 999px;
+  font-size: 1rem;
+}
+.ap-as-send {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--tj-btn);
+  color: var(--tj-btn-ink);
+  cursor: pointer;
+}
+.ap-as-send:hover { background: var(--tj-btn-h); }
+.ap-as-send:disabled { opacity: 0.55; cursor: default; }
+.ap-as-send .ap-ar { width: 1.15rem; height: 1.15rem; margin: 0; }
+.ap-as-tools { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 0.15rem; }
+.ap-as-tools .ap-link { font-size: 0.86rem; }
+.ap-as-tools .ap-btn { margin: 0.2rem 0; }
+.ap-as-restart { --tj-link: var(--tj-soft); font-weight: 500; }
+.ap-as-restart:disabled { opacity: 0.5; cursor: default; }
+.ap-as-shell .ap-as-tools { justify-content: flex-start; }
+
+/* ---------- Entrada do assistente na barra inferior ---------- */
+@media (max-width: 61.99rem) {
+  .ap-bar-as { display: flex; align-items: center; gap: 0.75rem; }
+  .ap-bar-as[hidden] { display: none; }
+}
+.ap-bar-face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.ap-bar-face .ap-foto {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  border: 2px solid var(--ap-ink);
+  background: var(--ap-ink);
+}
+.ap-bar-main { flex: 1; min-width: 0; }
+
+/* ---------- Movimento ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .ap-fab-face { transition: transform 0.25s var(--tj-ease); }
+  .ap-fab-talk:hover .ap-fab-face { transform: translateY(-2px); }
+  .ap-fab-tip { animation: ap-as-rise 0.45s var(--tj-ease) both; }
+  .ap-as-panel[open] { animation: ap-as-rise 0.4s var(--tj-ease); }
+  .ap-as-msg,
+  .ap-as-opts,
+  .ap-as-card { animation: ap-as-fade 0.4s ease-out both; }
+  .ap-as-scroll { scroll-behavior: smooth; }
+}
+@keyframes ap-as-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes ap-as-fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+@media print {
+  .ap-as-panel { display: none !important; }
+}
