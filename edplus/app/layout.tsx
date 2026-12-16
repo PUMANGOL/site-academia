@@ -84,7 +84,8 @@ export default async function RootLayout({
 				/>
 			</head>
 
-			<body>
+			{/* O cabeçalho do site público marca o <body> (site-public) antes da hidratação. */}
+			<body suppressHydrationWarning>
 				<Preloader />
 				<ThemeProvider>
 					<I18nProvider>

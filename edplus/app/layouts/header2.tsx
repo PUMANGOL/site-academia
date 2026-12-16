@@ -9,6 +9,7 @@ import Offcanvas from "./offCanvas";
 import LanguageSwitcher from "@/app/i18n/LanguageSwitcher";
 import ThemeSwitcher from "@/app/components/theme-switcher";
 import SiteLogo from "@/app/components/site-logo";
+import { InlineScript } from "@/app/components/inline-script";
 import JourneyStrip from "@/app/components/journey/journey-strip";
 import { LeadButton } from "@/app/components/lead/lead-provider";
 import { useI18n } from "@/app/i18n/I18nProvider";
@@ -23,6 +24,13 @@ export const mainNav = [
 	{ key: "nav.about", href: "/about", match: ["/about"] },
 	{ key: "nav.contact", href: "/contact", match: ["/contact"] },
 ];
+
+// Correm ao ler o HTML do servidor, antes da primeira pintura: a página já se
+// desenha com o aspecto do site público e com a altura certa do cabeçalho fixo,
+// sem saltar quando o JavaScript chega (usePublicSite e useHeaderOffset mantêm
+// os dois valores depois disso).
+const PUBLIC_SITE = `document.body.classList.add("site-public")`;
+const HEADER_OFFSET = `(function(){var h=document.getElementById("navigation");if(h){document.documentElement.style.setProperty("--header-height",h.offsetHeight+"px")}})()`;
 
 export const isCurrent = (pathname: string | null, match: string[]) =>
 	match.some((prefix) => pathname === prefix || pathname?.startsWith(`${prefix}/`));
@@ -39,6 +47,7 @@ export default function Header() {
 
 	return (
 		<>
+			<InlineScript html={PUBLIC_SITE} />
 			<header id="navigation" className="header_2">
 				<div className="main-header">
 					<div className="container">
@@ -110,6 +119,7 @@ export default function Header() {
 				</div>
 				<div className="ap-progress" aria-hidden="true" />
 			</header>
+			<InlineScript html={HEADER_OFFSET} />
 
 			{/* "O seu percurso": os passos da situação que o visitante escolheu. */}
 			<JourneyStrip />
