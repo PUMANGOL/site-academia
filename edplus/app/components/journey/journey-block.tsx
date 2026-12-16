@@ -90,7 +90,14 @@ export default function JourneyBlock({ data }: { data?: BlockData }) {
 						<p className="ap-jr-note">{t("journey.portraits")}</p>
 					</div>
 
-					<div ref={panelRef} className="ap-jr-panel" data-r style={{ "--d": "0.1s" } as CSSProperties}>
+					<div
+						ref={panelRef}
+						className="ap-jr-panel"
+						data-r
+						data-lead-return=""
+						tabIndex={-1}
+						style={{ "--d": "0.1s" } as CSSProperties}
+					>
 						<p className="visually-hidden" role="status">
 							{announce}
 						</p>

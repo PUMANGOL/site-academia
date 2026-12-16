@@ -1107,7 +1107,6 @@ export const editablePages: Record<EditablePageSlug, EditablePage> = {
 			{ id: "default-trainers", type: "trainersHighlight", data: {} },
 			{ id: "default-gallery", type: "gallery", data: {} },
 			{ id: "default-news", type: "latestNews", data: { count: "3" } },
-			{ id: "default-magnet", type: "catalogMagnet", data: {} },
 			{
 				id: "default-video",
 				type: "video",
@@ -1116,6 +1115,7 @@ export const editablePages: Record<EditablePageSlug, EditablePage> = {
 					points: [1, 2, 3].map((n) => ({ text: messageText("video.point" + n) })),
 				},
 			},
+			{ id: "default-magnet", type: "catalogMagnet", data: {} },
 			{ id: "default-faq", type: "faq", data: { title: messageText("faq.title") } },
 			{ id: "default-future", type: "futureCta", data: {} },
 		],
@@ -1252,6 +1252,9 @@ export function sanitizeBlocks(input: unknown): PageBlock[] {
 			if (!ANCHOR_PATTERN.test(anchor)) {
 				throw new Error(`Âncora inválida em "${def.label}": use letras minúsculas, números e hífens.`);
 			}
+			if (RESERVED_ANCHORS.has(anchor)) {
+				throw new Error(`A âncora "${anchor}" é usada pelo próprio site (em "${def.label}"): escolha outro nome.`);
+			}
 			if (anchors.has(anchor)) throw new Error(`A âncora "${anchor}" está repetida.`);
 			anchors.add(anchor);
 			settings.anchor = anchor;
@@ -1262,6 +1265,23 @@ export function sanitizeBlocks(input: unknown): PageBlock[] {
 }
 
 export const ANCHOR_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+// Ids que as secções do site já usam (e para onde apontam os passos dos
+// percursos): uma âncora definida no backoffice não os pode repetir.
+export const RESERVED_ANCHORS = new Set([
+	"areas",
+	"percurso",
+	"galeria",
+	"necessidades",
+	"empresas",
+	"noticias",
+	"catalogo",
+	"pedido",
+	"intro",
+	"destaque",
+	"formadores",
+	"conteudo",
+]);
 
 export const editablePageOrder: EditablePageSlug[] = ["home", "about", "courses", "news", "partners"];
 

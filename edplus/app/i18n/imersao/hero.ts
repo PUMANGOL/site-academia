@@ -4,17 +4,17 @@
 export const hero = {
 	pt: {
 		stage: {
-			captionDecide: "Conversa no intervalo de um programa",
+			captionDecide: "Conversa na recepção da Academia",
 			captionManage: "Formação em sala, em Talatona",
-			captionExecute: "Formandos certificados",
+			captionExecute: "Formandos com os certificados, em frente à Academia",
 			levelsLabel: "Formação por nível",
 		},
 	},
 	en: {
 		stage: {
-			captionDecide: "A conversation during a programme break",
+			captionDecide: "A conversation at the Academy's reception",
 			captionManage: "Classroom training in Talatona",
-			captionExecute: "Certified trainees",
+			captionExecute: "Trainees holding their certificates in front of the Academy",
 			levelsLabel: "Training by level",
 		},
 	},

@@ -78,6 +78,15 @@ function Glyph({ d }: { d: string }) {
 	);
 }
 
+// Largura real de uma miniatura da faixa (gallery.css): a altura (15rem, ou
+// 18.5rem a partir de 62rem) vezes a proporção da fotografia, no máximo 84vw.
+function stripSizes(ratio: number) {
+	const r = Number.isFinite(ratio) && ratio > 0 ? ratio : 4 / 3;
+	const small = 15 * r;
+	const breakpoint = (small / 0.84).toFixed(1);
+	return `(min-width: 62rem) ${(18.5 * r).toFixed(1)}rem, (min-width: ${breakpoint}rem) ${small.toFixed(1)}rem, 84vw`;
+}
+
 export default function Gallery({ data }: { data?: BlockData }) {
 	const { t, locale, text, list, itemText } = useBlockContent("gallery", data);
 	const mosaic = text("variant") === "mosaic";
@@ -341,7 +350,7 @@ export default function Gallery({ data }: { data?: BlockData }) {
 									className="ap-gal-item"
 									style={{ "--ar": item.ratio.toFixed(3) } as CSSProperties}
 								>
-									{thumbFor(item, index, "(min-width: 62rem) 24rem, 80vw")}
+									{thumbFor(item, index, stripSizes(item.ratio))}
 								</li>
 							))}
 						</ul>
@@ -385,6 +394,9 @@ export default function Gallery({ data }: { data?: BlockData }) {
 					ref={dialog}
 					className="ap-gal-dlg"
 					aria-label={t("gallery.dialog")}
+					// O contador e a legenda descrevem o diálogo: lêem-se ao abrir (a região
+					// viva só anuncia as mudanças feitas depois, com as setas).
+					aria-describedby={`${id}-count`}
 					onClose={(event) => {
 						if (event.currentTarget.open) return;
 						const back = current;
@@ -464,7 +476,7 @@ export default function Gallery({ data }: { data?: BlockData }) {
 									<Glyph d={PREV} />
 								</button>
 							) : null}
-							<p className="ap-gal-count" role="status">
+							<p id={`${id}-count`} className="ap-gal-count" role="status">
 								{shot && current !== null ? (
 									<>
 										{t("gallery.counter", { n: current + 1, total })}

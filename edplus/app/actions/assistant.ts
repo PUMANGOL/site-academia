@@ -142,12 +142,16 @@ async function collectFacts(): Promise<AssistantFacts> {
 // Factos publicados: programas (área, oferta, nível, próxima edição, carga
 // horária, valor), totais por área, próximas edições, perguntas frequentes e
 // passos. Guardados 30 segundos por instância para não repetir as consultas.
+// Uma lista de programas vazia não se guarda e conta como falha:
+// getPublishedCourses devolve [] quando a base de dados falha, e uma falha
+// passageira não pode ficar guardada como "não há programas".
 export async function getAssistantFacts(): Promise<FactsResult> {
 	if (await rateLimited()) return { ok: false, code: "rate_limited" };
 	try {
 		const cached = globalForAssistant.assistantFacts;
 		if (cached && Date.now() - cached.at < 30_000) return { ok: true, facts: cached.facts };
 		const facts = await collectFacts();
+		if (!facts.programmes.length) return { ok: false, code: "failed" };
 		globalForAssistant.assistantFacts = { at: Date.now(), facts };
 		return { ok: true, facts };
 	} catch (error) {
@@ -184,6 +188,8 @@ export async function searchAssistantProgrammes(input: unknown): Promise<SearchR
 	if (await rateLimited()) return { ok: false, code: "rate_limited" };
 	try {
 		const courses = await getPublishedCourses();
+		// Sem programas é uma falha da base de dados, não "nada encontrado".
+		if (!courses.length) return { ok: false, code: "failed" };
 		const scored = courses
 			.map((course) => {
 				const title = wordsOf(`${course.title.pt} ${course.title.en}`);

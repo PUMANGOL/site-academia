@@ -275,6 +275,7 @@ html .site-public .ap-as-panel a:is(:hover, :focus) { color: var(--tj-link, var(
 .ap-as-rows > div {
   display: grid;
   grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: baseline;
   gap: 0.6rem;
   padding-top: 0.35rem;
   border-top: 1px solid var(--tj-line);
@@ -282,6 +283,8 @@ html .site-public .ap-as-panel a:is(:hover, :focus) { color: var(--tj-link, var(
 .ap-as-rows > div:first-child { padding-top: 0; border-top: 0; }
 .ap-as-rows dt { font-size: 0.82rem; font-weight: 600; color: var(--tj-soft); }
 .ap-as-rows dd { margin: 0; color: var(--tj-ink); }
+/* Ligações das linhas (e-mail, telefone, áreas): alvo de 44 px. */
+.ap-as-rows dd a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .ap-as-items { display: grid; gap: 0.1rem; margin: 0; padding: 0; list-style: none; }
 .ap-as-items li { list-style: none; }
 .ap-as-items a {
@@ -327,6 +330,8 @@ html .site-public .ap-as-panel a:is(:hover, :focus) { color: var(--tj-link, var(
   transition: border-color 0.15s, background-color 0.15s;
 }
 .ap-as-opt:hover { border-color: var(--tj-hd); background: var(--tj-mist); }
+/* Enquanto a resposta espera pelos dados, as opções ficam visíveis mas indisponíveis. */
+.ap-as-opts [aria-disabled="true"] { opacity: 0.55; cursor: default; pointer-events: none; }
 .ap-as-opt .ap-ar { width: 0.95em; height: 0.95em; margin-left: 0.4rem; }
 .ap-as-panel .ap-as-opt-main { min-height: 2.75rem; white-space: normal; text-align: left; }
 
@@ -352,17 +357,18 @@ html .site-public .ap-as-panel a:is(:hover, :focus) { color: var(--tj-link, var(
 .ap-as-card-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.1rem; margin-top: 1rem; }
 .ap-as-sum { display: grid; margin: 0.7rem 0 0; }
 .ap-as-sum > div {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 0.75rem;
   padding: 0.4rem 0;
   border-top: 1px solid var(--tj-line);
 }
 .ap-as-sum > div:first-child { border-top: 0; }
-.ap-as-sum dt { grid-column: 1; font-size: 0.76rem; font-weight: 650; color: var(--tj-soft); }
-.ap-as-sum dd { grid-column: 1; margin: 0; font-size: 0.92rem; color: var(--tj-ink); overflow-wrap: anywhere; }
+.ap-as-sum dt { font-size: 0.76rem; font-weight: 650; color: var(--tj-soft); }
+.ap-as-sum dd { margin: 0; font-size: 0.92rem; color: var(--tj-ink); overflow-wrap: anywhere; }
 .ap-as-sum .ap-as-sum-line { font-size: 0.8rem; color: var(--tj-soft); }
-.ap-as-fix { grid-column: 2; grid-row: 1 / span 2; align-self: center; padding: 0 0.2rem; font-size: 0.85rem; }
+/* "Corrigir" dentro da resposta (cada grupo do <dl> só tem dt e dd), à direita.
+   O alvo mantém 44 px; as margens negativas não deixam a linha crescer. */
+.ap-as-sum .ap-as-sum-fix { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.ap-as-sum-fix > span { min-width: 0; }
+.ap-as-fix { flex: none; margin: -0.5rem -0.2rem -0.5rem 0; padding: 0 0.2rem; font-size: 0.85rem; }
 .ap-as-card .ap-check { margin-top: 0.8rem; }
 .ap-as-consent { margin-top: 0.55rem; font-size: 0.9rem; }
 .ap-as-consent a { font-weight: 600; text-decoration: underline; }

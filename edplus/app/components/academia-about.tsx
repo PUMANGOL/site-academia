@@ -9,6 +9,14 @@ import { fotos } from "@/app/data/imagery";
 import { useI18n } from "@/app/i18n/I18nProvider";
 import { messageText } from "@/lib/page-blocks";
 
+const ABOUT_STEPS = {
+	steps: [1, 2, 3, 4].map((n) => ({
+		title: messageText(`empresas.s${n}Title`),
+		text: messageText(`empresas.s${n}Text`),
+		image: n === 3 ? fotos.sessao.src : "",
+	})),
+};
+
 // A Academia: a fachada, o trajecto (com a fotografia da conferência com a NOVA
 // SBE no marco de 2021), missão, visão e valores, como trabalhamos, quem ensina,
 // as instalações em mosaico, as parcerias e o fecho. Só fotografias reais.
@@ -104,8 +112,9 @@ export default function AcademiaAbout() {
 				</div>
 			</section>
 
-			{/* "Como trabalhamos": os quatro passos, sem dados (os do registo de blocos). */}
-			<StepsBand />
+			{/* "Como trabalhamos": os quatro passos. Nesta página só entram fotografias
+			    reais: a da sessão no passo "Formação"; os outros passos ficam só com texto. */}
+			<StepsBand data={ABOUT_STEPS} />
 
 			{/* "Quem ensina": os quatro formadores, sem dados. */}
 			<TrainersHighlight />

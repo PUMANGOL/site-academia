@@ -86,7 +86,7 @@ export default function Foto({
 					onError={() => setFailed(source.src)}
 				/>
 			) : null}
-			{shown && illustrative && tag ? <span className="ap-foto-tag">{t("imagery.illustrative")}</span> : null}
+			{shown && illustrative && tag ? <span className="ap-foto-tag" aria-hidden="true">{t("imagery.illustrative")}</span> : null}
 		</span>
 	);
 }

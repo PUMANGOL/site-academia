@@ -137,12 +137,30 @@ const topicChips = (ctx: Ctx) => TOPIC_CHIPS.map((id) => topic(ctx, id));
 // A oferta segue o perfil: empresas pedem proposta, pessoas falam com um consultor.
 const nextStep = (ctx: Ctx) => (ctx.journey.who === "company" ? proposal(ctx) : consultant(ctx, true));
 
-function offline(ctx: Ctx): Reply {
+// Sem factos (a carregar, com falha ou sem programas): dizer que não se
+// consegue consultar agora, nunca "não há" nem um valor geral.
+function unavailable(ctx: Ctx, key: string): Reply {
 	return {
-		parts: [p(ctx.say(ctx.factsError === "rate_limited" ? "answers.limited" : "answers.offline"))],
+		parts: [p(ctx.say(ctx.factsError === "rate_limited" ? "answers.limited" : key))],
 		options: [consultant(ctx, true)],
 		unanswered: true,
 	};
+}
+
+const offline = (ctx: Ctx) => unavailable(ctx, "answers.offline");
+
+// Uma pergunta frequente publicada mostra-se sempre com a sua pergunta: a
+// resposta ("Não nesta fase.") só se percebe junto dela.
+const faqParts = (ctx: Ctx, faq: FaqFact): Part[] => [p(pick(faq.q, ctx.locale), true), p(pick(faq.a, ctx.locale))];
+
+// Sem edição marcada, a frase segue a acção que a ficha oferece: aviso da
+// próxima edição nos técnicos; brochura ou consultor nos executivos; nos
+// gratuitos (que não têm aviso), o consultor.
+function noEditionText(ctx: Ctx, programme: ProgrammeFact) {
+	const title = pick(programme.title, ctx.locale);
+	if (programme.offer === "executive") return ctx.say("answers.dateNoneExecutive", { title });
+	if (programme.free) return ctx.say("answers.dateNoneAsk", { title });
+	return ctx.say("answers.dateNoneOne", { title });
 }
 
 // Programas de que a pergunta fala: os que menciona, o da página aberta ou os
@@ -457,7 +475,7 @@ export function topicReply(ctx: Ctx, id: Topic, mentioned: ProgrammeFact[]): Rep
 										title: pick(x.title, ctx.locale),
 										date: formatDateRange(x.start, x.end, ctx.locale),
 									})
-								: ctx.say("answers.dateNoneOne", { title: pick(x.title, ctx.locale) })
+								: noEditionText(ctx, x)
 						)
 					),
 					options: one ? [programmeAction(ctx, one), consultant(ctx)] : [consultant(ctx)],
@@ -467,8 +485,10 @@ export function topicReply(ctx: Ctx, id: Topic, mentioned: ProgrammeFact[]): Rep
 			if (!facts?.programmes.length) return offline(ctx);
 			const upcoming = facts.editions.map((slug) => byslug(ctx, slug)).filter((x): x is ProgrammeFact => Boolean(x));
 			if (!upcoming.length) {
+				// O texto publicado sobre novas edições (faq.a4) distingue técnicos e executivos.
+				const faq = findFaq(faqList(ctx), ["edicao", "edicoes", "edition", "editions"]);
 				return {
-					parts: [p(ctx.say("answers.datesNone"))],
+					parts: [p(ctx.say("answers.datesNone")), ...(faq ? faqParts(ctx, faq) : [p(ctx.t("faq.a4"))])],
 					options: [link(ctx.say("answers.catalogue"), "/catalogo"), consultant(ctx)],
 				};
 			}
@@ -489,8 +509,10 @@ export function topicReply(ctx: Ctx, id: Topic, mentioned: ProgrammeFact[]): Rep
 					focus: about.map((x) => x.slug),
 				};
 			}
-			// Sem dados: a regra da tabela de fontes ("valor sob consulta; vem na proposta").
-			if (!facts?.programmes.length || facts.programmes.every((x) => x.onRequest)) {
+			// Sem dados não se generaliza: há programas gratuitos e com valor publicado.
+			if (!facts?.programmes.length) return unavailable(ctx, "answers.priceOffline");
+			// "Sob consulta" só quando os dados chegaram e todos os programas publicados o estão.
+			if (facts.programmes.every((x) => x.onRequest)) {
 				return { parts: [p(ctx.say("answers.price"))], options: [nextStep(ctx)] };
 			}
 			return { parts: [p(ctx.say("answers.priceAsk"))], options: [link(ctx.say("answers.catalogue"), "/catalogo")] };
@@ -527,15 +549,17 @@ export function topicReply(ctx: Ctx, id: Topic, mentioned: ProgrammeFact[]): Rep
 			return { parts: [p(ctx.say("answers.certification"))], options: [catalogueLead(ctx), consultant(ctx)], unanswered: true };
 
 		case "payment": {
+			// A pergunta publicada ("Há pagamento online?") vai antes da resposta;
+			// outras formas de pagamento (Multicaixa, prestações) não estão publicadas.
 			const faq = findFaq(faqList(ctx), ["pagamento", "pagamentos", "payment", "payments", "pagar", "pay"]);
 			return faq
-				? { parts: [p(pick(faq.a, ctx.locale))], options: [consultant(ctx)] }
+				? { parts: [...faqParts(ctx, faq), p(ctx.say("answers.paymentOther"))], options: [consultant(ctx, true)] }
 				: { parts: [p(ctx.say("answers.payment"))], options: [consultant(ctx, true)], unanswered: true };
 		}
 
 		case "response": {
 			const faq = findFaq(faqList(ctx), ["resposta", "responder", "respondem", "reply", "response", "respond"]);
-			return { parts: [p(faq ? pick(faq.a, ctx.locale) : ctx.t("lead.promise"))], options: [consultant(ctx)] };
+			return { parts: faq ? faqParts(ctx, faq) : [p(ctx.t("lead.promise"))], options: [consultant(ctx)] };
 		}
 
 		case "format":
@@ -652,7 +676,42 @@ export function topicReply(ctx: Ctx, id: Topic, mentioned: ProgrammeFact[]): Rep
 }
 
 export function faqReply(ctx: Ctx, faq: FaqFact): Reply {
-	return { parts: [p(pick(faq.a, ctx.locale))], options: [] };
+	return { parts: faqParts(ctx, faq), options: [] };
+}
+
+// Escolhas cuja resposta usa os factos publicados (programas, perguntas
+// frequentes, passos): o painel espera por eles antes de responder.
+export const needsFacts = (act: Act) =>
+	act.a === "continue" || act.a === "intent" || act.a === "area" || act.a === "level" || act.a === "topic" || act.a === "steps";
+
+// Resposta a uma resposta rápida. O contexto já leva a jornada com a escolha
+// feita (perfil, situação, área, nível). null: a escolha não tem resposta no
+// registo (ligação, diálogo, pedido).
+export function choiceReply(ctx: Ctx, act: Act): Reply | null {
+	switch (act.a) {
+		case "who":
+			return whoReply(ctx, act.who);
+		case "question":
+			return questionReply(ctx);
+		case "continue": {
+			const { intent, who } = ctx.journey;
+			return intent ? intentReply(ctx, intent) : who ? whoReply(ctx, who) : askWho(ctx);
+		}
+		case "change":
+			return askWho(ctx);
+		case "intent":
+			return intentReply(ctx, act.intent);
+		case "area":
+			return areaReply(ctx, act.area);
+		case "level":
+			return levelReply(ctx, act.level);
+		case "topic":
+			return topicReply(ctx, act.topic, []);
+		case "steps":
+			return stepsReply(ctx);
+		default:
+			return null;
+	}
 }
 
 export function searchReply(ctx: Ctx, found: ProgrammeFact[]): Reply {

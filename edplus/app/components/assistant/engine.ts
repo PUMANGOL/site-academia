@@ -72,7 +72,9 @@ const GENERIC = new Set(
 	).split(" ")
 );
 
-type Rule = { phrases?: string[]; combos?: string[][]; words?: string[] };
+// loose: frases largas, que só contam quando são a frase inteira ou quase
+// (veja-se alone()).
+type Rule = { phrases?: string[]; loose?: string[]; combos?: string[][]; words?: string[] };
 
 // Ordem de prioridade: frases primeiro (em todos os temas), depois
 // combinações, depois palavras soltas. Dentro de cada passagem ganha o tema
@@ -105,14 +107,19 @@ const RULES: Record<Topic, Rule> = {
 	person: {
 		phrases: [
 			"e uma pessoa", "es uma pessoa", "e pessoa", "es pessoa", "e humano", "es humano", "e humana", "es humana",
-			"e real", "es real", "e um robo", "es um robo", "e um bot", "es um bot", "e uma ia", "es uma ia",
+			"e um robo", "es um robo", "e um bot", "es um bot", "e uma ia", "es uma ia",
 			"es uma maquina", "e uma maquina", "estou a falar com uma pessoa", "estou a falar com um robo",
 			"estou a falar com alguem", "falo com uma pessoa", "falo com um robo", "pessoa real",
+			"es um assistente virtual", "e um assistente virtual",
 			"are you human", "are you a person", "are you real", "are you a bot", "are you a robot", "are you an ai",
 			"is this a bot", "is this a person", "is this a human", "am i talking to a person", "am i talking to a human",
-			"am i talking to a bot", "real person", "is it a person", "is it a human", "is it a bot", "is this real",
-			"are you a real person", "estou a falar com uma maquina", "assistente virtual", "virtual assistant",
+			"am i talking to a bot", "real person", "is it a person", "is it a human", "is it a bot",
+			"are you a real person", "estou a falar com uma maquina", "are you a virtual assistant",
+			"is this a virtual assistant",
 		],
+		// "Assistente virtual, quanto custa o Excel?" pergunta o preço e "Este
+		// certificado é real?" pergunta pelo certificado: estas só contam sozinhas.
+		loose: ["assistente virtual", "virtual assistant", "e real", "es real", "is this real"],
 		// "humano", "human" e "máquina" ficam só nas frases: "recursos humanos",
 		// "capital humano" e "operador de máquinas" não são perguntas sobre o assistente.
 		words: ["robo", "robot", "bot", "chatbot"],
@@ -270,12 +277,23 @@ const RULES: Record<Topic, Rule> = {
 
 export type TopicMatch = { topic: Topic; matched: string[] };
 
+// Uma frase larga conta sozinha: fora as suas palavras, a frase tem no máximo
+// mais 3, todas vazias ("é real?", "isto é real?", "olá, assistente virtual").
+function alone(tokens: string[], phrase: string) {
+	const own = phrase.split(" ");
+	const rest = tokens.filter((token) => !own.includes(token));
+	return rest.length <= 3 && rest.every((token) => STOP.has(token));
+}
+
 export function detectTopic(tokens: string[]): TopicMatch | null {
 	if (!tokens.length) return null;
 	const text = ` ${tokens.join(" ")} `;
 	const words = new Set(tokens);
 	for (const topic of ORDER) {
-		const phrase = RULES[topic].phrases?.find((item) => text.includes(` ${item} `));
+		const rule = RULES[topic];
+		const phrase =
+			rule.phrases?.find((item) => text.includes(` ${item} `)) ??
+			rule.loose?.find((item) => text.includes(` ${item} `) && alone(tokens, item));
 		if (phrase) return { topic, matched: phrase.split(" ") };
 	}
 	for (const topic of ORDER) {
@@ -292,7 +310,11 @@ export function detectTopic(tokens: string[]): TopicMatch | null {
 // Todas as palavras de um tema (para não as mandar como termos de pesquisa).
 function topicWords(topic: Topic) {
 	const rule = RULES[topic];
-	return [...(rule.words ?? []), ...(rule.phrases ?? []).flatMap((phrase) => phrase.split(" ")), ...(rule.combos ?? []).flat()];
+	return [
+		...(rule.words ?? []),
+		...[...(rule.phrases ?? []), ...(rule.loose ?? [])].flatMap((phrase) => phrase.split(" ")),
+		...(rule.combos ?? []).flat(),
+	];
 }
 
 // Singular aproximado, para comparar "formações" com "formação" ou "conflitos" com "conflito".

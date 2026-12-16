@@ -171,6 +171,14 @@ function subscribeClosed(listener: () => void) {
 	};
 }
 
+// A faixa vai sair do ecrã com o foco lá dentro: o foco passa para o título da página.
+function focusPageStart() {
+	const heading = document.querySelector<HTMLElement>("main h1, h1");
+	if (!heading) return;
+	if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
+	heading.focus({ preventScroll: true });
+}
+
 function setClosed(value: boolean) {
 	closed = value;
 	try {
@@ -268,6 +276,7 @@ function Route({ def, pathname }: { def: JourneyDef; pathname: string }) {
 
 	const restart = () => {
 		focusInviteNext = Boolean(inviteFor(pathname));
+		if (!focusInviteNext) focusPageStart();
 		clearJourney();
 	};
 
@@ -285,6 +294,8 @@ function Route({ def, pathname }: { def: JourneyDef; pathname: string }) {
 	return (
 		<nav
 			ref={navRef}
+			data-lead-return=""
+			tabIndex={-1}
 			className={`ap-strip${open ? " is-open" : ""}${route.complete ? " is-complete" : ""}`}
 			aria-label={`${t("journey.strip.label")}: ${title}`}
 			onKeyDown={onKeyDown}
@@ -304,8 +315,8 @@ function Route({ def, pathname }: { def: JourneyDef; pathname: string }) {
 									<CheckIcon />
 									{t("journey.strip.sent")}
 								</span>
-								<span aria-hidden="true">·</span>
-								<span>{t("lead.promise")}</span>
+								<span className="ap-strip-promise" aria-hidden="true">·</span>
+								<span className="ap-strip-promise">{t("lead.promise")}</span>
 							</>
 						) : (
 							<>
@@ -399,6 +410,7 @@ function Route({ def, pathname }: { def: JourneyDef; pathname: string }) {
 						aria-label={t("journey.strip.close")}
 						onClick={() => {
 							track("jornada_fechada", { situacao: def.id });
+							focusPageStart();
 							setClosed(true);
 						}}
 					>
@@ -495,6 +507,7 @@ function Invite({ ids, pathname }: { ids: readonly IntentId[]; pathname: string 
 						aria-label={t("journey.strip.dismiss")}
 						onClick={() => {
 							track("jornada_fechada", { situacao: null, pagina: pathname });
+							focusPageStart();
 							setClosed(true);
 						}}
 					>

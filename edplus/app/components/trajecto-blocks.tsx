@@ -7,7 +7,7 @@ import { Arrow, Icon, type IconName, ICON_PATHS } from "@/app/components/ap-icon
 import { CatalogueCover, RouteMark } from "@/app/components/area-cover";
 import BottomBar from "@/app/components/bottom-bar";
 import Foto from "@/app/components/foto";
-import { useJourney } from "@/app/components/journey/journey-store";
+import { markLeadSent, useJourney } from "@/app/components/journey/journey-store";
 import {
 	CtaLink,
 	LeadButton,
@@ -416,6 +416,7 @@ export function CatalogForm() {
 			setError(leadFailureMessage(t, failure));
 			return;
 		}
+		markLeadSent("catalogue");
 		setEmail(value);
 		setStatus("sent");
 	}
@@ -551,7 +552,7 @@ export function Closing({ data }: { data?: BlockData }) {
 				<div className={`ap-closing${image ? " ap-closing-duo" : ""}`} data-r>
 					{image ? (
 						<span className="ap-closing-photo" data-par aria-hidden="true">
-							<Foto picture={image} decorative sizes="(min-width: 82rem) 80rem, 100vw" className="ap-foto-duo" />
+							<Foto picture={image} decorative sizes="(min-width: 82rem) 40rem, 50vw" className="ap-foto-duo" />
 						</span>
 					) : null}
 					<RouteMark />

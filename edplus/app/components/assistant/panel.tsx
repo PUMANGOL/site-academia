@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from "react";
 import { getAssistantFacts, searchAssistantProgrammes } from "@/app/actions/assistant";
 import { submitLead } from "@/app/actions/leads";
 import { Arrow } from "@/app/components/ap-icons";
@@ -17,9 +17,10 @@ import { track } from "@/lib/track";
 import * as A from "./answers";
 import { say as sayIn } from "./copy";
 import { plan } from "./engine";
+import { createFactsStore, type FactsSnapshot } from "./facts";
 import * as F from "./lead-form";
-import { closeAssistant, CONVERSATION_KEY, currentOpener, setConversation } from "./store";
-import type { AssistantFacts, FactsResult, SearchResult } from "./types";
+import { closeAssistant, CONVERSATION_KEY, currentOpener, setConversation, useAssistant } from "./store";
+import type { SearchResult } from "./types";
 
 // Conversa do assistente virtual. Carrega com next/dynamic quando o painel abre
 // pela primeira vez e fica montada (a conversa sobrevive à navegação no site).
@@ -63,28 +64,35 @@ type LeadState = {
 
 const EMPTY: Conv = { started: false, msgs: [], options: [], fallbacks: 0, focus: [], question: "" };
 
-// ---------- Factos publicados (uma leitura por visita, renovada a cada 5 minutos) ----------
-let factsCache: { at: number; result: FactsResult } | null = null;
-let factsPending: Promise<FactsResult> | null = null;
+// A primeira mensagem guarda a mesma chave quando passa para o registo: o nó
+// fica, sem voltar a entrar nem a ser anunciado.
+const OPENING_ID = "abertura";
 
-function loadFacts(): Promise<FactsResult> {
-	if (factsCache?.result.ok && Date.now() - factsCache.at < 5 * 60_000) return Promise.resolve(factsCache.result);
-	factsPending ??= getAssistantFacts()
-		.catch((): FactsResult => ({ ok: false, code: "failed" }))
-		.then((result) => {
-			factsCache = { at: Date.now(), result };
-			factsPending = null;
-			return result;
-		});
-	return factsPending;
+// ---------- Factos publicados (renovados quando faltam, falham ou têm mais de 5 minutos) ----------
+const factsStore = createFactsStore(() => getAssistantFacts());
+
+// Parte da jornada que uma resposta rápida escolhe.
+function journeyPatch(act: A.Act): Partial<Journey> | null {
+	switch (act.a) {
+		case "who":
+			return { who: act.who };
+		case "intent":
+			return { intent: act.intent };
+		case "area":
+			return act.area ? { area: act.area } : null;
+		case "level":
+			return { level: act.level };
+		default:
+			return null;
+	}
 }
 
-type FactsState = { data: AssistantFacts | null; error: "rate_limited" | "failed" | null; loading: boolean };
-
-function initialFacts(): FactsState {
-	const result = factsCache?.result;
-	if (result?.ok) return { data: result.facts, error: null, loading: false };
-	return { data: null, error: null, loading: true };
+// O contexto com a jornada já mudada pela escolha (como setJourney a guarda).
+function withJourney(base: A.Ctx, patch: Partial<Journey>): A.Ctx {
+	const next = { ...base.journey, ...patch };
+	if (patch.intent) next.who = journeys[patch.intent].who;
+	else if (patch.who && next.intent && journeys[next.intent].who !== patch.who) next.intent = null;
+	return { ...base, journey: next };
 }
 
 // ---------- Sessão ----------
@@ -161,42 +169,44 @@ export default function AssistantPanel() {
 	const inputRef = useRef<HTMLInputElement>(null);
 	// Para onde vai o foco depois da próxima resposta.
 	const focusNext = useRef<string | null>(null);
+	const { open } = useAssistant();
+	const facts = useSyncExternalStore(factsStore.subscribe, factsStore.get, factsStore.get);
 	const [conv, setConv] = useState<Conv>(() => restore() ?? EMPTY);
-	const [facts, setFacts] = useState<FactsState>(initialFacts);
 	const [busy, setBusy] = useState(false);
 	const [lead, setLead] = useState<LeadState | null>(null);
 	const [draft, setDraft] = useState("");
+	// Conta as respostas que esperam (pelos factos ou pela pesquisa): "Recomeçar"
+	// e um pedido mudam a conta, e a resposta que chega depois já não entra.
+	const answerSeq = useRef(0);
 
 	const say = (key: string, vars?: Record<string, string | number>) => sayIn(locale, key, vars);
 
+	// Os factos lêem-se logo que o painel abre e de novo quando reabre, se os que
+	// há não servem (a loja decide e guarda o intervalo entre tentativas).
 	useEffect(() => {
-		let alive = true;
-		loadFacts().then((result) => {
-			if (!alive) return;
-			setFacts(result.ok ? { data: result.facts, error: null, loading: false } : { data: null, error: result.code, loading: false });
-		});
-		return () => {
-			alive = false;
-		};
-	}, []);
+		if (open) void factsStore.refresh();
+	}, [open]);
 
 	const slug = programmeSlug(pathname);
-	const page = slug ? (facts.data?.programmes.find((x) => x.slug === slug) ?? null) : null;
-	const focusList = conv.focus.flatMap((focus) => facts.data?.programmes.find((x) => x.slug === focus) ?? []);
-	const ctx: A.Ctx = {
-		locale,
-		t,
-		say,
-		facts: facts.data,
-		factsError: facts.error,
-		journey,
-		page,
-		focus: focusList,
+	// Contexto das respostas com uns factos dados: os do momento ou os que acabaram de chegar.
+	const contextFrom = (snapshot: FactsSnapshot): A.Ctx => {
+		const data = snapshot.data;
+		return {
+			locale,
+			t,
+			say,
+			facts: data,
+			factsError: snapshot.error,
+			journey,
+			page: slug ? (data?.programmes.find((x) => x.slug === slug) ?? null) : null,
+			focus: conv.focus.flatMap((focus) => data?.programmes.find((x) => x.slug === focus) ?? []),
+		};
 	};
+	const ctx = contextFrom(facts);
 	// Numa ficha, a primeira mensagem espera pelos dados para dizer o nome do programa.
-	const waitingPage = !conv.started && Boolean(slug) && facts.loading;
+	const waitingPage = !conv.started && Boolean(slug) && !facts.data && facts.loading;
 	const opening = conv.started || waitingPage ? null : A.startReply(ctx);
-	const shown: Msg[] = opening ? [...conv.msgs, { id: "abertura", from: "bot", parts: opening.parts }] : conv.msgs;
+	const shown: Msg[] = opening ? [...conv.msgs, { id: OPENING_ID, from: "bot", parts: opening.parts }] : conv.msgs;
 	const options = conv.started ? conv.options : (opening?.options ?? []);
 
 	// Guarda a conversa na sessão (sem os dados dos pedidos).
@@ -240,12 +250,12 @@ export default function AssistantPanel() {
 		if (isModal()) closeAssistant("navigation");
 	};
 
-	function materialize(current: Conv, openingId: string): Conv {
+	function materialize(current: Conv): Conv {
 		if (current.started) return current;
 		return {
 			...current,
 			started: true,
-			msgs: opening ? [{ id: openingId, from: "bot", parts: opening.parts }] : [],
+			msgs: opening ? [{ id: OPENING_ID, from: "bot", parts: opening.parts }] : [],
 			focus: opening?.focus ?? current.focus,
 		};
 	}
@@ -255,10 +265,9 @@ export default function AssistantPanel() {
 
 	// Acrescenta ao registo a mensagem do visitante (se houver) e a resposta.
 	function commit(me: Msg | null, reply: A.Reply | null, extra: Partial<Conv> = {}) {
-		const openingId = nextId();
 		const bot = reply ? botMsg(reply) : null;
 		setConv((current) => {
-			const base = materialize(current, openingId);
+			const base = materialize(current);
 			return {
 				...base,
 				msgs: [...base.msgs, ...(me ? [me] : []), ...(bot ? [bot] : [])],
@@ -272,13 +281,6 @@ export default function AssistantPanel() {
 		focusNext.current = reply?.options.length ? "options" : "input";
 	}
 
-	const withJourney = (patch: Partial<Journey>): A.Ctx => {
-		const next = { ...journey, ...patch };
-		if (patch.intent) next.who = journeys[patch.intent].who;
-		else if (patch.who && next.intent && journeys[next.intent].who !== patch.who) next.intent = null;
-		return { ...ctx, journey: next };
-	};
-
 	function choose(option: A.Option, button: HTMLElement) {
 		if (busy || lead) return;
 		const act = option.act;
@@ -291,48 +293,32 @@ export default function AssistantPanel() {
 			startLead(act.kind, option.label);
 			return;
 		}
+		// A escolha conta logo (jornada, medição); a resposta pode esperar pelos factos.
+		const patch = journeyPatch(act);
+		if (patch) setJourney(patch);
+		if (act.a === "intent") track("assistente_intencao", { intencao: `percurso:${act.intent}`, origem: "opcao" });
+		if (act.a === "topic") track("assistente_intencao", { intencao: act.topic, origem: "opcao" });
+		const answer = (snapshot: FactsSnapshot) => {
+			const base = contextFrom(snapshot);
+			return A.choiceReply(patch ? withJourney(base, patch) : base, act);
+		};
 		const me = meMsg(option.label);
-		let reply: A.Reply;
-		switch (act.a) {
-			case "who":
-				setJourney({ who: act.who });
-				reply = A.whoReply(withJourney({ who: act.who }), act.who);
-				break;
-			case "question":
-				reply = A.questionReply(ctx);
-				break;
-			case "continue":
-				reply = journey.intent
-					? A.intentReply(ctx, journey.intent)
-					: journey.who
-						? A.whoReply(ctx, journey.who)
-						: A.askWho(ctx);
-				break;
-			case "change":
-				reply = A.askWho(ctx);
-				break;
-			case "intent":
-				setJourney({ intent: act.intent });
-				track("assistente_intencao", { intencao: `percurso:${act.intent}`, origem: "opcao" });
-				reply = A.intentReply(withJourney({ intent: act.intent }), act.intent);
-				break;
-			case "area":
-				if (act.area) setJourney({ area: act.area });
-				reply = A.areaReply(act.area ? withJourney({ area: act.area }) : ctx, act.area);
-				break;
-			case "level":
-				setJourney({ level: act.level });
-				reply = A.levelReply(withJourney({ level: act.level }), act.level);
-				break;
-			case "topic":
-				track("assistente_intencao", { intencao: act.topic, origem: "opcao" });
-				reply = A.topicReply(ctx, act.topic, []);
-				break;
-			case "steps":
-				reply = A.stepsReply(ctx);
-				break;
+		if (!A.needsFacts(act) || !factsStore.worthWaiting()) {
+			commit(me, answer(factsStore.get()));
+			return;
 		}
-		commit(me, reply);
+		// Os factos não servem (a carregar, com falha, vazios ou com mais de 5
+		// minutos): a escolha fica no registo e a resposta espera por eles, com
+		// "A procurar…". As opções ficam (indisponíveis) e o foco no botão tocado.
+		const seq = ++answerSeq.current;
+		commit(me, null, { options });
+		focusNext.current = null;
+		setBusy(true);
+		void factsStore.refresh().then((snapshot) => {
+			if (seq !== answerSeq.current) return;
+			setBusy(false);
+			commit(null, answer(snapshot));
+		});
 	}
 
 	async function ask(event: FormEvent<HTMLFormElement>) {
@@ -341,9 +327,23 @@ export default function AssistantPanel() {
 		if (!question || busy || lead) return;
 		setDraft("");
 		const me = meMsg(question);
-		const next = plan(question, facts.data);
-		if (next.kind === "search") {
+		const seq = ++answerSeq.current;
+		let snapshot = factsStore.get();
+		let logged = false;
+		// A frase lê-se com os factos (nomes de programas, perguntas frequentes): se
+		// os que há não servem, a pergunta fica no registo e espera por eles.
+		if (factsStore.worthWaiting()) {
 			commit(me, null, { options: [], question });
+			logged = true;
+			focusNext.current = null;
+			setBusy(true);
+			snapshot = await factsStore.refresh();
+			if (seq !== answerSeq.current) return;
+		}
+		const current = contextFrom(snapshot);
+		const next = plan(question, snapshot.data);
+		if (next.kind === "search") {
+			if (!logged) commit(me, null, { options: [], question });
 			focusNext.current = null;
 			setBusy(true);
 			let result: SearchResult;
@@ -352,43 +352,46 @@ export default function AssistantPanel() {
 			} catch {
 				result = { ok: false, code: "failed" };
 			}
+			// Entretanto o visitante recomeçou ou pediu um consultor: a resposta fica de fora.
+			if (seq !== answerSeq.current) return;
 			setBusy(false);
 			const found = result.ok ? result.programmes : [];
 			const reply = !result.ok
-				? A.errorReply(ctx, result.code)
+				? A.errorReply(current, result.code)
 				: found.length
-					? A.searchReply(ctx, found)
-					: A.fallbackReply(ctx, conv.fallbacks);
+					? A.searchReply(current, found)
+					: A.fallbackReply(current, conv.fallbacks);
 			commit(null, reply, result.ok && !found.length ? { fallbacks: conv.fallbacks + 1 } : {});
 			focusNext.current = "input";
 			return;
 		}
+		setBusy(false);
 		let reply: A.Reply;
 		let extra: Partial<Conv> = { question };
 		switch (next.kind) {
 			case "topic":
 				track("assistente_intencao", { intencao: next.topic, origem: "texto" });
-				reply = A.topicReply(ctx, next.topic, next.programmes);
+				reply = A.topicReply(current, next.topic, next.programmes);
 				break;
 			case "area":
 				track("assistente_intencao", { intencao: `area:${next.area}`, origem: "texto" });
 				setJourney({ area: next.area });
-				reply = A.areaReply(withJourney({ area: next.area }), next.area);
+				reply = A.areaReply(withJourney(current, { area: next.area }), next.area);
 				break;
 			case "offer":
 				track("assistente_intencao", { intencao: `oferta:${next.offer}`, origem: "texto" });
-				reply = A.offerReply(ctx, next.offer);
+				reply = A.offerReply(current, next.offer);
 				break;
 			case "faq":
 				track("assistente_intencao", { intencao: "pergunta_frequente", origem: "texto" });
-				reply = A.faqReply(ctx, next.item);
+				reply = A.faqReply(current, next.item);
 				break;
 			case "none":
-				reply = A.fallbackReply(ctx, conv.fallbacks);
+				reply = A.fallbackReply(current, conv.fallbacks);
 				extra = { question, fallbacks: conv.fallbacks + 1 };
 				break;
 		}
-		commit(me, reply, extra);
+		commit(logged ? null : me, reply, extra);
 		focusNext.current = "input";
 	}
 
@@ -409,13 +412,15 @@ export default function AssistantPanel() {
 	// ---------- Pedidos na conversa ----------
 	function startLead(kind: A.AssistantLeadKind, label: string) {
 		if (lead) return;
+		// Uma resposta que ainda espera (factos, pesquisa) já não entra na conversa.
+		answerSeq.current += 1;
+		setBusy(false);
 		const intro: A.Reply = { parts: [{ t: "p", text: say(`lead.${kind}`) }], options: [] };
-		const openingId = nextId();
 		const me = meMsg(label, null);
 		const bot = botMsg(intro, null);
 		const previous = conv.started ? conv.options : (opening?.options ?? []);
 		setConv((current) => {
-			const base = materialize(current, openingId);
+			const base = materialize(current);
 			return { ...base, msgs: [...base.msgs, me, bot], options: [] };
 		});
 		setLead({
@@ -585,6 +590,7 @@ export default function AssistantPanel() {
 
 	function restart() {
 		if (lead?.phase === "sending") return;
+		answerSeq.current += 1;
 		setLead(null);
 		setBusy(false);
 		setDraft("");
@@ -724,15 +730,18 @@ export default function AssistantPanel() {
 								{F.fieldsFor(lead.kind).map((name) => (
 									<div key={name}>
 										<dt>{t(`lead.fields.${name}`)}</dt>
-										<dd>{F.displayValue(name, lead.values[name], t)}</dd>
-										<button
-											type="button"
-											className="ap-link ap-as-fix"
-											aria-label={say("lead.fixLabel", { field: t(`lead.fields.${name}`) })}
-											onClick={() => fix(name)}
-										>
-											{say("lead.fix")}
-										</button>
+										{/* "Corrigir" vai dentro da resposta: cada grupo do <dl> só tem dt e dd. */}
+										<dd className="ap-as-sum-fix">
+											<span>{F.displayValue(name, lead.values[name], t)}</span>
+											<button
+												type="button"
+												className="ap-link ap-as-fix"
+												aria-label={say("lead.fixLabel", { field: t(`lead.fields.${name}`) })}
+												onClick={() => fix(name)}
+											>
+												{say("lead.fix")}
+											</button>
+										</dd>
 									</div>
 								))}
 								<div>
@@ -835,6 +844,7 @@ export default function AssistantPanel() {
 									key={`${index}-${option.label}`}
 									type="button"
 									className={option.primary ? "ap-btn ap-btn-sm ap-as-opt-main" : "ap-as-opt"}
+									aria-disabled={busy || undefined}
 									onClick={(event) => choose(option, event.currentTarget)}
 								>
 									{option.label}
@@ -844,8 +854,9 @@ export default function AssistantPanel() {
 					</div>
 				) : null}
 
+				{/* Enquanto uma acção de servidor está pendente (factos ou pesquisa). */}
 				<p className="ap-as-status" role="status">
-					{busy || waitingPage ? say("panel.searching") : ""}
+					{busy || facts.loading ? say("panel.searching") : ""}
 				</p>
 			</div>
 

@@ -91,10 +91,12 @@ export const assistant = {
 			countOne: "1 programa",
 			catalogue: "Ver o catálogo",
 			dates: "Estas são as próximas edições com data marcada:",
-			datesNone:
-				"Sem edição marcada neste momento. Na ficha de cada programa pode pedir para ser avisado da próxima edição.",
+			datesNone: "Sem edição marcada neste momento.",
 			dateOne: "{title}: {date}.",
 			dateNoneOne: "{title}: sem edição marcada. Na ficha do programa pode pedir para ser avisado da próxima edição.",
+			dateNoneExecutive:
+				"{title}: sem edição marcada. Na ficha pode descarregar a brochura ou falar com um consultor sobre as próximas datas.",
+			dateNoneAsk: "{title}: sem edição marcada. Um consultor pode esclarecer as próximas datas.",
 			noEdition: "Sem edição marcada",
 			location: "Onde estamos:",
 			formats: "Formatos",
@@ -102,6 +104,8 @@ export const assistant = {
 			contacts: "Pode contactar a Academia por aqui:",
 			contactsAsk: "Prefere que um consultor o contacte?",
 			price: "Os programas publicados têm valor sob consulta: vem indicado na proposta.",
+			priceOffline:
+				"Não consigo consultar os valores agora. O investimento de cada programa vem indicado na sua ficha; um consultor também pode responder-lhe.",
 			priceOne: "{title}: {price}.",
 			onRequest: "valor sob consulta; vem indicado na proposta",
 			priceAsk: "O valor depende do programa. Escreva o nome do programa e digo-lhe o que está publicado.",
@@ -113,6 +117,7 @@ export const assistant = {
 			certification:
 				"A informação sobre certificação não está publicada no site. Posso pedir o catálogo 2026 para o seu e-mail ou pôr um consultor em contacto consigo.",
 			payment: "As condições de pagamento não estão publicadas no site. Um consultor esclarece-as consigo.",
+			paymentOther: "Outras formas e condições de pagamento não estão publicadas no site. Um consultor esclarece-as consigo.",
 			formatOne: "{title}: {format}.",
 			duration: "A duração depende do programa. Escreva o nome do programa e digo-lhe a carga horária publicada.",
 			durationOne: "{title}: {hours}.",
@@ -123,7 +128,7 @@ export const assistant = {
 			about: "Conhecer a Academia",
 			forCompanies: "Formação para empresas",
 			person:
-				"Não: sou um assistente virtual. Respondo com o que está publicado no site. Para falar com uma pessoa, peça o contacto de um consultor.",
+				"Sou um assistente virtual, não uma pessoa. Respondo com o que está publicado no site. Para falar com uma pessoa, peça o contacto de um consultor.",
 			jobs: "Não tenho informação publicada sobre emprego ou estágios: só respondo sobre formação.",
 			jobsEmail: "O contacto geral da Academia é {email}.",
 			greeting: "Olá! Em que posso ajudar?",
@@ -253,9 +258,12 @@ export const assistant = {
 			countOne: "1 programme",
 			catalogue: "See the catalogue",
 			dates: "These are the next editions with a date:",
-			datesNone: "No edition scheduled right now. On each programme page you can ask to be notified of the next edition.",
+			datesNone: "No edition scheduled right now.",
 			dateOne: "{title}: {date}.",
 			dateNoneOne: "{title}: no edition scheduled. On the programme page you can ask to be notified of the next edition.",
+			dateNoneExecutive:
+				"{title}: no edition scheduled. On the programme page you can download the brochure or talk to a consultant about the next dates.",
+			dateNoneAsk: "{title}: no edition scheduled. A consultant can tell you about the next dates.",
 			noEdition: "No edition scheduled",
 			location: "Where we are:",
 			formats: "Formats",
@@ -263,6 +271,8 @@ export const assistant = {
 			contacts: "You can contact the Academy here:",
 			contactsAsk: "Would you rather have a consultant contact you?",
 			price: "Published programmes are priced on request: the price is stated in the proposal.",
+			priceOffline:
+				"I can't check the prices right now. Each programme's investment is shown on its page; a consultant can also answer you.",
 			priceOne: "{title}: {price}.",
 			onRequest: "price on request; stated in the proposal",
 			priceAsk: "The price depends on the programme. Type the name of the programme and I'll tell you what is published.",
@@ -274,6 +284,7 @@ export const assistant = {
 			certification:
 				"Information about certification is not published on the site. I can request the 2026 catalogue for your e-mail or put a consultant in touch with you.",
 			payment: "Payment conditions are not published on the site. A consultant will go through them with you.",
+			paymentOther: "Other payment methods and conditions are not published on the site. A consultant will go through them with you.",
 			formatOne: "{title}: {format}.",
 			duration: "The duration depends on the programme. Type the name of the programme and I'll tell you the published hours.",
 			durationOne: "{title}: {hours}.",
@@ -284,7 +295,7 @@ export const assistant = {
 			about: "About the Academy",
 			forCompanies: "Training for companies",
 			person:
-				"No: I'm a virtual assistant. I answer with what is published on the site. To talk to a person, ask for a consultant to contact you.",
+				"I'm a virtual assistant, not a person. I answer with what is published on the site. To talk to a person, ask for a consultant to contact you.",
 			jobs: "I have no published information about jobs or internships: I only answer about training.",
 			jobsEmail: "The Academy's general contact is {email}.",
 			greeting: "Hello! How can I help?",

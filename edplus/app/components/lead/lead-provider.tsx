@@ -138,15 +138,31 @@ export function LeadProvider({ children }: { children: ReactNode }) {
 	const pathname = usePathname();
 	const [request, setRequest] = useState<LeadRequest | null>(null);
 	const returnFocus = useRef<HTMLElement | null>(null);
+	// Contentor estável à volta do gatilho (data-lead-return), para quando o próprio
+	// gatilho desaparece enquanto o diálogo está aberto (por exemplo, trocado por
+	// "Pedido enviado").
+	const fallbackFocus = useRef<HTMLElement | null>(null);
 	const open = useCallback((next: LeadRequest, options?: LeadOptions) => {
 		returnFocus.current = options?.returnFocus ?? null;
+		const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+		fallbackFocus.current = active?.closest<HTMLElement>("[data-lead-return]") ?? null;
 		setRequest(next);
 	}, []);
 	const close = useCallback(() => {
 		const target = returnFocus.current;
+		const fallback = fallbackFocus.current;
 		returnFocus.current = null;
+		fallbackFocus.current = null;
 		setRequest(null);
-		target?.focus();
+		// Depois de o diálogo sair (enquanto está aberto, o resto da página está inerte).
+		window.requestAnimationFrame(() => {
+			if (target?.isConnected) {
+				target.focus();
+				return;
+			}
+			const active = document.activeElement;
+			if ((!active || active === document.body) && fallback?.isConnected) fallback.focus();
+		});
 	}, []);
 
 	// Mudar de página (também com Voltar/Avançar do navegador) fecha o pedido:

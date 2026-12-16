@@ -115,16 +115,16 @@ export const fotos = {
 		`${FOTOS}/conversa-recepcao.jpg`,
 		2400,
 		1920,
-		"Duas pessoas em conversa no intervalo de um programa",
-		"Two people talking during a programme break",
+		"Duas pessoas em conversa na recepção da Academia",
+		"Two people talking at the Academy's reception",
 		"36% 38%"
 	),
 	intervalo: real(
 		`${FOTOS}/conversa-evento.jpg`,
 		2400,
 		1920,
-		"Três participantes em conversa num intervalo",
-		"Three participants talking during a break",
+		"Três participantes em conversa",
+		"Three participants talking",
 		"50% 35%"
 	),
 	participantePortatil: real(
