@@ -8,6 +8,11 @@ export const hero = {
 			captionManage: "Formação em sala, em Talatona",
 			captionExecute: "Formandos com os certificados, em frente à Academia",
 			levelsLabel: "Formação por nível",
+			slideSession: "Sessão de formação na Academia",
+			photosLabel: "Fotografias da Academia",
+			slide: "Fotografia {n} de {total}",
+			pause: "Pausar as fotografias",
+			play: "Continuar as fotografias",
 		},
 	},
 	en: {
@@ -16,6 +21,11 @@ export const hero = {
 			captionManage: "Classroom training in Talatona",
 			captionExecute: "Trainees holding their certificates in front of the Academy",
 			levelsLabel: "Training by level",
+			slideSession: "A training session at the Academy",
+			photosLabel: "Photographs of the Academy",
+			slide: "Photograph {n} of {total}",
+			pause: "Pause the photographs",
+			play: "Resume the photographs",
 		},
 	},
 } as const;

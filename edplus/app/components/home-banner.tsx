@@ -1,13 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState, type AnimationEvent } from "react";
+import {
+	useEffect,
+	useId,
+	useRef,
+	useState,
+	useSyncExternalStore,
+	type AnimationEvent,
+	type CSSProperties,
+	type ReactNode,
+} from "react";
 import { Icon } from "@/app/components/ap-icons";
 import Foto from "@/app/components/foto";
 import { setJourney, useJourney } from "@/app/components/journey/journey-store";
 import { journeys, type JourneyWho } from "@/app/components/journey/journeys";
 import { CtaLink, LeadButton } from "@/app/components/lead/lead-provider";
 import { useBlockContent, type BlockData } from "@/app/components/page-blocks/use-block-content";
+import { fotos, type Picture } from "@/app/data/imagery";
+import { useI18n } from "@/app/i18n/I18nProvider";
 import type { CourseListItem } from "@/db/queries/courses";
 import type { AudienceLevel } from "@/db/schema/types";
 import { pickLocale } from "@/lib/i18n-content";
@@ -21,17 +32,50 @@ const LEVEL_SHOT: Record<AudienceLevel, { image: string; caption: string }> = {
 	execute: { image: "imageExecute", caption: "captionExecute" },
 };
 
+// O palco abre com a "Fotografia" do bloco e passa, devagar, por mais três
+// fotografias reais da Academia. Escolhido um nível, fica a desse nível.
+const MORE_SHOTS: { picture: Picture; caption: string }[] = [
+	{ picture: fotos.sessaoConversa, caption: "stage.slideSession" },
+	{ picture: fotos.conversa, caption: "stage.captionDecide" },
+	{ picture: fotos.palco, caption: "gallery.c8" },
+];
+const SLIDE_MS = 6500;
+
 // Larguras reais das duas molduras (cada uma só aparece numa largura de ecrã):
 // abaixo de 62rem nenhuma fotografia é pedida com prioridade.
-const WIDE_SIZES = "(min-width: 62rem) 26rem, 1px";
+const WIDE_SIZES = "(min-width: 87.5rem) 34rem, (min-width: 62rem) 40vw, 1px";
 const NARROW_SIZES = "(min-width: 62rem) 1px, calc(100vw - 2.5rem)";
 
 type Shot = { src: string; caption: string };
 
-// Topo da página inicial. O visitante diz se procura para a empresa ou para si e
-// escolhe um nível; as duas escolhas ficam na jornada (cookie), por isso o
-// servidor já desenha o topo certo a quem regressa. Com uma situação escolhida
-// no bloco "O que o traz cá hoje?", a acção principal passa a ser a dessa situação.
+// Movimento reduzido e página visível, lidos fora do React.
+function subscribeMotion(listener: () => void) {
+	const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+	query.addEventListener("change", listener);
+	return () => query.removeEventListener("change", listener);
+}
+function subscribeVisibility(listener: () => void) {
+	document.addEventListener("visibilitychange", listener);
+	return () => document.removeEventListener("visibilitychange", listener);
+}
+const useReducedMotion = () =>
+	useSyncExternalStore(
+		subscribeMotion,
+		() => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+		() => true
+	);
+const usePageVisible = () =>
+	useSyncExternalStore(
+		subscribeVisibility,
+		() => document.visibilityState === "visible",
+		() => false
+	);
+
+// Topo da página inicial: o cartão de visitas da Academia. O visitante diz se
+// procura para a empresa ou para si e escolhe um nível; as duas escolhas ficam
+// na jornada (cookie), por isso o servidor já desenha o topo certo a quem
+// regressa. Com uma situação escolhida no bloco "O que o traz cá hoje?", a
+// acção principal passa a ser a dessa situação.
 export default function HomeBanner({ data, courses = [] }: { data?: BlockData; courses?: CourseListItem[] }) {
 	const { t, locale, text, flag } = useBlockContent("hero", data);
 	const journey = useJourney();
@@ -42,12 +86,16 @@ export default function HomeBanner({ data, courses = [] }: { data?: BlockData; c
 	const company = who === "company";
 	const level = journey.level;
 	const route = journey.intent && journeys[journey.intent].who === who ? journeys[journey.intent] : null;
-
-	// Antes de escolher o nível, a "Fotografia" do bloco; depois, a desse nível.
-	const shot: Shot = level
-		? { src: text(LEVEL_SHOT[level].image), caption: text(LEVEL_SHOT[level].caption) }
-		: { src: text("image"), caption: text("caption") };
 	const seal = flag("showSeal") ? text("seal") : "";
+
+	// Fotografias do palco: sem nível, a do bloco e as da Academia, em sequência;
+	// com nível, só a desse nível.
+	const slides: Shot[] = level
+		? [{ src: text(LEVEL_SHOT[level].image), caption: text(LEVEL_SHOT[level].caption) }]
+		: [
+				{ src: text("image"), caption: text("caption") },
+				...MORE_SHOTS.map((item) => ({ src: item.picture.src, caption: t(item.caption) })),
+			];
 
 	// Acção principal: a da situação escolhida (os pedidos levam o tema do
 	// percurso) ou, sem situação, a de sempre para o perfil.
@@ -168,34 +216,191 @@ export default function HomeBanner({ data, courses = [] }: { data?: BlockData; c
 						</ol>
 					</div>
 
-					<div className="ap-stage">
-						<span className="ap-stage-frame ap-stage-wide" data-depth="">
-							<StagePhoto shot={shot} sizes={WIDE_SIZES} eager />
-						</span>
-						<span className="ap-stage-frame ap-stage-narrow">
-							<StagePhoto shot={shot} sizes={NARROW_SIZES} />
-						</span>
-						{seal ? (
-							<span className="ap-stage-seal" data-depth="">
-								{seal}
-							</span>
-						) : null}
-						{card ? (
-							<div className="ap-stage-rec" data-depth="">
-								{card}
-							</div>
-						) : null}
-					</div>
+					<Stage slides={slides} seal={seal} card={card} rotating={!level} />
 				</div>
 			</div>
 		</section>
 	);
 }
 
+// Palco: a fotografia grande (as da Academia passam devagar, com uma leve
+// aproximação), uma segunda fotografia sobreposta, o selo, a linha do trajecto
+// em volta e, com um nível escolhido, o cartão de recomendação.
+// As fotografias só avançam sozinhas com movimento permitido, com o palco à vista
+// e a página visível, sem o rato ou o foco em cima, e sem pausa.
+function Stage({
+	slides,
+	seal,
+	card,
+	rotating,
+}: {
+	slides: Shot[];
+	seal: string;
+	card: ReactNode;
+	rotating: boolean;
+}) {
+	const { t } = useI18n();
+	const ribbonId = useId();
+	const box = useRef<HTMLDivElement>(null);
+	const [active, setActive] = useState(0);
+	const [paused, setPaused] = useState(false);
+	const [hold, setHold] = useState(false);
+	const [inView, setInView] = useState(true);
+	const reduced = useReducedMotion();
+	const visible = usePageVisible();
+	const total = slides.length;
+	const index = total ? active % total : 0;
+	const shot = slides[index] ?? { src: "", caption: "" };
+	const browsing = rotating && total > 1;
+	const running = browsing && !paused && !hold && inView && visible && !reduced;
+
+	useEffect(() => {
+		const element = box.current;
+		if (!element || typeof IntersectionObserver === "undefined") return;
+		const io = new IntersectionObserver((entries) => setInView(Boolean(entries[0]?.isIntersecting)), {
+			threshold: 0.2,
+		});
+		io.observe(element);
+		return () => io.disconnect();
+	}, []);
+
+	useEffect(() => {
+		if (!running) return;
+		const timer = window.setTimeout(() => setActive((value) => (value + 1) % total), SLIDE_MS);
+		return () => window.clearTimeout(timer);
+	}, [running, active, total]);
+
+	// A próxima fotografia carrega antes de ser precisa (só no palco largo).
+	const next = browsing && !reduced ? slides[(index + 1) % total] : null;
+
+	const controls = browsing ? (
+		<div className="ap-stage-ctrl" role="group" aria-label={t("stage.photosLabel")}>
+			{slides.map((item, position) => (
+				<button
+					key={item.src || position}
+					type="button"
+					className="ap-stage-dot"
+					aria-label={t("stage.slide", { n: position + 1, total })}
+					aria-current={position === index ? "true" : undefined}
+					onClick={() => setActive(position)}
+				/>
+			))}
+			{reduced ? null : (
+				<button
+					type="button"
+					className="ap-stage-pause"
+					aria-label={t(paused ? "stage.play" : "stage.pause")}
+					onClick={() => setPaused((value) => !value)}
+				>
+					{paused ? <PlayIcon /> : <PauseIcon />}
+				</button>
+			)}
+		</div>
+	) : null;
+
+	return (
+		<div
+			ref={box}
+			className={`ap-stage${card ? " has-card" : ""}`}
+			onMouseEnter={() => setHold(true)}
+			onMouseLeave={() => setHold(false)}
+			onFocus={() => setHold(true)}
+			onBlur={(event) => {
+				if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHold(false);
+			}}
+		>
+			{/* A linha do trajecto passa por trás da fotografia e termina na seta. */}
+			<svg className="ap-stage-ribbon" viewBox="0 0 126 150" aria-hidden="true" focusable="false" data-depth="">
+				<defs>
+					<linearGradient id={ribbonId} gradientUnits="userSpaceOnUse" x1="0" y1="146" x2="122" y2="0">
+						{/* O vermelho só na ponta (manual: pequenos apontamentos). */}
+						<stop offset="0" stopColor="#CCD341" />
+						<stop offset="0.28" stopColor="#75A63D" />
+						<stop offset="0.55" stopColor="#2C8A55" />
+						<stop offset="0.74" stopColor="#00764A" />
+						<stop offset="0.9" stopColor="#5F5438" />
+						<stop offset="0.97" stopColor="#891625" />
+						<stop offset="1" stopColor="#D20523" />
+					</linearGradient>
+				</defs>
+				<path
+					className="ap-stage-ribbon-line"
+					d="M 1 145.5 H 104 Q 120.5 145.5 120.5 129 V 9"
+					pathLength={1}
+					stroke={`url(#${ribbonId})`}
+				/>
+				<path className="ap-stage-ribbon-tip" d="M 114.5 15 L 120.5 7 L 126.5 15" />
+				<circle className="ap-stage-ribbon-dot" cx="52" cy="145.5" r="2.1" />
+				<circle className="ap-stage-ribbon-dot" cx="76" cy="145.5" r="2.1" />
+				<circle className="ap-stage-ribbon-dot" cx="100" cy="145.5" r="2.1" />
+			</svg>
+
+			<span
+				className="ap-stage-frame ap-stage-wide"
+				data-depth=""
+				style={{ "--depth": 5 } as CSSProperties}
+			>
+				<StagePhoto shot={shot} sizes={WIDE_SIZES} eager kenBurns={!reduced} />
+				{next && next.src !== shot.src ? (
+					<span className="ap-stage-next" aria-hidden="true">
+						<Foto picture={next.src} sizes={WIDE_SIZES} decorative tag={false} />
+					</span>
+				) : null}
+				{controls}
+			</span>
+			<span className="ap-stage-frame ap-stage-narrow">
+				<StagePhoto shot={shot} sizes={NARROW_SIZES} kenBurns={!reduced} />
+				{controls}
+			</span>
+
+			<span className="ap-stage-inset" data-depth="" style={{ "--depth": -9 } as CSSProperties} aria-hidden="true">
+				<Foto picture={fotos.participantePortatil} sizes="(min-width: 62rem) 13rem, 1px" decorative tag={false} />
+			</span>
+
+			{seal ? (
+				<span className="ap-stage-seal" data-depth="" style={{ "--depth": 12 } as CSSProperties}>
+					{seal}
+				</span>
+			) : null}
+			{card ? (
+				<div className="ap-stage-rec" data-depth="" style={{ "--depth": 9 } as CSSProperties}>
+					{card}
+				</div>
+			) : null}
+		</div>
+	);
+}
+
+function PauseIcon() {
+	return (
+		<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+			<path d="M8 5v14M16 5v14" />
+		</svg>
+	);
+}
+
+function PlayIcon() {
+	return (
+		<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+			<path d="M8 5l11 7-11 7z" />
+		</svg>
+	);
+}
+
 // Fotografia de uma moldura do palco, com a legenda. Monta-se só a fotografia
 // activa: ao mudar, a nova entra por cima, invisível, e dissolve-se quando já
 // carregou; a anterior fica por baixo até lá e sai no fim da dissolvência.
-function StagePhoto({ shot, sizes, eager = false }: { shot: Shot; sizes: string; eager?: boolean }) {
+function StagePhoto({
+	shot,
+	sizes,
+	eager = false,
+	kenBurns = false,
+}: {
+	shot: Shot;
+	sizes: string;
+	eager?: boolean;
+	kenBurns?: boolean;
+}) {
 	const [front, setFront] = useState(shot);
 	const [back, setBack] = useState<Shot | null>(null);
 	const [ready, setReady] = useState(true);
@@ -237,7 +442,7 @@ function StagePhoto({ shot, sizes, eager = false }: { shot: Shot; sizes: string;
 				shot={front}
 				sizes={sizes}
 				eager={eager && first}
-				className={ready ? (back ? "ap-fade-in" : undefined) : "ap-stage-wait"}
+				className={`${ready ? (back ? "ap-fade-in" : "") : "ap-stage-wait"}${kenBurns ? " is-kb" : ""}`.trim()}
 				onSettle={settle}
 				onFaded={faded}
 			/>

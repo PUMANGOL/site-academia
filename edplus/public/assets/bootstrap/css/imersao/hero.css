@@ -1,13 +1,15 @@
 /*
-  Academia Pumangol — camada de imersão: topo da página inicial (bloco "hero").
-  Carrega depois de trajecto.css e sobrepõe-se à secção "Topo da página inicial"
-  dela (o fundo Midnight, a grelha de pontos, o título em linhas, o perfil e os
-  botões continuam lá).
+  Academia Pumangol — camada de imersão: topo da página inicial (bloco "hero"),
+  o cartão de visitas da Academia. Carrega depois de trajecto.css e sobrepõe-se à
+  secção "Topo da página inicial" dela (o fundo Midnight, a grelha de pontos, o
+  título em linhas, o perfil e os botões continuam lá).
 
-  ≥ 62rem: texto à esquerda; à direita o palco (uma fotografia emoldurada com a
-  legenda, o selo e o cartão de recomendação); os níveis por baixo, na linha.
-  < 62rem: texto, acções e promessa; o selector de níveis compacto; a fotografia
-  16:10 com a legenda e o cartão de recomendação logo abaixo.
+  ≥ 62rem: à esquerda a mensagem, as acções e os níveis; à direita o palco: uma
+  fotografia grande (as da Academia passam devagar, com uma leve aproximação),
+  uma segunda fotografia sobreposta, o selo, e a linha do trajecto em volta da
+  fotografia, a terminar na seta.
+  < 62rem: mensagem, acções e promessa; o selector de níveis compacto; a
+  fotografia 5:4 com a legenda e os controlos; o cartão de recomendação por baixo.
 
   Movimento só com prefers-reduced-motion: no-preference; a profundidade com o
   ponteiro é a de imersao/base.css ([data-stage] [data-depth], só com rato).
@@ -70,31 +72,100 @@
   border-radius: 1.25rem;
   background: rgba(255, 255, 255, 0.08);
 }
-.ap-stage-narrow { aspect-ratio: 16 / 10; }
+.ap-stage-narrow {
+  aspect-ratio: 5 / 4;
+  box-shadow: 0 1.6rem 2.6rem -1.6rem rgba(1, 22, 26, 0.7);
+}
 .ap-stage-wide,
-.ap-stage-seal { display: none; }
+.ap-stage-ribbon,
+.ap-stage-inset,
+.ap-stage-seal,
+.ap-stage-next { display: none; }
 /* Cada fotografia ocupa a moldura inteira; a que entra fica por cima e espera,
    invisível, até ter carregado (depois entra com .ap-fade-in). */
 .ap-stage-shot { position: absolute; inset: 0; display: block; }
 .ap-stage-shot > .ap-foto { position: absolute; inset: 0; border-radius: 0; background: transparent; }
 .ap-stage-shot .ap-foto-cap { max-width: calc(100% - 1.4rem); }
 .ap-stage-wait { opacity: 0; }
+.ap-stage-next { position: absolute; inset: 0; z-index: -1; opacity: 0; pointer-events: none; }
 .ap-stage-rec { margin-top: 0.75rem; }
 .ap-stage-rec .ap-rec { width: 100%; }
+
+/* Controlos das fotografias: marcadores e pausa, sobre a fotografia, em baixo. */
+.ap-stage-ctrl {
+  position: absolute;
+  right: 0.7rem;
+  bottom: 0.7rem;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.2rem 0.25rem 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(4, 49, 56, 0.72);
+}
+.ap-stage-dot {
+  position: relative;
+  width: 1.5rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.ap-stage-dot::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  transform: translate(-50%, -50%);
+  transition: width 0.3s var(--tj-ease), background-color 0.3s;
+}
+.ap-stage-dot[aria-current="true"]::before { width: 1.15rem; background: #fff; }
+.ap-stage-pause {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+}
+.ap-stage-pause svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ap-stage-ctrl :focus-visible { outline: 3px solid #fff; outline-offset: -3px; border-radius: 999px; }
+
 @media (max-width: 61.99rem) {
   /* Sem profundidade abaixo de 62rem (também numa janela estreita com rato). */
   .ap-stage [data-depth] { --depth: 0; }
 }
 
 @media (min-width: 62rem) {
+  .ap-top { padding: 3.8rem 0 3.6rem; }
   .ap-top-grid {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-    grid-template-areas: "copy stage" "levels levels";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
+    grid-template-areas: "copy stage" "levels stage";
     align-items: center;
-    column-gap: 3rem;
+    column-gap: clamp(2.5rem, 5vw, 5rem);
+    row-gap: 0;
   }
-  .ap-top-copy { grid-area: copy; }
-  .ap-top-levels { grid-area: levels; margin-top: 2.2rem; }
+  .ap-top h1 { font-size: clamp(3.4rem, 5.2vw, 5.4rem); }
+  .ap-top-copy { grid-area: copy; align-self: end; }
+  .ap-top-levels { grid-area: levels; align-self: start; margin-top: 2.6rem; }
   /* Em ecrã largo cada nível mostra o público: o nome do grupo fica só para leitores de ecrã. */
   .ap-top-levels-label {
     position: absolute;
@@ -105,39 +176,104 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .ap-top .ap-top-levels button { padding: 1.9rem 1.6rem 0.2rem 0; }
-  .ap-top .ap-top-levels b { font-size: 1.25rem; }
+  .ap-top .ap-top-levels button { padding: 1.9rem 1.2rem 0.2rem 0; }
+  .ap-top .ap-top-levels b { font-size: 1.2rem; }
 
+  /* O palco tem a proporção da fotografia (4:5); a linha, a segunda fotografia,
+     o selo e o cartão saem dele, nas margens. */
   .ap-stage {
     grid-area: stage;
-    justify-self: end;
-    width: 100%;
-    max-width: 28.2rem;
-    margin: 0;
-    padding: 0 0 3.4rem 2.2rem;
+    z-index: 0;
+    justify-self: center;
+    width: min(100% - 4rem, 31rem);
+    aspect-ratio: 4 / 5;
+    margin: 1.4rem 2.6rem 2.8rem 2.2rem;
+  }
+  /* Luz verde suave por trás da fotografia. */
+  .ap-stage::before {
+    content: "";
+    position: absolute;
+    inset: -14% -18% -10% -14%;
+    z-index: -1;
+    background: radial-gradient(closest-side, rgba(117, 166, 61, 0.28), rgba(117, 166, 61, 0) 72%);
+    pointer-events: none;
   }
   .ap-stage-narrow { display: none; }
   .ap-stage-wide {
     --depth: 5;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
     display: block;
-    aspect-ratio: 1;
-    border-radius: 1.5rem;
-    box-shadow: 0 2.2rem 3.6rem -2rem rgba(1, 22, 26, 0.6);
+    border-radius: 1.75rem;
+    box-shadow: 0 2.6rem 4rem -2rem rgba(1, 22, 26, 0.65);
   }
-  .ap-stage-wide .ap-foto-cap { left: 0.9rem; top: 0.9rem; max-width: calc(100% - 1.8rem); }
+  .ap-stage-wide .ap-foto-cap { left: 1rem; top: 1rem; max-width: calc(100% - 2rem); }
+  .ap-stage-next { display: block; }
+
+  /* A linha do trajecto: em baixo e à direita da fotografia, até à seta. A caixa
+     tem a proporção do viewBox (126 x 150), por isso a linha não se deforma. */
+  .ap-stage-ribbon {
+    --depth: -4;
+    position: absolute;
+    left: -14%;
+    top: -10%;
+    z-index: 0;
+    display: block;
+    width: 126%;
+    height: 120%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .ap-stage-ribbon-line {
+    fill: none;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+  .ap-stage-ribbon-tip {
+    fill: none;
+    stroke: #D20523;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ap-stage-ribbon-dot { fill: #fff; stroke: var(--tj-mid); stroke-width: 1.1; }
+
+  /* Segunda fotografia, sobreposta em baixo, à esquerda. */
+  .ap-stage-inset {
+    --depth: -9;
+    position: absolute;
+    left: -12%;
+    bottom: -8%;
+    z-index: 2;
+    display: block;
+    width: 38%;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border: 6px solid var(--tj-mid);
+    border-radius: 1.4rem;
+    box-shadow: 0 1.4rem 2.6rem -1.4rem rgba(1, 22, 26, 0.75);
+    transition: opacity 0.35s, visibility 0.35s;
+  }
+  .ap-stage-inset > .ap-foto { position: absolute; inset: 0; border-radius: 0; }
+  .ap-stage.has-card .ap-stage-inset { opacity: 0; visibility: hidden; }
+
   .ap-stage-seal {
     --depth: 12;
     position: absolute;
     z-index: 3;
-    right: -0.7rem;
-    top: 3.6rem;
+    right: -1.4rem;
+    top: 2.4rem;
     display: block;
     max-width: 20rem;
-    padding: 0.45rem 0.95rem;
+    padding: 0.5rem 1rem;
     border-radius: 999px;
     background: var(--tj-verde);
     color: var(--tj-verde-ink);
-    font-size: 0.8rem;
+    font-size: 0.82rem;
     font-weight: 740;
     line-height: 1.3;
     box-shadow: 0 14px 28px -14px rgba(3, 30, 34, 0.7);
@@ -145,9 +281,9 @@
   .ap-stage-rec {
     --depth: 9;
     position: absolute;
-    z-index: 2;
-    left: 0;
-    bottom: 0;
+    z-index: 3;
+    left: -2.4rem;
+    bottom: 1.6rem;
     width: 17.5rem;
     margin: 0;
   }
@@ -157,7 +293,28 @@
 @media (prefers-reduced-motion: no-preference) {
   /* A linha dos níveis é horizontal nas duas larguras: desenha-se da esquerda para a direita. */
   .ap-top .ap-top-levels .ap-traj::before { animation-name: ap-grow-x; }
+  /* A fotografia que se vê aproxima-se devagar, uma vez por fotografia. */
+  .ap-stage-shot.is-kb > .ap-foto > img { animation: ap-kb 9s ease-out both; }
+  /* A linha do trajecto desenha-se, a seta aparece e os marcos acendem-se. */
+  .ap-stage-ribbon-line { animation: ap-draw 1.8s var(--tj-ease) 0.35s both; }
+  .ap-stage-ribbon-tip { animation: ap-stage-in 0.45s ease-out 1.9s both; }
+  .ap-stage-ribbon-dot { transform-box: fill-box; transform-origin: center; animation: ap-stage-pop 0.4s ease-out both; }
+  .ap-stage-ribbon-dot:nth-of-type(1) { animation-delay: 0.9s; }
+  .ap-stage-ribbon-dot:nth-of-type(2) { animation-delay: 1.15s; }
+  .ap-stage-ribbon-dot:nth-of-type(3) { animation-delay: 1.4s; }
+  .ap-stage-inset { animation: ap-stage-in 0.6s var(--tj-ease) 0.6s both; }
+  .ap-stage-seal { animation: ap-stage-in 0.6s var(--tj-ease) 0.9s both; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ap-top-levels .ap-traj-sel > li::before { transition: none; }
+  .ap-stage-dot::before,
+  .ap-stage-inset { transition: none; }
+}
+@keyframes ap-kb { from { transform: scale(1); } to { transform: scale(1.07); } }
+/* translate (e não transform), para não apagar a profundidade com o ponteiro. */
+@keyframes ap-stage-in { from { opacity: 0; translate: 0 0.6rem; } to { opacity: 1; translate: none; } }
+@keyframes ap-stage-pop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
+@media print {
+  .ap-stage-ctrl,
+  .ap-stage-next { display: none !important; }
 }

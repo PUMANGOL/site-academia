@@ -110,8 +110,9 @@ export const blockDefinitions: BlockDef[] = [
 			{ name: "headline2", label: "Título (linha 2)", kind: "text", localized: true, fallbackKey: "hero.headline2" },
 			{ name: "leadCompany", label: "Texto para empresas", kind: "textarea", localized: true, fallbackKey: "hero.leadCompany" },
 			{ name: "leadPerson", label: "Texto para profissionais", kind: "textarea", localized: true, fallbackKey: "hero.leadPerson" },
-			// Palco fotográfico. Antes de o visitante escolher um nível, mostra a
-			// "Fotografia" (o mesmo campo de sempre); ao escolher, a fotografia do nível.
+			// Palco fotográfico. Antes de o visitante escolher um nível, abre com a
+			// "Fotografia" (o mesmo campo de sempre) e passa por mais três fotografias
+			// reais da Academia; ao escolher um nível, fica a fotografia desse nível.
 			// Campos novos com valor por omissão chegam também às páginas já publicadas.
 			{ name: "imageDecide", label: "Fotografia do nível Decidir", kind: "image", fallback: "/assets/img/academia/fotos/conversa-recepcao.jpg" },
 			{ name: "captionDecide", label: "Legenda do nível Decidir", kind: "text", localized: true, fallbackKey: "stage.captionDecide" },
@@ -119,7 +120,7 @@ export const blockDefinitions: BlockDef[] = [
 			{ name: "captionManage", label: "Legenda do nível Gerir", kind: "text", localized: true, fallbackKey: "stage.captionManage" },
 			{ name: "imageExecute", label: "Fotografia do nível Executar", kind: "image", fallback: "/assets/img/academia/fotos/formandos-certificados.jpg" },
 			{ name: "captionExecute", label: "Legenda do nível Executar", kind: "text", localized: true, fallbackKey: "stage.captionExecute" },
-			{ name: "image", label: "Fotografia (antes de escolher o nível)", kind: "image", fallback: "/assets/img/about/edificio-talatona.jpg" },
+			{ name: "image", label: "Fotografia de abertura (antes de escolher o nível)", kind: "image", fallback: "/assets/img/academia/fotos/formandos-certificados.jpg", hint: "Abre o palco; depois passam mais três fotografias da Academia." },
 			{ name: "caption", label: "Legenda da fotografia", kind: "text", localized: true, fallbackKey: "hero.caption" },
 			// As páginas já publicadas guardam o selo vazio: vazio usa o texto por omissão,
 			// e o selo só se esconde com o interruptor.

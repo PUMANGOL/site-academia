@@ -107,7 +107,7 @@ export const messages = {
 			headline2: "à execução.",
 			leadCompany: "Formação executiva e técnica para quem lidera, gere e opera em Angola. Preparamos as suas equipas para que a estratégia chegue ao terreno.",
 			leadPerson: "Programas executivos e formação técnica para dar o próximo salto na sua carreira, com formadores internacionais e aplicação imediata no trabalho.",
-			caption: "Academia Pumangol, Talatona",
+			caption: "Formandos com os certificados, em frente à Academia",
 			seal: "2.500+ profissionais formados",
 			segLabel: "Para quem procura formação",
 			seg: {
@@ -1384,7 +1384,7 @@ export const messages = {
 			headline2: "to execution.",
 			leadCompany: "Executive and technical training for those who lead, manage and operate in Angola. We prepare your teams so that strategy reaches the ground.",
 			leadPerson: "Executive programmes and technical training to take the next step in your career, with international faculty and immediate application at work.",
-			caption: "Academia Pumangol, Talatona",
+			caption: "Trainees holding their certificates in front of the Academy",
 			seal: "2,500+ professionals trained",
 			segLabel: "Who the training is for",
 			seg: {
